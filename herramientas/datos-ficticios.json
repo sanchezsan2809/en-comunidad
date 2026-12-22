@@ -1,0 +1,216 @@
+{
+ "institutions": [
+  {
+   "name": "Servicio de Niñez (ficticio)",
+   "locality": "Centro",
+   "declared": "Centro",
+   "category": "Protección integral",
+   "address": "Calle Ficticia s/n",
+   "lat": -34.455,
+   "lon": -58.913,
+   "data": {},
+   "networkGroup": "Niñez",
+   "id": 0
+  },
+  {
+   "name": "Desarrollo Social (ficticio)",
+   "locality": "Centro",
+   "declared": "Centro",
+   "category": "Protección integral",
+   "address": "Calle Ficticia s/n",
+   "lat": -34.458,
+   "lon": -58.91,
+   "data": {},
+   "networkGroup": "Desarrollo social",
+   "id": 1
+  },
+  {
+   "name": "Mediación Barrial (ficticia)",
+   "locality": "Centro",
+   "declared": "Centro",
+   "category": "Acceso a derechos y convivencia",
+   "address": "Calle Ficticia s/n",
+   "lat": -34.46,
+   "lon": -58.915,
+   "data": {},
+   "id": 2
+  },
+  {
+   "name": "Oficina de Derechos (ficticia)",
+   "locality": "Centro",
+   "declared": "Centro",
+   "category": "Acceso a derechos y convivencia",
+   "address": "Calle Ficticia s/n",
+   "lat": -34.452,
+   "lon": -58.905,
+   "data": {},
+   "id": 3
+  },
+  {
+   "name": "Casa de Cultura Norte (ficticia)",
+   "locality": "Norte",
+   "declared": "Norte",
+   "category": "Cultura y encuentro",
+   "address": "Calle Ficticia s/n",
+   "lat": -34.41,
+   "lon": -58.85,
+   "data": {},
+   "networkGroup": "Cultura",
+   "id": 4
+  },
+  {
+   "name": "Casa de Cultura Sur (ficticia)",
+   "locality": "Sur",
+   "declared": "Sur",
+   "category": "Cultura y encuentro",
+   "address": "Calle Ficticia s/n",
+   "lat": -34.5,
+   "lon": -58.9,
+   "data": {},
+   "networkGroup": "Cultura",
+   "id": 5
+  },
+  {
+   "name": "Escuela Secundaria Los Ceibos (ficticia)",
+   "locality": "Norte",
+   "declared": "Norte",
+   "category": "Educación secundaria - común - Estatal",
+   "address": "Calle Ficticia s/n",
+   "lat": -34.415,
+   "lon": -58.845,
+   "data": {},
+   "recurseroDelViso": true,
+   "linkedLocalities": [
+    "Norte"
+   ],
+   "id": 6
+  },
+  {
+   "name": "Club Social El Trébol (ficticio)",
+   "locality": "Norte",
+   "declared": "Norte",
+   "category": "Clubes de barrio",
+   "address": "Calle Ficticia s/n",
+   "lat": -34.42,
+   "lon": -58.852,
+   "data": {},
+   "recurseroDelViso": true,
+   "linkedLocalities": [
+    "Norte"
+   ],
+   "id": 7
+  },
+  {
+   "name": "Merendero Solcito (ficticio)",
+   "locality": "Norte",
+   "declared": "Norte",
+   "category": "Comedores y merenderos",
+   "address": "Calle Ficticia s/n",
+   "lat": null,
+   "lon": null,
+   "data": {},
+   "recurseroDelViso": true,
+   "linkedLocalities": [
+    "Norte"
+   ],
+   "id": 8
+  },
+  {
+   "name": "Centro de Salud Las Acacias (ficticio)",
+   "locality": "Sur",
+   "declared": "Sur",
+   "category": "Salud",
+   "address": "Calle Ficticia s/n",
+   "lat": -34.495,
+   "lon": -58.895,
+   "data": {},
+   "resourceKeys": [
+    "derqui"
+   ],
+   "resourceCoverage": {
+    "derqui": [
+     "Sur"
+    ]
+   },
+   "id": 9
+  },
+  {
+   "name": "Biblioteca Popular Horizonte (ficticia)",
+   "locality": "Sur",
+   "declared": "Sur",
+   "category": "Bibliotecas populares y comunitarias",
+   "address": "Calle Ficticia s/n",
+   "lat": -34.505,
+   "lon": -58.905,
+   "data": {},
+   "id": 10
+  },
+  {
+   "name": "Hospital de Día El Puente (ficticio)",
+   "locality": "Centro",
+   "declared": "Centro",
+   "category": "Salud",
+   "address": "Calle Ficticia s/n",
+   "lat": -34.47,
+   "lon": -58.9,
+   "data": {},
+   "resourceKeys": [
+    "derqui"
+   ],
+   "resourceCoverage": {
+    "derqui": [
+     "Sur"
+    ]
+   },
+   "id": 11
+  },
+  {
+   "name": "Sociedad de Fomento Unión (ficticia)",
+   "locality": "Sur",
+   "declared": "Sur",
+   "category": "Sociedades de fomento",
+   "address": "Calle Ficticia s/n",
+   "lat": null,
+   "lon": null,
+   "data": {},
+   "resourceKeys": [
+    "villarosa"
+   ],
+   "resourceCoverage": {
+    "villarosa": [
+     "Sur"
+    ]
+   },
+   "id": 12
+  }
+ ],
+ "localities": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": null,
+    "properties": {
+     "Localidad": "Centro"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": null,
+    "properties": {
+     "Localidad": "Norte"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": null,
+    "properties": {
+     "Localidad": "Sur"
+    }
+   }
+  ]
+ },
+ "review": {
+  "date": "2026-12-22"
+ }
+}

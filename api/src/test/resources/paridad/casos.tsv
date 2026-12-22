@@ -1,0 +1,121 @@
+origen	alcance	localidad	recursero	necesidad	efectores (id=metros)	red esencial	principales
+0	local	Centro			2=585;3=806;11=2050	0=0;1=432;5=5144;4=7643	0=0;1=432;5=5144
+0	5	Centro			2=585;3=806;11=2050;9=4744	0=0;1=432;5=5144;4=7643	0=0;1=432;5=5144
+1	local	Centro			2=510;3=809;11=1619	1=0;0=432;5=4759;4=7666	1=0;0=432;5=4759
+1	5	Centro			2=510;3=809;11=1619;9=4338	1=0;0=432;5=4759;4=7666	1=0;0=432;5=4759
+2	local	Centro			3=1277;11=1768	1=510;0=585;5=4655;4=8151	1=510;0=585;5=4655
+2	5	Centro			3=1277;11=1768;9=4302	1=510;0=585;5=4655;4=8151	1=510;0=585;5=4655
+3	local	Centro			2=1277;11=2053	0=806;1=809;5=5357;4=6874	0=806;1=809;5=5357
+3	5	Centro			2=1277;11=2053;9=4868	0=806;1=809;5=5357;4=6874	0=806;1=809;5=5357
+4	local	Norte			6=721;7=1127;8=	4=0;0=7643;1=7666;5=11008	4=0;0=7643;1=7666
+4	5	Norte			6=721;7=1127	4=0;0=7643;1=7666;5=11008	4=0;0=7643;1=7666
+5	local	Sur			10=720;9=720;12=	5=0;1=4759;0=5144;4=11008	5=0;1=4759;0=5144
+5	5	Sur			10=720;9=720;11=3336;2=4655	5=0;1=4759;0=5144;4=11008	5=0;1=4759;0=5144
+6	local	Norte			7=849;8=	4=721;1=7642;0=7660;5=10713	4=721;1=7642;0=7660
+6	5	Norte			7=849	4=721;1=7642;0=7660;5=10713	4=721;1=7642;0=7660
+7	local	Norte			6=849;8=	4=1127;1=6793;0=6815;5=9925	4=1127;1=6793;0=6815
+7	5	Norte			6=849	4=1127;1=6793;0=6815;5=9925	4=1127;1=6793;0=6815
+8	local	Norte			7=;6=	0=;1=;4=;5=	0=;1=;4=
+9	local	Sur			10=1441;12=	5=720;1=4338;0=4744;4=10313	5=720;1=4338;0=4744
+9	5	Sur			10=1441;11=2817;2=4302;3=4868	5=720;1=4338;0=4744;4=10313	5=720;1=4338;0=4744
+10	local	Sur			9=1441;12=	5=720;1=5246;0=5608;4=11705	5=720;1=5246;0=5608
+10	5	Sur			9=1441;11=3919	5=720;1=5246;0=5608;4=11705	5=720;1=5246;0=5608
+11	local	Centro			2=1768;3=2053	1=1619;0=2050;5=3336;4=8095	1=1619;0=2050;5=3336
+11	5	Centro			2=1768;3=2053;9=2817;10=3919	1=1619;0=2050;5=3336;4=8095	1=1619;0=2050;5=3336
+12	local	Sur			10=;9=	0=;1=;4=;5=	0=;1=;4=
+	local	Centro			11=;2=;3=	4=;5=;1=;0=	4=;1=;0=
+	local	Centro		Protección y acceso a derechos	2=;3=	4=;5=;1=;0=	4=;1=;0=
+	local	Centro		Alimentación y apoyo material		4=;5=;1=;0=	4=;1=;0=
+	local	Centro		Cultura y lectura		4=;5=;1=;0=	4=;1=;0=
+	local	Centro		Continuidad educativa		4=;5=;1=;0=	4=;1=;0=
+	local	Centro		Deporte y recreación		4=;5=;1=;0=	4=;1=;0=
+	local	Centro		Salud	11=	4=;5=;1=;0=	4=;1=;0=
+	local	Centro		Participación y acompañamiento comunitario		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	delviso			4=;5=;1=;0=	4=;1=;0=
+	local	Centro	delviso	Protección y acceso a derechos		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	delviso	Alimentación y apoyo material		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	delviso	Cultura y lectura		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	delviso	Continuidad educativa		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	delviso	Deporte y recreación		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	delviso	Salud		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	delviso	Participación y acompañamiento comunitario		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	villarosa			4=;5=;1=;0=	4=;1=;0=
+	local	Centro	villarosa	Protección y acceso a derechos		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	villarosa	Alimentación y apoyo material		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	villarosa	Cultura y lectura		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	villarosa	Continuidad educativa		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	villarosa	Deporte y recreación		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	villarosa	Salud		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	villarosa	Participación y acompañamiento comunitario		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	derqui		11=	4=;5=;1=;0=	4=;1=;0=
+	local	Centro	derqui	Protección y acceso a derechos		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	derqui	Alimentación y apoyo material		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	derqui	Cultura y lectura		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	derqui	Continuidad educativa		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	derqui	Deporte y recreación		4=;5=;1=;0=	4=;1=;0=
+	local	Centro	derqui	Salud	11=	4=;5=;1=;0=	4=;1=;0=
+	local	Centro	derqui	Participación y acompañamiento comunitario		4=;5=;1=;0=	4=;1=;0=
+	local	Norte			7=;6=;8=	4=;5=;1=;0=	4=;1=;0=
+	local	Norte		Protección y acceso a derechos		4=;5=;1=;0=	4=;1=;0=
+	local	Norte		Alimentación y apoyo material	8=	4=;5=;1=;0=	4=;1=;0=
+	local	Norte		Cultura y lectura		4=;5=;1=;0=	4=;1=;0=
+	local	Norte		Continuidad educativa	6=	4=;5=;1=;0=	4=;1=;0=
+	local	Norte		Deporte y recreación	7=	4=;5=;1=;0=	4=;1=;0=
+	local	Norte		Salud		4=;5=;1=;0=	4=;1=;0=
+	local	Norte		Participación y acompañamiento comunitario		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	delviso		7=;6=;8=	4=;5=;1=;0=	4=;1=;0=
+	local	Norte	delviso	Protección y acceso a derechos		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	delviso	Alimentación y apoyo material	8=	4=;5=;1=;0=	4=;1=;0=
+	local	Norte	delviso	Cultura y lectura		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	delviso	Continuidad educativa	6=	4=;5=;1=;0=	4=;1=;0=
+	local	Norte	delviso	Deporte y recreación	7=	4=;5=;1=;0=	4=;1=;0=
+	local	Norte	delviso	Salud		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	delviso	Participación y acompañamiento comunitario		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	villarosa			4=;5=;1=;0=	4=;1=;0=
+	local	Norte	villarosa	Protección y acceso a derechos		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	villarosa	Alimentación y apoyo material		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	villarosa	Cultura y lectura		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	villarosa	Continuidad educativa		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	villarosa	Deporte y recreación		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	villarosa	Salud		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	villarosa	Participación y acompañamiento comunitario		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	derqui			4=;5=;1=;0=	4=;1=;0=
+	local	Norte	derqui	Protección y acceso a derechos		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	derqui	Alimentación y apoyo material		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	derqui	Cultura y lectura		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	derqui	Continuidad educativa		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	derqui	Deporte y recreación		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	derqui	Salud		4=;5=;1=;0=	4=;1=;0=
+	local	Norte	derqui	Participación y acompañamiento comunitario		4=;5=;1=;0=	4=;1=;0=
+	local	Sur			10=;9=;12=	4=;5=;1=;0=	4=;1=;0=
+	local	Sur		Protección y acceso a derechos		4=;5=;1=;0=	4=;1=;0=
+	local	Sur		Alimentación y apoyo material		4=;5=;1=;0=	4=;1=;0=
+	local	Sur		Cultura y lectura	10=	4=;5=;1=;0=	4=;1=;0=
+	local	Sur		Continuidad educativa	10=	4=;5=;1=;0=	4=;1=;0=
+	local	Sur		Deporte y recreación		4=;5=;1=;0=	4=;1=;0=
+	local	Sur		Salud	9=	4=;5=;1=;0=	4=;1=;0=
+	local	Sur		Participación y acompañamiento comunitario	12=	4=;5=;1=;0=	4=;1=;0=
+	local	Sur	delviso			4=;5=;1=;0=	4=;1=;0=
+	local	Sur	delviso	Protección y acceso a derechos		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	delviso	Alimentación y apoyo material		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	delviso	Cultura y lectura		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	delviso	Continuidad educativa		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	delviso	Deporte y recreación		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	delviso	Salud		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	delviso	Participación y acompañamiento comunitario		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	villarosa		12=	4=;5=;1=;0=	4=;1=;0=
+	local	Sur	villarosa	Protección y acceso a derechos		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	villarosa	Alimentación y apoyo material		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	villarosa	Cultura y lectura		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	villarosa	Continuidad educativa		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	villarosa	Deporte y recreación		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	villarosa	Salud		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	villarosa	Participación y acompañamiento comunitario	12=	4=;5=;1=;0=	4=;1=;0=
+	local	Sur	derqui		9=;11=	4=;5=;1=;0=	4=;1=;0=
+	local	Sur	derqui	Protección y acceso a derechos		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	derqui	Alimentación y apoyo material		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	derqui	Cultura y lectura		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	derqui	Continuidad educativa		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	derqui	Deporte y recreación		4=;5=;1=;0=	4=;1=;0=
+	local	Sur	derqui	Salud	9=;11=	4=;5=;1=;0=	4=;1=;0=
+	local	Sur	derqui	Participación y acompañamiento comunitario		4=;5=;1=;0=	4=;1=;0=

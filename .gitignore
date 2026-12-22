@@ -1,0 +1,14 @@
+# Directorio real: contiene nombres y teléfonos de personas. Nunca se versiona.
+data.js
+datos-reales/
+*.kml
+*.csv
+*.docx
+*.zip
+
+target/
+node_modules/
+.env
+.idea/
+*.iml
+.vscode/

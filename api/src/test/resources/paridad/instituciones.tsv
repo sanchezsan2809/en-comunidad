@@ -1,0 +1,14 @@
+id	nombre	localidad	tipo	latitud	longitud	familia	necesidades	recurseros
+0	Servicio de Niñez (ficticio)	Centro	Protección integral	-34.455	-58.913	Niñez	Protección y acceso a derechos	
+1	Desarrollo Social (ficticio)	Centro	Protección integral	-34.458	-58.91	Desarrollo social	Alimentación y apoyo material;Protección y acceso a derechos	
+2	Mediación Barrial (ficticia)	Centro	Acceso a derechos y convivencia	-34.46	-58.915		Protección y acceso a derechos	
+3	Oficina de Derechos (ficticia)	Centro	Acceso a derechos y convivencia	-34.452	-58.905		Protección y acceso a derechos	
+4	Casa de Cultura Norte (ficticia)	Norte	Cultura y encuentro	-34.41	-58.85	Cultura	Cultura y lectura	
+5	Casa de Cultura Sur (ficticia)	Sur	Cultura y encuentro	-34.5	-58.9	Cultura	Cultura y lectura	
+6	Escuela Secundaria Los Ceibos (ficticia)	Norte	Educación secundaria - común - Estatal	-34.415	-58.845		Continuidad educativa	delviso=Norte
+7	Club Social El Trébol (ficticio)	Norte	Clubes de barrio	-34.42	-58.852		Deporte y recreación	delviso=Norte
+8	Merendero Solcito (ficticio)	Norte	Comedores y merenderos				Alimentación y apoyo material	delviso=Norte
+9	Centro de Salud Las Acacias (ficticio)	Sur	Salud	-34.495	-58.895		Salud	derqui=Sur
+10	Biblioteca Popular Horizonte (ficticia)	Sur	Bibliotecas populares y comunitarias	-34.505	-58.905		Continuidad educativa;Cultura y lectura	
+11	Hospital de Día El Puente (ficticio)	Centro	Salud	-34.47	-58.9		Salud	derqui=Sur
+12	Sociedad de Fomento Unión (ficticia)	Sur	Sociedades de fomento				Participación y acompañamiento comunitario	villarosa=Sur
