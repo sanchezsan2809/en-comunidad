@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -45,9 +46,10 @@ class ParidadConMvpTest {
         Optional<String> recursero = opcional(c[3]);
         Alcance alcance = c[1].equals("5")
                 ? RadioEnKm.alrededorDe(origen.orElseThrow(), 5)
-                : new MismaLocalidad(c[2], recursero);
+                : new MismaLocalidad(new Localidad(c[2]), recursero);
         Predicate<Institucion> filtro = recursero.map(Filtros::porRecursero).orElse(Filtros.ninguno())
-                .and(opcional(c[4]).map(Filtros::porNecesidad).orElse(Filtros.ninguno()));
+                .and(opcional(c[4]).map(Necesidad::desdeEtiqueta).map(Filtros::porNecesidad)
+                        .orElse(Filtros.ninguno()));
         RedCercana red = origen.map(o -> consulta.desde(o, alcance, filtro))
                 .orElseGet(() -> consulta.explorar(alcance, filtro));
 
@@ -76,14 +78,20 @@ class ParidadConMvpTest {
     private static Institucion leer(String[] f) {
         Optional<Coordenada> punto = opcional(f[4])
                 .map(lat -> new Coordenada(Double.parseDouble(lat), Double.parseDouble(f[5])));
-        Map<String, Set<String>> recurseros = opcional(f[8]).stream().flatMap(t -> Arrays.stream(t.split(";")))
+        // Los TSV guardan textos: se convierten a los tipos del dominio al leer.
+        Map<String, Set<Localidad>> recurseros = opcional(f[8]).stream().flatMap(t -> Arrays.stream(t.split(";")))
                 .map(t -> t.split("=", -1))
-                .collect(Collectors.toMap(p -> p[0], p -> conjunto(p[1], ",")));
-        return new Institucion(f[0], f[1], f[2], f[3], punto, opcional(f[6]), conjunto(f[7], ";"), recurseros);
+                .collect(Collectors.toMap(p -> p[0], p -> conjunto(p[1], ",", Localidad::new)));
+        return new Institucion(f[0], f[1], new Localidad(f[2]), new TipoInstitucion(f[3]), punto,
+                opcional(f[6]).map(ServicioEsencial::new), conjunto(f[7], ";", Necesidad::desdeEtiqueta), recurseros);
     }
 
-    private static Set<String> conjunto(String texto, String separador) {
-        return opcional(texto).map(t -> Set.of(t.split(separador))).orElse(Set.of());
+    private static <T> Set<T> conjunto(String texto, String separador, Function<String, T> convertir) {
+        List<T> valores = opcional(texto).stream().flatMap(t -> Arrays.stream(t.split(separador)))
+                .map(convertir).toList();
+        Set<T> sinRepetir = Set.copyOf(valores);
+        assertEquals(valores.size(), sinRepetir.size(), "Valores repetidos en: " + texto);
+        return sinRepetir;
     }
 
     private static Optional<String> opcional(String texto) {

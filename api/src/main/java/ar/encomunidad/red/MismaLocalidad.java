@@ -8,14 +8,14 @@ import java.util.Set;
  * Toda la localidad. Si se consulta un recursero, suma las sedes externas que ese recursero
  * asigna a la localidad, sin cambiar la localidad real de la sede.
  */
-public record MismaLocalidad(String localidad, Optional<String> recursero) implements Alcance {
+public record MismaLocalidad(Localidad localidad, Optional<String> recursero) implements Alcance {
 
     public MismaLocalidad {
         Objects.requireNonNull(localidad, "localidad");
         Objects.requireNonNull(recursero, "recursero");
     }
 
-    public MismaLocalidad(String localidad) {
+    public MismaLocalidad(Localidad localidad) {
         this(localidad, Optional.empty());
     }
 
