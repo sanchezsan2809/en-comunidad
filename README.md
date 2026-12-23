@@ -38,6 +38,25 @@ Arranca en <http://localhost:8080> con instituciones ficticias. La documentació
 
 La API no publica contactos. Los errores siguen el RFC 9457 y traen un `codigo` estable: `parametro-invalido` (400), `institucion-inexistente` (404) o `sede-sin-coordenadas` (422).
 
+### Con Docker
+
+Cada merge a `master` publica una imagen lista para usar. Con la demostración:
+
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/sanchezsan2809/en-comunidad-api:latest
+```
+
+Con el directorio real, generado como se explica en la sección siguiente, desde la raíz:
+
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 \
+  -v "$PWD/datos-reales/directorio.json:/datos/directorio.json:ro" \
+  -e ENCOMUNIDAD_DIRECTORIO_RUTA=/datos/directorio.json \
+  ghcr.io/sanchezsan2809/en-comunidad-api:latest
+```
+
+El archivo se monta en solo lectura y `127.0.0.1` hace que la API solo se pueda usar desde la propia máquina. `docker pull` descarga la última versión; la etiqueta `sha-<commit corto>` fija una.
+
 ### Usar un directorio propio
 
 Con Node.js, desde la raíz y con `data.js` guardado en `datos-reales/` (Git lo ignora):
@@ -60,7 +79,8 @@ node herramientas/exportar-directorio.cjs herramientas/datos-ficticios.json api/
 
 1. Cada cambio se hace en una rama y se propone con un PR a `master`.
 2. GitHub Actions ejecuta el job `verificar`: comprueba que no haya archivos de datos reales versionados y corre `./mvnw verify`.
-3. Con la verificación en verde, se hace el merge. `master` se vuelve a verificar después.
+3. El job `imagen` construye la imagen Docker con el jar que se acaba de probar, la levanta y comprueba que responde.
+4. Con todo en verde, se hace el merge. `master` se vuelve a verificar y el job `publicar` publica esa imagen.
 
 Dependabot propone cada semana las actualizaciones de Maven y de las acciones. Las menores llegan agrupadas; las mayores, en un PR aparte.
 
