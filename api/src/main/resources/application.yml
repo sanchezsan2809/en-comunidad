@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: en-comunidad-api
+
+encomunidad:
+  directorio:
+    # Variable de entorno: ENCOMUNIDAD_DIRECTORIO_RUTA. Por defecto, instituciones ficticias.
+    ruta: classpath:directorio-demo.json
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
