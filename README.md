@@ -29,6 +29,35 @@ Las pruebas usan instituciones ficticias. El directorio real no está en este re
 - **Alcance** (Strategy): `MismaLocalidad`, `RadioEnKm` y `TodoElPartido` deciden qué entra en la consulta.
 - **Filtros** (Specification): tipo, necesidad y recursero se combinan con `and`, `or` y `negate`.
 - **ConsultaDeRed** arma el resultado. La red esencial se devuelve siempre, sin importar alcance ni filtros.
+- **Necesidad** (enum), **Localidad**, **TipoInstitucion**, **ServicioEsencial** y **Coordenada** (value objects) reemplazan los textos sueltos.
+
+El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/dominio.puml).
+
+### Glosario
+
+- **Efector:** institución que aparece en el resultado de una consulta, con su distancia al origen cuando se puede medir.
+- **Recursero:** guía de recursos que agrupa instituciones y les asigna las localidades que atienden, aunque su sede esté en otra.
+- **Red esencial:** servicios (por ejemplo, Niñez) que se muestran siempre, con una sede principal por servicio.
+- **Alcance:** hasta dónde llega una consulta: la localidad, un radio en kilómetros o todo el partido.
+
+### Reglas y pruebas
+
+| RF | Regla | Test |
+| --- | --- | --- |
+| RF-03 | El alcance inicial es toda la localidad, sin imponer un radio. | `ConsultaDeRedTest.localidadCompleta` |
+| RF-04 | Se puede ampliar a 5 km en línea recta. Las sedes sin coordenadas quedan afuera y nunca se inventa una distancia. | `ConsultaDeRedTest.radio`, `ConsultaDeRedTest.sinDistanciaInventada` |
+| RF-07 | La red esencial se ve siempre, aunque exceda el alcance y los filtros. | `ConsultaDeRedTest.redEsencial`, `ConsultaDeRedTest.redEsencialSoloConRecursero` |
+| RF-12 | La consulta por recursero suma las sedes externas que ese recursero asigna a la localidad de origen, sin cambiar su localidad real. | `ConsultaDeRedTest.sedeExterna` |
+
+`ParidadConMvpTest` comprueba las cuatro reglas contra las respuestas del MVP.
+
+### Enum y value objects, no entidades
+
+`Necesidad` es un enum porque el conjunto es cerrado y conocido: son las ocho del MVP, y el compilador impide usar una que no exista. `Localidad`, `TipoInstitucion` y `ServicioEsencial` no tienen identidad ni ciclo de vida propios: dos con el mismo nombre son la misma, así que son value objects inmutables que se comparan por valor. Pasarían a ser entidades solo si tuvieran datos propios que cambien con el tiempo, y hoy no los tienen.
+
+### Decisiones de arquitectura
+
+`docs/adr/` solo contiene decisiones aceptadas, por eso la numeración salta.
 
 ## Paridad con el MVP
 

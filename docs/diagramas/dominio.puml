@@ -19,18 +19,46 @@ package "ar.encomunidad.red" {
   class Institucion <<record>> {
     + id : String
     + nombre : String
-    + localidad : String
-    + tipo : String
+    + localidad : Localidad
+    + tipo : TipoInstitucion
     + punto : Optional<Coordenada>
-    + familiaEsencial : Optional<String>
-    + necesidades : Set<String>
-    + recurseros : Map<String, Set<String>>
+    + familiaEsencial : Optional<ServicioEsencial>
+    + necesidades : Set<Necesidad>
+    + recurseros : Map<String, Set<Localidad>>
     --
     + esEsencial() : boolean
     + distanciaKm(otra : Institucion) : OptionalDouble
   }
 
-  class Coordenada <<record>> {
+  enum Necesidad {
+    CONTINUIDAD_EDUCATIVA
+    ALIMENTACION_Y_APOYO_MATERIAL
+    SALUD
+    PROTECCION_Y_ACCESO_A_DERECHOS
+    CULTURA_Y_LECTURA
+    DEPORTE_Y_RECREACION
+    PARTICIPACION_Y_ACOMPANAMIENTO_COMUNITARIO
+    RESPUESTA_A_EMERGENCIAS
+    --
+    - etiqueta : String
+    --
+    + etiqueta() : String
+    + {static} desdeEtiqueta(etiqueta : String) : Necesidad
+  }
+
+  class Localidad <<record>> <<value object>> {
+    + nombre : String
+  }
+
+  class TipoInstitucion <<record>> <<value object>> {
+    + nombre : String
+  }
+
+  class ServicioEsencial <<record>> <<value object>> {
+    + nombre : String
+  }
+
+  class Coordenada <<record>> <<value object>> {
     + latitud : double
     + longitud : double
     - {static} RADIO_TERRESTRE_KM : double = 6371
@@ -54,10 +82,10 @@ package "ar.encomunidad.red" {
   }
 
   class MismaLocalidad <<record>> {
-    + localidad : String
+    + localidad : Localidad
     + recursero : Optional<String>
     --
-    + MismaLocalidad(localidad : String)
+    + MismaLocalidad(localidad : Localidad)
     + incluye(candidata : Institucion) : boolean
   }
 
@@ -76,8 +104,8 @@ package "ar.encomunidad.red" {
   class Filtros <<final>> <<Specification>> {
     - Filtros()
     + {static} ninguno() : Predicate<Institucion>
-    + {static} porTipo(tipo : String) : Predicate<Institucion>
-    + {static} porNecesidad(necesidad : String) : Predicate<Institucion>
+    + {static} porTipo(tipo : TipoInstitucion) : Predicate<Institucion>
+    + {static} porNecesidad(necesidad : Necesidad) : Predicate<Institucion>
     + {static} porRecursero(recursero : String) : Predicate<Institucion>
     + {static} conPunto() : Predicate<Institucion>
   }
@@ -89,10 +117,16 @@ interface "java.util.function.Predicate<Institucion>" as Predicate {
 
 ' --- Estructura ---
 ConsultaDeRed o--> "directorio\n*" Institucion
-Institucion *--> "punto\n0..1" Coordenada
+Institucion --> "localidad\n1" Localidad
+Institucion --> "recurseros\n(por clave de recursero)\n*" Localidad
+Institucion --> "tipo\n1" TipoInstitucion
+Institucion --> "familiaEsencial\n0..1" ServicioEsencial
+Institucion --> "necesidades\n*" Necesidad
+Institucion --> "punto\n0..1" Coordenada
+MismaLocalidad --> "localidad\n1" Localidad
 Efector --> "institucion\n1" Institucion
 RedCercana *--> "principales, otrasSedes,\nefectores\n*" Efector
-RadioEnKm *--> "centro\n1" Coordenada
+RadioEnKm --> "centro\n1" Coordenada
 
 ' --- Strategy ---
 Alcance <|.. MismaLocalidad
@@ -105,12 +139,21 @@ ConsultaDeRed ..> Predicate : filtra con
 ConsultaDeRed ..> RedCercana : «create»
 ConsultaDeRed ..> Efector : «create»
 Filtros ..> Predicate : «create»
+Filtros ..> TipoInstitucion
+Filtros ..> Necesidad
+ConsultaDeRed ..> ServicioEsencial : agrupa la red\nesencial por
 Alcance ..> Institucion : evalúa
 
 note bottom of ConsultaDeRed
   La red esencial (instituciones con familiaEsencial)
   se devuelve siempre completa: ni el Alcance ni el
   filtro la ocultan (RF-07).
+end note
+
+note bottom of Localidad
+  Value objects: inmutables, se comparan por
+  valor (texto exacto, sin normalizar) y
+  rechazan null y texto en blanco.
 end note
 
 note right of Efector
