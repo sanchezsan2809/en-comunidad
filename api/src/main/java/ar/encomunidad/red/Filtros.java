@@ -15,11 +15,11 @@ public final class Filtros {
         return i -> true;
     }
 
-    public static Predicate<Institucion> porTipo(String tipo) {
+    public static Predicate<Institucion> porTipo(TipoInstitucion tipo) {
         return i -> i.tipo().equals(tipo);
     }
 
-    public static Predicate<Institucion> porNecesidad(String necesidad) {
+    public static Predicate<Institucion> porNecesidad(Necesidad necesidad) {
         return i -> i.necesidades().contains(necesidad);
     }
 

@@ -39,9 +39,9 @@ public final class ConsultaDeRed {
     private RedCercana armar(Optional<Institucion> origen, Alcance alcance, Predicate<Institucion> filtro) {
         List<Efector> principales = new ArrayList<>();
         List<Efector> otrasSedes = new ArrayList<>();
-        Set<String> familiasVistas = new HashSet<>();
+        Set<ServicioEsencial> familiasVistas = new HashSet<>();
         for (Efector e : ordenados(origen, Institucion::esEsencial)) {
-            String familia = e.institucion().familiaEsencial().orElseThrow();
+            ServicioEsencial familia = e.institucion().familiaEsencial().orElseThrow();
             (familiasVistas.add(familia) ? principales : otrasSedes).add(e);
         }
 

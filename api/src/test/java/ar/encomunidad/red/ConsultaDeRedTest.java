@@ -13,14 +13,17 @@ import org.junit.jupiter.api.Test;
 
 class ConsultaDeRedTest {
 
+    private static final Localidad NORTE = new Localidad("Norte");
+    private static final Localidad SUR = new Localidad("Sur");
+
     // 0,01 grados de latitud son unos 1,11 km.
-    private final Institucion escuela = institucion("escuela", "Norte", -34.40, null);
-    private final Institucion club = institucion("club", "Norte", -34.41, null);
-    private final Institucion salita = institucion("salita", "Sur", -34.42, null);
-    private final Institucion museo = institucion("museo", "Norte", -34.50, null);
-    private final Institucion comedor = institucion("comedor", "Norte", null, null);
-    private final Institucion ninezLejos = institucion("ninez-lejos", "Sur", -34.60, "Niñez");
-    private final Institucion ninezCerca = institucion("ninez-cerca", "Sur", -34.55, "Niñez");
+    private final Institucion escuela = institucion("escuela", NORTE, -34.40, null);
+    private final Institucion club = institucion("club", NORTE, -34.41, null);
+    private final Institucion salita = institucion("salita", SUR, -34.42, null);
+    private final Institucion museo = institucion("museo", NORTE, -34.50, null);
+    private final Institucion comedor = institucion("comedor", NORTE, null, null);
+    private final Institucion ninezLejos = institucion("ninez-lejos", SUR, -34.60, "Niñez");
+    private final Institucion ninezCerca = institucion("ninez-cerca", SUR, -34.55, "Niñez");
 
     private final ConsultaDeRed consulta = new ConsultaDeRed(
             List.of(escuela, club, salita, museo, comedor, ninezLejos, ninezCerca));
@@ -28,7 +31,7 @@ class ConsultaDeRedTest {
     @Test
     @DisplayName("RF-03: la localidad entra completa, sin imponer un radio")
     void localidadCompleta() {
-        RedCercana red = consulta.desde(escuela, new MismaLocalidad("Norte"), Filtros.ninguno());
+        RedCercana red = consulta.desde(escuela, new MismaLocalidad(NORTE), Filtros.ninguno());
         assertEquals(List.of("club", "museo", "comedor"), ids(red.efectores()));
     }
 
@@ -42,7 +45,7 @@ class ConsultaDeRedTest {
     @Test
     @DisplayName("RF-04: no se inventa la distancia de una sede pendiente")
     void sinDistanciaInventada() {
-        RedCercana red = consulta.desde(escuela, new MismaLocalidad("Norte"), Filtros.ninguno());
+        RedCercana red = consulta.desde(escuela, new MismaLocalidad(NORTE), Filtros.ninguno());
         assertTrue(red.efectores().getLast().distanciaKm().isEmpty());
         assertThrows(IllegalArgumentException.class, () -> RadioEnKm.alrededorDe(comedor, 5));
     }
@@ -50,7 +53,7 @@ class ConsultaDeRedTest {
     @Test
     @DisplayName("RF-07: la red esencial se ve aunque exceda alcance y filtros, con la más cercana primero")
     void redEsencial() {
-        RedCercana red = consulta.desde(escuela, RadioEnKm.alrededorDe(escuela, 1), Filtros.porTipo("inexistente"));
+        RedCercana red = consulta.desde(escuela, RadioEnKm.alrededorDe(escuela, 1), Filtros.porTipo(new TipoInstitucion("inexistente")));
         assertEquals(List.of("ninez-cerca"), ids(red.principales()));
         assertEquals(List.of("ninez-lejos"), ids(red.otrasSedes()));
         assertTrue(red.efectores().isEmpty());
@@ -66,13 +69,13 @@ class ConsultaDeRedTest {
     @Test
     @DisplayName("RF-12: un recursero suma sedes externas sin cambiar su localidad")
     void sedeExterna() {
-        Institucion externa = new Institucion("externa", "externa", "Sur", "Salud", Optional.empty(),
-                Optional.empty(), Set.of("Salud"), Map.of("zona-a", Set.of("Norte")));
+        Institucion externa = new Institucion("externa", "externa", SUR, new TipoInstitucion("Salud"),
+                Optional.empty(), Optional.empty(), Set.of(Necesidad.SALUD), Map.of("zona-a", Set.of(NORTE)));
         ConsultaDeRed conExterna = new ConsultaDeRed(List.of(externa));
-        assertEquals(0, conExterna.explorar(new MismaLocalidad("Norte"), Filtros.ninguno()).efectores().size());
-        RedCercana red = conExterna.explorar(new MismaLocalidad("Norte", Optional.of("zona-a")),
-                Filtros.porRecursero("zona-a").and(Filtros.porNecesidad("Salud")));
-        assertEquals("Sur", red.efectores().getFirst().institucion().localidad());
+        assertEquals(0, conExterna.explorar(new MismaLocalidad(NORTE), Filtros.ninguno()).efectores().size());
+        RedCercana red = conExterna.explorar(new MismaLocalidad(NORTE, Optional.of("zona-a")),
+                Filtros.porRecursero("zona-a").and(Filtros.porNecesidad(Necesidad.SALUD)));
+        assertEquals(SUR, red.efectores().getFirst().institucion().localidad());
     }
 
     @Test
@@ -86,9 +89,9 @@ class ConsultaDeRedTest {
         return efectores.stream().map(e -> e.institucion().id()).toList();
     }
 
-    private static Institucion institucion(String id, String localidad, Double latitud, String familia) {
-        return new Institucion(id, id, localidad, "General",
+    private static Institucion institucion(String id, Localidad localidad, Double latitud, String familia) {
+        return new Institucion(id, id, localidad, new TipoInstitucion("General"),
                 Optional.ofNullable(latitud).map(l -> new Coordenada(l, -58.9)),
-                Optional.ofNullable(familia), Set.of(), Map.of());
+                Optional.ofNullable(familia).map(ServicioEsencial::new), Set.of(), Map.of());
     }
 }

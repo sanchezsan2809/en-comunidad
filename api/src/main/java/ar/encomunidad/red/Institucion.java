@@ -16,12 +16,12 @@ import java.util.Set;
 public record Institucion(
         String id,
         String nombre,
-        String localidad,
-        String tipo,
+        Localidad localidad,
+        TipoInstitucion tipo,
         Optional<Coordenada> punto,
-        Optional<String> familiaEsencial,
-        Set<String> necesidades,
-        Map<String, Set<String>> recurseros) {
+        Optional<ServicioEsencial> familiaEsencial,
+        Set<Necesidad> necesidades,
+        Map<String, Set<Localidad>> recurseros) {
 
     public Institucion {
         Objects.requireNonNull(id, "id");
