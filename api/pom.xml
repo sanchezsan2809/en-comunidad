@@ -44,6 +44,8 @@
   </dependencies>
 
   <build>
+    <!-- Sin versión: el Dockerfile y el workflow usan este nombre. -->
+    <finalName>en-comunidad-api</finalName>
     <plugins>
       <plugin>
         <groupId>org.springframework.boot</groupId>

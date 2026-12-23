@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Así un comando que falla en medio de una tubería también detiene el paso.
+defaults:
+  run:
+    shell: bash
+
 # En un PR, un commit nuevo cancela la ejecución anterior. En master cada commit se verifica completo.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
@@ -48,3 +53,72 @@ jobs:
           name: reportes-surefire
           path: api/target/surefire-reports/
           if-no-files-found: ignore
+
+      - name: Guardar el jar probado
+        uses: actions/upload-artifact@v7
+        with:
+          name: jar
+          path: api/target/en-comunidad-api.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  imagen:
+    needs: verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: jar
+          path: api/target
+
+      - name: Construir la imagen con el jar probado
+        run: docker build --pull --label "org.opencontainers.image.revision=$GITHUB_SHA" --tag en-comunidad-api api
+
+      - name: Levantar la imagen y comprobar que responde
+        run: |
+          docker run --detach --name api --publish 127.0.0.1:8080:8080 en-comunidad-api
+          trap 'docker logs api' ERR
+          curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-all-errors --max-time 5 \
+            http://127.0.0.1:8080/actuator/health | jq --exit-status '.status == "UP"'
+          curl --silent --show-error --fail --max-time 5 \
+            http://127.0.0.1:8080/api/v1/catalogos | jq --exit-status '.localidades | length > 0'
+
+      - name: Guardar la imagen comprobada
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: docker save en-comunidad-api | gzip > imagen.tar.gz
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        with:
+          name: imagen
+          path: imagen.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  publicar:
+    needs: imagen
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    env:
+      IMAGEN: ghcr.io/sanchezsan2809/en-comunidad-api
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: imagen
+
+      - name: Publicar la imagen comprobada
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker load --input imagen.tar.gz
+          for etiqueta in "sha-${GITHUB_SHA::7}" latest; do
+            docker tag en-comunidad-api "$IMAGEN:$etiqueta"
+            docker push "$IMAGEN:$etiqueta"
+          done
