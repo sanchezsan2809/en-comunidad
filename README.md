@@ -1,19 +1,31 @@
 # En Comunidad
 
+[![CI](https://github.com/sanchezsan2809/en-comunidad/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/sanchezsan2809/en-comunidad/actions/workflows/ci.yml)
+
 Directorio territorial de instituciones de Pilar. A partir de una escuela u organización, muestra con quién puede articular en su localidad o hasta 5 km.
 
 **Estado:** fase 0. Está hecha la consulta de red. Todavía no hay API, base de datos ni web nueva.
 
 ## Probarlo
 
-Hace falta JDK 21 y Maven 3.9 o posterior.
+Hace falta JDK 21. Maven lo descarga el wrapper la primera vez.
 
 ```sh
 cd api
-mvn verify
+./mvnw verify
 ```
 
+En Windows, `.\mvnw.cmd verify`.
+
 Las pruebas usan instituciones ficticias. El directorio real no está en este repositorio porque contiene datos de contacto de personas.
+
+## Flujo de trabajo
+
+1. Cada cambio se hace en una rama y se propone con un PR a `master`.
+2. GitHub Actions ejecuta el job `verificar`: comprueba que no haya archivos de datos reales versionados y corre `./mvnw verify`.
+3. Con la verificación en verde, se hace el merge. `master` se vuelve a verificar después.
+
+Dependabot propone cada semana las actualizaciones de Maven y de las acciones. Las menores llegan agrupadas; las mayores, en un PR aparte.
 
 ## Cómo está organizado
 
@@ -72,7 +84,7 @@ Para comparar contra el directorio real, con `data.js` guardado en `datos-reales
 ```sh
 node herramientas/exportar-paridad.cjs datos-reales/data.js datos-reales/paridad
 cd api
-mvn test "-Dparidad.dir=../datos-reales/paridad"
+./mvnw test "-Dparidad.dir=../datos-reales/paridad"
 ```
 
 Las pruebas de `mvp/` necesitan `data.js` y se ejecutan desde la carpeta del MVP original.

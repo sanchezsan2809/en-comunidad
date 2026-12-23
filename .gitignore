@@ -4,6 +4,7 @@ datos-reales/
 *.kml
 *.csv
 *.docx
+*.xlsx
 *.zip
 
 target/
