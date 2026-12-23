@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# En un PR, un commit nuevo cancela la ejecución anterior. En master cada commit se verifica completo.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Comprobar que no haya datos reales versionados
+        run: |
+          prohibidos='(^|/)data\.js$|(^|/)datos-reales/|\.(csv|kml|docx|xlsx|zip)$'
+          encontrados=$(git ls-files -z | grep -ziE "$prohibidos" | tr '\0' '\n' || true)
+          if [ -n "$encontrados" ]; then
+            echo "::error::Hay archivos que pueden contener datos reales. Quitalos del repositorio y de su historial."
+            echo "$encontrados"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: api/pom.xml
+
+      - name: Compilar y probar
+        working-directory: api
+        run: ./mvnw --batch-mode verify
+
+      - name: Subir los reportes de las pruebas
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reportes-surefire
+          path: api/target/surefire-reports/
+          if-no-files-found: ignore
