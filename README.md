@@ -4,7 +4,7 @@
 
 Directorio territorial de instituciones de Pilar. A partir de una escuela u organización, muestra con quién puede articular en su localidad o hasta 5 km.
 
-**Estado:** fase 0. Está hecha la consulta de red. Todavía no hay API, base de datos ni web nueva.
+**Estado:** entregable 1. Están hechas la consulta de red y una API de solo lectura. Todavía no hay base de datos, cuentas ni web nueva.
 
 ## Probarlo
 
@@ -19,6 +19,43 @@ En Windows, `.\mvnw.cmd verify`.
 
 Las pruebas usan instituciones ficticias. El directorio real no está en este repositorio porque contiene datos de contacto de personas.
 
+## Levantar la API
+
+```sh
+cd api
+./mvnw spring-boot:run
+```
+
+Arranca en <http://localhost:8080> con instituciones ficticias. La documentación interactiva está en <http://localhost:8080/swagger-ui.html>.
+
+| Ruta | Respuesta | Filtros opcionales |
+| --- | --- | --- |
+| `GET /api/v1/instituciones` | Listado ordenado por nombre | `q`, `localidad`, `tipo`, `necesidad`, `recursero`, `conPunto` |
+| `GET /api/v1/instituciones/{id}` | Una institución | |
+| `GET /api/v1/instituciones/{id}/red` | Red cercana de una institución | `alcance` (`localidad` o `radio`), `tipo`, `necesidad`, `recursero` |
+| `GET /api/v1/red` | Red de una localidad o de todo el partido | `localidad`, `tipo`, `necesidad`, `recursero` |
+| `GET /api/v1/catalogos` | Valores posibles de los filtros | |
+
+La API no publica contactos. Los errores siguen el RFC 9457 y traen un `codigo` estable: `parametro-invalido` (400), `institucion-inexistente` (404) o `sede-sin-coordenadas` (422).
+
+### Usar un directorio propio
+
+Con Node.js, desde la raíz y con `data.js` guardado en `datos-reales/` (Git lo ignora):
+
+```sh
+node herramientas/exportar-directorio.cjs datos-reales/data.js datos-reales/directorio.json
+cd api
+ENCOMUNIDAD_DIRECTORIO_RUTA=../datos-reales/directorio.json ./mvnw spring-boot:run
+```
+
+El exportador copia una lista explícita de campos, sin contactos. Si un dato no es válido, la API no arranca y dice qué institución y qué campo corregir.
+
+La demostración se regenera así:
+
+```sh
+node herramientas/exportar-directorio.cjs herramientas/datos-ficticios.json api/src/main/resources/directorio-demo.json
+```
+
 ## Flujo de trabajo
 
 1. Cada cambio se hace en una rama y se propone con un PR a `master`.
@@ -31,10 +68,19 @@ Dependabot propone cada semana las actualizaciones de Maven y de las acciones. L
 
 | Carpeta | Contenido |
 | --- | --- |
-| `api/` | Dominio en Java, sin dependencias de framework |
+| `api/` | Dominio en Java puro y API REST con Spring Boot |
 | `docs/adr/` | Decisiones de arquitectura aceptadas |
-| `herramientas/` | Datos ficticios y generador de casos de paridad |
+| `herramientas/` | Datos ficticios y exportadores del directorio y de los casos de paridad |
 | `mvp/` | Código de la versión original que se usa como referencia |
+
+Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `directorio` y `red`, y `directorio` usa `red`.
+
+| Paquete | Responsabilidad |
+| --- | --- |
+| `ar.encomunidad.red` | Dominio, sin dependencias externas |
+| `ar.encomunidad.directorio` | Fichas, interfaz `Directorio` y búsqueda por texto |
+| `ar.encomunidad.directorio.archivo` | Lee y valida el directorio desde un JSON |
+| `ar.encomunidad.web` | Controladores, DTO y errores |
 
 ## Diseño del dominio
 
@@ -61,7 +107,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 | RF-07 | La red esencial se ve siempre, aunque exceda el alcance y los filtros. | `ConsultaDeRedTest.redEsencial`, `ConsultaDeRedTest.redEsencialSoloConRecursero` |
 | RF-12 | La consulta por recursero suma las sedes externas que ese recursero asigna a la localidad de origen, sin cambiar su localidad real. | `ConsultaDeRedTest.sedeExterna` |
 
-`ParidadConMvpTest` comprueba las cuatro reglas contra las respuestas del MVP.
+`ParidadConMvpTest` comprueba las cuatro reglas contra las respuestas del MVP, y `ParidadPorHttpTest` repite los casos a través de la API.
 
 ### Enum y value objects, no entidades
 

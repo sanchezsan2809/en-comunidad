@@ -1,0 +1,277 @@
+{
+  "localidades": [
+    "Centro",
+    "Norte",
+    "Sur"
+  ],
+  "recurseros": [
+    {
+      "clave": "delviso",
+      "nombre": "Consejo Territorial Del Viso",
+      "anio": 2026
+    },
+    {
+      "clave": "villarosa",
+      "nombre": "Villa Rosa, Pellegrini y Zelaya",
+      "anio": 2024
+    },
+    {
+      "clave": "derqui",
+      "nombre": "Zona Derqui",
+      "anio": null
+    }
+  ],
+  "instituciones": [
+    {
+      "id": "0",
+      "nombre": "Servicio de Niñez (ficticio)",
+      "alias": [],
+      "localidad": "Centro",
+      "tipo": "Protección integral",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": -34.455,
+      "longitud": -58.913,
+      "precision": "MUNICIPAL",
+      "gestion": "ESTATAL",
+      "servicioEsencial": "Niñez",
+      "necesidades": [
+        "Protección y acceso a derechos"
+      ],
+      "recurseros": {}
+    },
+    {
+      "id": "1",
+      "nombre": "Desarrollo Social (ficticio)",
+      "alias": [],
+      "localidad": "Centro",
+      "tipo": "Protección integral",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": -34.458,
+      "longitud": -58.91,
+      "precision": "FUENTE",
+      "gestion": "ESTATAL",
+      "servicioEsencial": "Desarrollo social",
+      "necesidades": [
+        "Alimentación y apoyo material",
+        "Protección y acceso a derechos"
+      ],
+      "recurseros": {}
+    },
+    {
+      "id": "2",
+      "nombre": "Mediación Barrial (ficticia)",
+      "alias": [],
+      "localidad": "Centro",
+      "tipo": "Acceso a derechos y convivencia",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": -34.46,
+      "longitud": -58.915,
+      "precision": "REFERENCIA",
+      "gestion": null,
+      "servicioEsencial": null,
+      "necesidades": [
+        "Protección y acceso a derechos"
+      ],
+      "recurseros": {}
+    },
+    {
+      "id": "3",
+      "nombre": "Oficina de Derechos (ficticia)",
+      "alias": [],
+      "localidad": "Centro",
+      "tipo": "Acceso a derechos y convivencia",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": -34.452,
+      "longitud": -58.905,
+      "precision": "MUNICIPAL",
+      "gestion": null,
+      "servicioEsencial": null,
+      "necesidades": [
+        "Protección y acceso a derechos"
+      ],
+      "recurseros": {}
+    },
+    {
+      "id": "4",
+      "nombre": "Casa de Cultura Norte (ficticia)",
+      "alias": [],
+      "localidad": "Norte",
+      "tipo": "Cultura y encuentro",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": -34.41,
+      "longitud": -58.85,
+      "precision": "MUNICIPAL",
+      "gestion": "ESTATAL",
+      "servicioEsencial": "Cultura",
+      "necesidades": [
+        "Cultura y lectura"
+      ],
+      "recurseros": {}
+    },
+    {
+      "id": "5",
+      "nombre": "Casa de Cultura Sur (ficticia)",
+      "alias": [],
+      "localidad": "Sur",
+      "tipo": "Cultura y encuentro",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": -34.5,
+      "longitud": -58.9,
+      "precision": "FUENTE",
+      "gestion": null,
+      "servicioEsencial": "Cultura",
+      "necesidades": [
+        "Cultura y lectura"
+      ],
+      "recurseros": {}
+    },
+    {
+      "id": "6",
+      "nombre": "Escuela Secundaria Los Ceibos (ficticia)",
+      "alias": [
+        "Secundaria del Ceibal (ficticia)"
+      ],
+      "localidad": "Norte",
+      "tipo": "Educación secundaria - común - Estatal",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": -34.415,
+      "longitud": -58.845,
+      "precision": "FUENTE",
+      "gestion": "ESTATAL",
+      "servicioEsencial": null,
+      "necesidades": [
+        "Continuidad educativa"
+      ],
+      "recurseros": {
+        "delviso": [
+          "Norte"
+        ]
+      }
+    },
+    {
+      "id": "7",
+      "nombre": "Club Social El Trébol (ficticio)",
+      "alias": [],
+      "localidad": "Norte",
+      "tipo": "Clubes de barrio",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": -34.42,
+      "longitud": -58.852,
+      "precision": "REFERENCIA",
+      "gestion": null,
+      "servicioEsencial": null,
+      "necesidades": [
+        "Deporte y recreación"
+      ],
+      "recurseros": {
+        "delviso": [
+          "Norte"
+        ]
+      }
+    },
+    {
+      "id": "8",
+      "nombre": "Merendero Solcito (ficticio)",
+      "alias": [],
+      "localidad": "Norte",
+      "tipo": "Comedores y merenderos",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": null,
+      "longitud": null,
+      "precision": null,
+      "gestion": "COMUNITARIA",
+      "servicioEsencial": null,
+      "necesidades": [
+        "Alimentación y apoyo material"
+      ],
+      "recurseros": {
+        "delviso": [
+          "Norte"
+        ]
+      }
+    },
+    {
+      "id": "9",
+      "nombre": "Centro de Salud Las Acacias (ficticio)",
+      "alias": [
+        "Salita Las Acacias (ficticia)"
+      ],
+      "localidad": "Sur",
+      "tipo": "Salud",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": -34.495,
+      "longitud": -58.895,
+      "precision": "FUENTE",
+      "gestion": "ESTATAL",
+      "servicioEsencial": null,
+      "necesidades": [
+        "Salud"
+      ],
+      "recurseros": {
+        "derqui": [
+          "Sur"
+        ]
+      }
+    },
+    {
+      "id": "10",
+      "nombre": "Biblioteca Popular Horizonte (ficticia)",
+      "alias": [],
+      "localidad": "Sur",
+      "tipo": "Bibliotecas populares y comunitarias",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": -34.505,
+      "longitud": -58.905,
+      "precision": null,
+      "gestion": "COMUNITARIA",
+      "servicioEsencial": null,
+      "necesidades": [
+        "Continuidad educativa",
+        "Cultura y lectura"
+      ],
+      "recurseros": {}
+    },
+    {
+      "id": "11",
+      "nombre": "Hospital de Día El Puente (ficticio)",
+      "alias": [],
+      "localidad": "Centro",
+      "tipo": "Salud",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": -34.47,
+      "longitud": -58.9,
+      "precision": "FUENTE",
+      "gestion": "PRIVADA",
+      "servicioEsencial": null,
+      "necesidades": [
+        "Salud"
+      ],
+      "recurseros": {
+        "derqui": [
+          "Sur"
+        ]
+      }
+    },
+    {
+      "id": "12",
+      "nombre": "Sociedad de Fomento Unión (ficticia)",
+      "alias": [],
+      "localidad": "Sur",
+      "tipo": "Sociedades de fomento",
+      "direccion": "Calle Ficticia s/n",
+      "latitud": null,
+      "longitud": null,
+      "precision": null,
+      "gestion": null,
+      "servicioEsencial": null,
+      "necesidades": [
+        "Participación y acompañamiento comunitario"
+      ],
+      "recurseros": {
+        "villarosa": [
+          "Sur"
+        ]
+      }
+    }
+  ]
+}
