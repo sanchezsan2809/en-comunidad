@@ -19,7 +19,7 @@ record InstitucionDto(
         String tipo,
         @Schema(nullable = true) String direccion,
         @Schema(nullable = true, description = "null si la fuente no la informa") Gestion gestion,
-        @Schema(description = "null si la sede no tiene coordenadas confirmadas") PuntoDto punto,
+        @Schema(nullable = true, description = "null si la sede no tiene coordenadas confirmadas") PuntoDto punto,
         @Schema(nullable = true, description = "Servicio de la red esencial al que pertenece") String servicioEsencial,
         List<Necesidad> necesidades) {
 
