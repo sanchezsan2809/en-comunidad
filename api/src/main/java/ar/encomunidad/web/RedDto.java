@@ -12,7 +12,7 @@ import java.util.Optional;
 
 @Schema(name = "Red")
 record RedDto(
-        @Schema(description = "null en la red de un territorio") InstitucionDto origen,
+        @Schema(nullable = true, description = "null en la red de un territorio") InstitucionDto origen,
         AlcanceDto alcance,
         @Schema(description = "Se devuelve siempre completa: no la afectan el alcance ni los filtros")
         RedEsencialDto redEsencial,

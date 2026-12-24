@@ -62,8 +62,60 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  imagen:
+      - name: Guardar el contrato de la API
+        uses: actions/upload-artifact@v7
+        with:
+          name: contrato
+          path: api/target/openapi.json
+          if-no-files-found: error
+          retention-days: 7
+
+  verificar-web:
     needs: verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: contrato
+          path: api/target
+
+      - name: Instalar las dependencias
+        run: npm ci
+
+      - name: Comprobar que los tipos estén al día con la API
+        run: |
+          npm run api:tipos
+          if ! git diff --exit-code -- src/api/esquema.ts; then
+            echo "::error::La API cambió. Corré ./mvnw verify en api/ y npm run api:tipos en web/, y versioná esquema.ts."
+            exit 1
+          fi
+
+      - name: Revisar el estilo
+        run: npm run lint
+
+      - name: Comprobar los tipos
+        run: npm run tipos
+
+      - name: Probar
+        run: npm test
+
+      - name: Compilar
+        run: npm run build
+
+  imagen:
+    needs: [verificar, verificar-web]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

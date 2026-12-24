@@ -4,7 +4,7 @@
 
 Directorio territorial de instituciones de Pilar. A partir de una escuela u organización, muestra con quién puede articular en su localidad o hasta 5 km.
 
-**Estado:** entregable 1. Están hechas la consulta de red y una API de solo lectura. Todavía no hay base de datos, cuentas ni web nueva.
+**Estado:** entregable 1. Están hechas la consulta de red y una API de solo lectura, y empezó la web nueva. Todavía no hay base de datos ni cuentas.
 
 ## Probarlo
 
@@ -75,23 +75,46 @@ La demostración se regenera así:
 node herramientas/exportar-directorio.cjs herramientas/datos-ficticios.json api/src/main/resources/directorio-demo.json
 ```
 
+## Desarrollar la web
+
+Hace falta Node 26 (`nvm use` lee la versión de `web/.nvmrc`). Con la API levantada en otra terminal:
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Abre en <http://localhost:5173> y reenvía `/api` a `http://localhost:8080`. Sin la API, muestra un aviso y los teléfonos de emergencia.
+
+`npm run lint`, `npm run tipos`, `npm test` y `npm run build` hacen lo mismo que la CI.
+
+Los tipos de la API se generan desde su contrato. Si cambia la API:
+
+```sh
+cd api && ./mvnw verify
+cd ../web && npm run api:tipos
+```
+
 ## Flujo de trabajo
 
 1. Cada cambio se hace en una rama y se propone con un PR a `master`.
 2. GitHub Actions ejecuta el job `verificar`: comprueba que no haya archivos de datos reales versionados y corre `./mvnw verify`.
-3. El job `imagen` construye la imagen Docker con el jar que se acaba de probar, la levanta y comprueba que responde.
-4. Con todo en verde, se hace el merge. `master` se vuelve a verificar y el job `publicar` publica esa imagen.
+3. El job `verificar-web` comprueba que los tipos estén al día con la API y corre lint, tipos, pruebas y compilación de la web.
+4. El job `imagen` construye la imagen Docker con el jar que se acaba de probar, la levanta y comprueba que responde.
+5. Con todo en verde, se hace el merge. `master` se vuelve a verificar y el job `publicar` publica esa imagen.
 
-Dependabot propone cada semana las actualizaciones de Maven y de las acciones. Las menores llegan agrupadas; las mayores, en un PR aparte.
+Dependabot propone cada semana las actualizaciones de Maven, de npm y de las acciones. Las menores llegan agrupadas; las mayores, en un PR aparte.
 
 ## Cómo está organizado
 
 | Carpeta | Contenido |
 | --- | --- |
 | `api/` | Dominio en Java puro y API REST con Spring Boot |
+| `web/` | Web en React y TypeScript |
 | `docs/adr/` | Decisiones de arquitectura aceptadas |
 | `herramientas/` | Datos ficticios y exportadores del directorio y de los casos de paridad |
-| `mvp/` | Código de la versión original que se usa como referencia |
+| `mvp/` | Código y diseño (`mvp/diseno/`) de la versión original, que se usan como referencia |
 
 Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `directorio` y `red`, y `directorio` usa `red`.
 
