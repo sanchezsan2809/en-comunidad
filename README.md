@@ -4,7 +4,7 @@
 
 Directorio territorial de instituciones de Pilar. A partir de una escuela u organización, muestra con quién puede articular en su localidad o hasta 5 km.
 
-**Estado:** entregable 1. Están hechas la consulta de red y una API de solo lectura, y empezó la web nueva. Todavía no hay base de datos ni cuentas.
+**Estado:** entregable 1. Están hechas la consulta de red y una API de solo lectura, y la web tiene el buscador, los filtros y el listado. Falta el mapa. Todavía no hay base de datos ni cuentas.
 
 ## Probarlo
 
