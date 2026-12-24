@@ -4,7 +4,7 @@
 
 Directorio territorial de instituciones de Pilar. A partir de una escuela u organización, muestra con quién puede articular en su localidad o hasta 5 km.
 
-**Estado:** entregable 1. Están hechas la consulta de red y una API de solo lectura, y la web tiene el buscador, los filtros y el listado. Falta el mapa. Todavía no hay base de datos ni cuentas.
+**Estado:** entregable 1. Están hechas la consulta de red y una API de solo lectura, y una web con buscador, filtros, listado y mapa. Falta empaquetarla. Todavía no hay base de datos ni cuentas.
 
 ## Probarlo
 
@@ -35,6 +35,7 @@ Arranca en <http://localhost:8080> con instituciones ficticias. La documentació
 | `GET /api/v1/instituciones/{id}/red` | Red cercana de una institución | `alcance` (`localidad` o `radio`), `tipo`, `necesidad`, `recursero` |
 | `GET /api/v1/red` | Red de una localidad o de todo el partido | `localidad`, `tipo`, `necesidad`, `recursero` |
 | `GET /api/v1/catalogos` | Valores posibles de los filtros | |
+| `GET /api/v1/localidades` | Perímetros en GeoJSON, `null` si no se cargaron | |
 
 La API no publica contactos. Los errores siguen el RFC 9457 y traen un `codigo` estable: `parametro-invalido` (400), `institucion-inexistente` (404) o `sede-sin-coordenadas` (422).
 
@@ -67,7 +68,7 @@ cd api
 ENCOMUNIDAD_DIRECTORIO_RUTA=../datos-reales/directorio.json ./mvnw spring-boot:run
 ```
 
-El exportador copia una lista explícita de campos, sin contactos. Si un dato no es válido, la API no arranca y dice qué institución y qué campo corregir.
+El exportador copia una lista explícita de campos, sin contactos, y los perímetros de las localidades. Si un dato no es válido, la API no arranca y dice qué institución y qué campo corregir.
 
 La demostración se regenera así:
 
@@ -85,7 +86,7 @@ npm ci
 npm run dev
 ```
 
-Abre en <http://localhost:5173> y reenvía `/api` a `http://localhost:8080`. Sin la API, muestra un aviso y los teléfonos de emergencia.
+Abre en <http://localhost:5173> y reenvía `/api` a `http://localhost:8080`. Sin la API, muestra un aviso y los teléfonos de emergencia. El fondo del mapa viene de OpenStreetMap; las pruebas automáticas no le piden imágenes.
 
 `npm run lint`, `npm run tipos`, `npm test` y `npm run build` hacen lo mismo que la CI.
 
