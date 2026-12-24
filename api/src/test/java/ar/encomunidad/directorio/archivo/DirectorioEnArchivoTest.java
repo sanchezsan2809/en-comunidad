@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ar.encomunidad.EnComunidadApplication;
+import ar.encomunidad.red.Coordenada;
+import ar.encomunidad.red.Localidad;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -74,6 +76,39 @@ class DirectorioEnArchivoTest {
     }
 
     @Test
+    @DisplayName("Los perímetros son opcionales: un archivo sin ellos sigue siendo válido")
+    void perimetros() throws IOException {
+        Localidad norte = new Localidad("Norte");
+        assertTrue(DirectorioEnArchivo.leer(guardar(VALIDO)).perimetro(norte).isEmpty());
+
+        DirectorioEnArchivo conPerimetro = DirectorioEnArchivo.leer(guardar(conPerimetro("Norte", """
+                {"type": "MultiPolygon", "coordinates": [[[[-58.8, -34.4], [-58.7, -34.4], [-58.7, -34.3], [-58.8, -34.4]]]]}
+                """)));
+        assertEquals(new Coordenada(-34.4, -58.8),
+                conPerimetro.perimetro(norte).orElseThrow().poligonos().getFirst().getFirst().getFirst());
+        assertTrue(conPerimetro.perimetro(new Localidad("Sur")).isEmpty());
+    }
+
+    @ParameterizedTest(name = "{0}: {2}")
+    @CsvSource(delimiter = '|', quoteCharacter = '\'', value = {
+            "Oeste | {\"type\": \"Polygon\", \"coordinates\": [[[1,1],[1,2],[2,2],[1,1]]]}      | no está en la lista",
+            "Norte | null                                                                     | falta el tipo",
+            "Norte | {\"type\": \"Point\", \"coordinates\": [1,1]}                              | desconocido \"Point\"",
+            "Norte | {\"type\": \"Polygon\", \"coordinates\": []}                               | vacía",
+            "Norte | {\"type\": \"Polygon\", \"coordinates\": [[1,1],[1,2],[2,2],[1,1]]}        | forma",
+            "Norte | {\"type\": \"Polygon\", \"coordinates\": [[[1,1],[1,2],[1,1]]]}            | menos de 4",
+            "Norte | {\"type\": \"Polygon\", \"coordinates\": [[[1,1],[1,2],[2,2],[3,3]]]}      | no está cerrado",
+            "Norte | {\"type\": \"Polygon\", \"coordinates\": [[[1,91],[1,2],[2,2],[1,91]]]}    | fuera de rango",
+            "Norte | {\"type\": \"Polygon\", \"coordinates\": [[[1,\"a\"],[1,2],[2,2],[1,1]]]}  | [longitud, latitud]"})
+    @DisplayName("Un perímetro de una localidad desconocida o mal formado se rechaza")
+    void perimetroInvalido(String localidad, String geometria, String detalle) throws IOException {
+        List<String> problemas = problemas(conPerimetro(localidad, geometria));
+        assertEquals(1, problemas.size(), problemas.toString());
+        assertTrue(problemas.getFirst().startsWith("perimetros, localidad \"" + localidad + "\": "), problemas.toString());
+        assertTrue(problemas.getFirst().contains(detalle), problemas.toString());
+    }
+
+    @Test
     @DisplayName("Informa todos los problemas juntos, sin nombrar a las instituciones")
     void todosLosProblemas() throws IOException {
         List<String> problemas = problemas(VALIDO.replace("[\"Salud\"]", "[\"Vivienda\"]")
@@ -111,6 +146,10 @@ class DirectorioEnArchivoTest {
             error = error.getCause();
         }
         assertEquals(DirectorioInvalidoException.class, error.getClass());
+    }
+
+    private static String conPerimetro(String localidad, String geometria) {
+        return VALIDO.replaceFirst("\\{", "{\"perimetros\": {\"" + localidad + "\": " + geometria.strip() + "},");
     }
 
     private List<String> problemas(String contenido) throws IOException {

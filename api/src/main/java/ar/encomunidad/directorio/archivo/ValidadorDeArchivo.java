@@ -2,8 +2,10 @@ package ar.encomunidad.directorio.archivo;
 
 import ar.encomunidad.directorio.Ficha;
 import ar.encomunidad.directorio.Gestion;
+import ar.encomunidad.directorio.Perimetro;
 import ar.encomunidad.directorio.Precision;
 import ar.encomunidad.directorio.Recursero;
+import ar.encomunidad.directorio.archivo.ArchivoJson.GeometriaJson;
 import ar.encomunidad.directorio.archivo.ArchivoJson.InstitucionJson;
 import ar.encomunidad.directorio.archivo.ArchivoJson.RecurseroJson;
 import ar.encomunidad.red.Coordenada;
@@ -50,6 +52,11 @@ final class ValidadorDeArchivo {
                 localidades.put(nombre, new Localidad(nombre));
             }
         }
+        Map<Localidad, Perimetro> perimetros = new LinkedHashMap<>();
+        if (archivo.perimetros() != null) {
+            archivo.perimetros().forEach((nombre, geometria) ->
+                    perimetro(nombre, geometria).ifPresent(p -> perimetros.put(localidades.get(nombre), p)));
+        }
         for (RecurseroJson r : lista(archivo.recurseros())) {
             if (r == null || vacio(r.clave()) || vacio(r.nombre())) {
                 problemas.add("recurseros: falta la clave o el nombre");
@@ -79,7 +86,23 @@ final class ValidadorDeArchivo {
         if (!problemas.isEmpty()) {
             throw new DirectorioInvalidoException(ruta, problemas);
         }
-        return new DirectorioEnArchivo(fichas, List.copyOf(localidades.values()), List.copyOf(recurseros.values()));
+        return new DirectorioEnArchivo(fichas, List.copyOf(localidades.values()), perimetros,
+                List.copyOf(recurseros.values()));
+    }
+
+    /** Vacío si la localidad no existe o si la geometría está mal formada. */
+    private Optional<Perimetro> perimetro(String nombre, GeometriaJson geometria) {
+        String donde = "perimetros, localidad \"" + nombre + "\": ";
+        if (!localidades.containsKey(nombre)) {
+            problemas.add(donde + "no está en la lista de localidades");
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(LectorDeGeometria.leer(geometria));
+        } catch (IllegalArgumentException e) {
+            problemas.add(donde + e.getMessage());
+            return Optional.empty();
+        }
     }
 
     /** Vacía si la institución tiene algún problema. */
