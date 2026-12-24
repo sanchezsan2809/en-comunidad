@@ -13,5 +13,8 @@ public interface Directorio {
 
     List<Localidad> localidades();
 
+    /** Vacío si todavía no se cargó el perímetro de la localidad. */
+    Optional<Perimetro> perimetro(Localidad localidad);
+
     List<Recursero> recurseros();
 }

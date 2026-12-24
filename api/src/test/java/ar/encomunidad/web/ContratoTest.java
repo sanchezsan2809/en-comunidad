@@ -47,6 +47,7 @@ class ContratoTest {
         assertEquals(Set.of("localidad", "radioKm"), anulables(esquemas.get("Alcance")));
         assertEquals(Set.of("distanciaMetros"), anulables(esquemas.get("Efector")));
         assertEquals(Set.of("anio"), anulables(esquemas.get("Recursero")));
+        assertEquals(Set.of("geometry"), anulables(esquemas.get("Localidad")));
         assertEquals(10, esquemas.at("/Institucion/required").size());
     }
 

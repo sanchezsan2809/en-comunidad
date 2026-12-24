@@ -8,6 +8,7 @@ import { Emergencias } from './componentes/Emergencias'
 import { Encabezado } from './componentes/Encabezado'
 import { Ficha } from './componentes/Ficha'
 import { Filtros } from './componentes/Filtros'
+import { SeccionDelMapa } from './componentes/mapa/SeccionDelMapa'
 import { Presentacion } from './componentes/Presentacion'
 import { PuntoDePartida } from './componentes/PuntoDePartida'
 import { Referentes } from './componentes/Referentes'
@@ -16,11 +17,13 @@ import { esCelular, llevarA } from './desplazar'
 import { plural } from './textos'
 import { useCatalogos } from './useCatalogos'
 import { type Resultado, useDirectorio } from './useDirectorio'
+import { usePerimetros } from './usePerimetros'
 
 export function App() {
   const { busqueda, cambiar, limpiar } = useBusqueda()
   const { estado, reintentar: reintentarCatalogos } = useCatalogos()
   const { resultado, error, cargando, reintentar } = useDirectorio(busqueda)
+  const perimetros = usePerimetros(resultado !== null)
   const [abierta, setAbierta] = useState<{ institucion: Institucion; en: Resultado } | null>(null)
   const [reinicios, setReinicios] = useState(0)
   const tarjetaDeOrigen = useRef<HTMLDivElement>(null)
@@ -57,6 +60,9 @@ export function App() {
       setAbierta({ institucion, en: resultado })
     }
   }
+
+  // En el listado general, tocar una institución la elige como punto de partida. Vale para la tarjeta y el marcador.
+  const alTocar = resultado?.red ? abrirFicha : elegir
 
   const cerrarFicha = () => {
     setAbierta(null)
@@ -124,12 +130,19 @@ export function App() {
                   alUsarComoOrigen={elegir}
                 />
               )}
-              {/* En el listado general, tocar una institución la elige como punto de partida. */}
-              <Resultados resultado={resultado} alAbrir={resultado.red ? abrirFicha : elegir} />
+              <Resultados resultado={resultado} alAbrir={alTocar} />
             </div>
           )}
         </aside>
-        <section className="map-section" aria-label="Mapa de localidades y efectores" />
+        <SeccionDelMapa
+          resultado={resultado}
+          perimetros={perimetros}
+          abierta={ficha}
+          alAbrir={alTocar}
+          alElegirLocalidad={(localidad) => {
+            cambiar({ localidad, origen: undefined, alcance: undefined })
+          }}
+        />
       </main>
     </>
   )

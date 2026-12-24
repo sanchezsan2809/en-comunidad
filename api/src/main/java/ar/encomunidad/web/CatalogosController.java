@@ -8,6 +8,7 @@ import ar.encomunidad.red.Necesidad;
 import ar.encomunidad.red.ServicioEsencial;
 import ar.encomunidad.web.CatalogosDto.NecesidadDto;
 import ar.encomunidad.web.CatalogosDto.RecurseroDto;
+import ar.encomunidad.web.LocalidadesDto.LocalidadDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Arrays;
@@ -42,6 +43,16 @@ class CatalogosController {
                                 r.anio().isPresent() ? r.anio().getAsInt() : null))
                         .toList(),
                 ordenados(instituciones().flatMap(i -> i.familiaEsencial().stream()).map(ServicioEsencial::nombre)));
+    }
+
+    @GetMapping("/localidades")
+    @Operation(summary = "Perímetros de las localidades",
+            description = "FeatureCollection GeoJSON, ordenada por nombre. Los perímetros son orientativos.")
+    LocalidadesDto localidades() {
+        return LocalidadesDto.de(directorio.localidades().stream()
+                .sorted(OrdenAlfabetico.por(Localidad::nombre))
+                .map(l -> LocalidadDto.de(l, directorio.perimetro(l)))
+                .toList());
     }
 
     private Stream<Institucion> instituciones() {

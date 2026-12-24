@@ -2,6 +2,7 @@ package ar.encomunidad.directorio.archivo;
 
 import ar.encomunidad.directorio.Directorio;
 import ar.encomunidad.directorio.Ficha;
+import ar.encomunidad.directorio.Perimetro;
 import ar.encomunidad.directorio.Recursero;
 import ar.encomunidad.red.Localidad;
 import java.io.FileNotFoundException;
@@ -34,14 +35,17 @@ public final class DirectorioEnArchivo implements Directorio {
 
     private final Map<String, Ficha> fichas;
     private final List<Localidad> localidades;
+    private final Map<Localidad, Perimetro> perimetros;
     private final List<Recursero> recurseros;
 
-    DirectorioEnArchivo(List<Ficha> fichas, List<Localidad> localidades, List<Recursero> recurseros) {
+    DirectorioEnArchivo(List<Ficha> fichas, List<Localidad> localidades, Map<Localidad, Perimetro> perimetros,
+            List<Recursero> recurseros) {
         this.fichas = fichas.stream().collect(Collectors.toMap(f -> f.institucion().id(), f -> f,
                 (a, b) -> {
                     throw new IllegalArgumentException("Id repetido: " + a.institucion().id());
                 }, LinkedHashMap::new));
         this.localidades = List.copyOf(localidades);
+        this.perimetros = Map.copyOf(perimetros);
         this.recurseros = List.copyOf(recurseros);
     }
 
@@ -90,6 +94,11 @@ public final class DirectorioEnArchivo implements Directorio {
     @Override
     public List<Localidad> localidades() {
         return localidades;
+    }
+
+    @Override
+    public Optional<Perimetro> perimetro(Localidad localidad) {
+        return Optional.ofNullable(perimetros.get(localidad));
     }
 
     @Override

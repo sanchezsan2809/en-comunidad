@@ -224,21 +224,99 @@
   "features": [
    {
     "type": "Feature",
-    "geometry": null,
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        -58.93,
+        -34.485
+       ],
+       [
+        -58.88,
+        -34.48
+       ],
+       [
+        -58.875,
+        -34.44
+       ],
+       [
+        -58.925,
+        -34.437
+       ],
+       [
+        -58.93,
+        -34.485
+       ]
+      ]
+     ]
+    },
     "properties": {
      "Localidad": "Centro"
     }
    },
    {
     "type": "Feature",
-    "geometry": null,
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        -58.875,
+        -34.44
+       ],
+       [
+        -58.835,
+        -34.435
+       ],
+       [
+        -58.83,
+        -34.4
+       ],
+       [
+        -58.87,
+        -34.397
+       ],
+       [
+        -58.875,
+        -34.44
+       ]
+      ]
+     ]
+    },
     "properties": {
      "Localidad": "Norte"
     }
    },
    {
     "type": "Feature",
-    "geometry": null,
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        -58.925,
+        -34.52
+       ],
+       [
+        -58.875,
+        -34.515
+       ],
+       [
+        -58.88,
+        -34.48
+       ],
+       [
+        -58.93,
+        -34.485
+       ],
+       [
+        -58.925,
+        -34.52
+       ]
+      ]
+     ]
+    },
     "properties": {
      "Localidad": "Sur"
     }

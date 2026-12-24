@@ -25,7 +25,15 @@ function traducir(tabla, valor, campo, id) {
 const numero = v => Number.isFinite(v) ? v : null;
 const texto = v => String(v ?? '').trim() || null;
 
-const { mvp, localidades } = cargarMvp(entrada);
+// Cinco decimales son cerca de un metro: alcanza para dibujar y el archivo pesa bastante menos.
+const redondear = c => typeof c[0] === 'number' ? c.slice(0, 2).map(n => Number(n.toFixed(5))) : c.map(redondear);
+function geometria(localidad, g) {
+  if (!['Polygon', 'MultiPolygon'].includes(g.type)) throw new Error(`Localidad ${localidad}: geometría ${g.type} no admitida`);
+  return { type: g.type, coordinates: redondear(g.coordinates) };
+}
+
+const { mvp, localidades, perimetros: geometrias } = cargarMvp(entrada);
+const perimetros = Object.fromEntries(geometrias.filter(([, g]) => g).map(([l, g]) => [l, geometria(l, g)]));
 const instituciones = mvp.all.map(i => ({
   id: String(i.id),
   nombre: i.name,
@@ -44,5 +52,5 @@ const instituciones = mvp.all.map(i => ({
 }));
 
 fs.mkdirSync(path.dirname(path.resolve(salida)), { recursive: true });
-fs.writeFileSync(salida, JSON.stringify({ localidades, recurseros: RECURSEROS, instituciones }, null, 2) + '\n');
-console.log(`${instituciones.length} instituciones`);
+fs.writeFileSync(salida, JSON.stringify({ localidades, perimetros, recurseros: RECURSEROS, instituciones }, null, 2) + '\n');
+console.log(`${instituciones.length} instituciones y ${Object.keys(perimetros).length} perímetros`);

@@ -2,6 +2,11 @@ spring:
   application:
     name: en-comunidad-api
 
+server:
+  compression:
+    # El directorio completo pasa de cientos de KB a unas decenas. Importa con datos móviles.
+    enabled: true
+
 encomunidad:
   directorio:
     # Variable de entorno: ENCOMUNIDAD_DIRECTORIO_RUTA. Por defecto, instituciones ficticias.

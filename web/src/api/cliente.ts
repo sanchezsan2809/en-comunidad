@@ -3,6 +3,7 @@ import type { components, paths } from './esquema'
 export type Catalogos = components['schemas']['Catalogos']
 export type Efector = components['schemas']['Efector']
 export type Institucion = components['schemas']['Institucion']
+export type Perimetros = components['schemas']['Localidades']
 export type Red = components['schemas']['Red']
 export type CodigoDeNecesidad = Institucion['necesidades'][number]
 

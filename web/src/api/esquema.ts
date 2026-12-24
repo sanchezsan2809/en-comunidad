@@ -78,6 +78,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/localidades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Perímetros de las localidades
+         * @description FeatureCollection GeoJSON, ordenada por nombre. Los perímetros son orientativos.
+         */
+        get: operations["localidades"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/red": {
         parameters: {
             query?: never;
@@ -126,6 +146,12 @@ export interface components {
             distanciaMetros: number | null;
             institucion: components["schemas"]["Institucion"];
         };
+        Geometria: {
+            /** @description Polígonos, anillos y puntos [longitud, latitud] */
+            coordinates: number[][][][];
+            /** @enum {string} */
+            type: "MultiPolygon";
+        };
         Institucion: {
             alias: string[];
             direccion: string | null;
@@ -153,6 +179,18 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        Localidad: {
+            /** @description null si no se cargó el perímetro */
+            geometry: components["schemas"]["Geometria"] | null;
+            properties: components["schemas"]["PropiedadesDeLocalidad"];
+            /** @enum {string} */
+            type: "Feature";
+        };
+        Localidades: {
+            features: components["schemas"]["Localidad"][];
+            /** @enum {string} */
+            type: "FeatureCollection";
+        };
         Necesidad: {
             codigo: string;
             nombre: string;
@@ -169,6 +207,9 @@ export interface components {
             title?: string;
             /** Format: uri */
             type?: string;
+        };
+        PropiedadesDeLocalidad: {
+            nombre: string;
         };
         Punto: {
             /** Format: double */
@@ -349,6 +390,26 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    localidades: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Localidades"];
                 };
             };
         };

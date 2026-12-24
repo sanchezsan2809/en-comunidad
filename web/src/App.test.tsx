@@ -155,7 +155,7 @@ describe('Red de una institución', () => {
       'Otra localidad · fuera de 5 km · se mantiene por articulación',
     )
     expect(screen.getByLabelText('Localidad')).toBeDisabled()
-    expect(pedidas.at(-1)).toBe('/api/v1/instituciones/6/red?alcance=radio')
+    expect(pedidas).toContain('/api/v1/instituciones/6/red?alcance=radio')
   })
 
   it('sin coordenadas no permite los 5 km, lo explica y no inventa la sede más cercana', async () => {

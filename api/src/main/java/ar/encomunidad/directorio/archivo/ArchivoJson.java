@@ -2,9 +2,21 @@ package ar.encomunidad.directorio.archivo;
 
 import java.util.List;
 import java.util.Map;
+import tools.jackson.databind.JsonNode;
 
-/** Forma del archivo que genera herramientas/exportar-directorio.cjs, antes de validar. */
-record ArchivoJson(List<String> localidades, List<RecurseroJson> recurseros, List<InstitucionJson> instituciones) {
+/**
+ * Forma del archivo que genera herramientas/exportar-directorio.cjs, antes de validar.
+ *
+ * @param perimetros geometría GeoJSON de cada localidad. Opcional: los archivos anteriores no lo tienen
+ */
+record ArchivoJson(
+        List<String> localidades,
+        Map<String, GeometriaJson> perimetros,
+        List<RecurseroJson> recurseros,
+        List<InstitucionJson> instituciones) {
+
+    record GeometriaJson(String type, JsonNode coordinates) {
+    }
 
     record RecurseroJson(String clave, String nombre, Integer anio) {
     }

@@ -148,9 +148,23 @@ class ApiDeLecturaTest {
     }
 
     @Test
+    @DisplayName("Los perímetros salen como GeoJSON, con la longitud antes que la latitud")
+    void localidades() throws Exception {
+        mvc.perform(get("/api/v1/localidades"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.type").value("FeatureCollection"))
+                .andExpect(jsonPath("$.features[*].properties.nombre", contains("Centro", "Norte", "Sur")))
+                .andExpect(jsonPath("$.features[0].type").value("Feature"))
+                .andExpect(jsonPath("$.features[0].geometry.type").value("MultiPolygon"))
+                .andExpect(jsonPath("$.features[0].geometry.coordinates[0][0]", hasSize(5)))
+                .andExpect(jsonPath("$.features[0].geometry.coordinates[0][0][0]", contains(-58.93, -34.485)));
+    }
+
+    @Test
     @DisplayName("Ninguna respuesta tiene un campo de contacto")
     void sinContactos() throws Exception {
-        List<String> rutas = new ArrayList<>(List.of("/api/v1/instituciones", "/api/v1/red", "/api/v1/catalogos"));
+        List<String> rutas = new ArrayList<>(List.of("/api/v1/instituciones", "/api/v1/red", "/api/v1/catalogos",
+                "/api/v1/localidades"));
         for (String id : ids(leer("/api/v1/instituciones"))) {
             rutas.add("/api/v1/instituciones/" + id);
             rutas.add("/api/v1/instituciones/" + id + "/red");
@@ -162,13 +176,13 @@ class ApiDeLecturaTest {
     }
 
     @Test
-    @DisplayName("OpenAPI describe los cinco endpoints y ninguno más")
+    @DisplayName("OpenAPI describe los seis endpoints y ninguno más")
     void openApi() throws Exception {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths.keys()", containsInAnyOrder("/api/v1/instituciones",
                         "/api/v1/instituciones/{id}", "/api/v1/instituciones/{id}/red", "/api/v1/red",
-                        "/api/v1/catalogos")));
+                        "/api/v1/catalogos", "/api/v1/localidades")));
     }
 
     @Test

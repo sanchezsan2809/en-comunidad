@@ -16,7 +16,7 @@ function cargarMvp(entrada) {
   for (const f of ['app-tools.js', 'network-app.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../mvp', f), 'utf8'), { window, document, Option: function () {}, console, Blob, URL, setTimeout });
   }
-  return { mvp: window.PILAR_TEST, localidades: D.localities.features.map(f => f.properties.Localidad), el, radios };
+  return { mvp: window.PILAR_TEST, localidades: D.localities.features.map(f => f.properties.Localidad), perimetros: D.localities.features.map(f => [f.properties.Localidad, f.geometry]), el, radios };
 }
 
 // Pares [recursero, localidades que ese recursero le asigna a la institución].
