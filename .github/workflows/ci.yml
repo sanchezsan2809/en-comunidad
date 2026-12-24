@@ -114,6 +114,14 @@ jobs:
       - name: Compilar
         run: npm run build
 
+      - name: Guardar el build probado
+        uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: web/dist/
+          if-no-files-found: error
+          retention-days: 7
+
   imagen:
     needs: [verificar, verificar-web]
     runs-on: ubuntu-latest
@@ -126,27 +134,60 @@ jobs:
           name: jar
           path: api/target
 
-      - name: Construir la imagen con el jar probado
-        run: docker build --pull --label "org.opencontainers.image.revision=$GITHUB_SHA" --tag en-comunidad-api api
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: web/dist
 
-      - name: Levantar la imagen y comprobar que responde
+      # Llevan el nombre que usa compose.yml, para probar exactamente lo que se va a publicar.
+      - name: Construir las imágenes con el jar y el build probados
         run: |
-          docker run --detach --name api --publish 127.0.0.1:8080:8080 en-comunidad-api
-          trap 'docker logs api' ERR
-          curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-all-errors --max-time 5 \
-            http://127.0.0.1:8080/actuator/health | jq --exit-status '.status == "UP"'
-          curl --silent --show-error --fail --max-time 5 \
-            http://127.0.0.1:8080/api/v1/catalogos | jq --exit-status '.localidades | length > 0'
+          for parte in api web; do
+            docker build --pull --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --tag "ghcr.io/sanchezsan2809/en-comunidad-$parte:latest" "$parte"
+          done
 
-      - name: Guardar la imagen comprobada
+      - name: Levantar la aplicación con la demostración
+        run: docker compose up --detach --wait --wait-timeout 90 --pull never
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Instalar el navegador de las pruebas
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+
+      - name: Probar en computadora y en celular
+        working-directory: web
+        run: npm run e2e
+
+      - name: Mostrar los registros de los contenedores
+        if: failure()
+        run: docker compose logs
+
+      - name: Subir las capturas y las trazas
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pruebas-en-navegador
+          path: web/test-results/
+          if-no-files-found: ignore
+
+      - name: Guardar las imágenes comprobadas
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        run: docker save en-comunidad-api | gzip > imagen.tar.gz
+        run: |
+          docker save ghcr.io/sanchezsan2809/en-comunidad-{api,web}:latest | gzip > imagenes.tar.gz
 
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         with:
-          name: imagen
-          path: imagen.tar.gz
+          name: imagenes
+          path: imagenes.tar.gz
           if-no-files-found: error
           retention-days: 1
 
@@ -157,20 +198,20 @@ jobs:
     timeout-minutes: 10
     permissions:
       packages: write
-    env:
-      IMAGEN: ghcr.io/sanchezsan2809/en-comunidad-api
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: imagen
+          name: imagenes
 
-      - name: Publicar la imagen comprobada
+      - name: Publicar las imágenes comprobadas
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker load --input imagen.tar.gz
-          for etiqueta in "sha-${GITHUB_SHA::7}" latest; do
-            docker tag en-comunidad-api "$IMAGEN:$etiqueta"
-            docker push "$IMAGEN:$etiqueta"
+          docker load --input imagenes.tar.gz
+          for parte in api web; do
+            imagen="ghcr.io/sanchezsan2809/en-comunidad-$parte"
+            docker tag "$imagen:latest" "$imagen:sha-${GITHUB_SHA::7}"
+            docker push "$imagen:sha-${GITHUB_SHA::7}"
+            docker push "$imagen:latest"
           done
