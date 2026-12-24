@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { Catalogos, Efector, Institucion, Red } from './api/cliente'
+import type { Catalogos, Efector, Institucion, Perimetros, Red } from './api/cliente'
 
 /** Respuestas ficticias con la forma del contrato. Si la API cambia, dejan de compilar. */
 
@@ -63,6 +63,30 @@ const CATALOGOS: Catalogos = {
   serviciosEsenciales: ['Cultura'],
 }
 
+const cuadrado = (lon: number, lat: number) => [
+  [lon, lat],
+  [lon + 0.1, lat],
+  [lon + 0.1, lat + 0.1],
+  [lon, lat + 0.1],
+  [lon, lat],
+]
+const PERIMETROS: Perimetros = {
+  type: 'FeatureCollection',
+  features: [
+    {
+      type: 'Feature',
+      properties: { nombre: 'Norte' },
+      geometry: { type: 'MultiPolygon', coordinates: [[cuadrado(-58.9, -34.45)]] },
+    },
+    {
+      type: 'Feature',
+      properties: { nombre: 'Sur' },
+      geometry: { type: 'MultiPolygon', coordinates: [[cuadrado(-58.9, -34.55)]] },
+    },
+    { type: 'Feature', properties: { nombre: 'Sin perímetro' }, geometry: null },
+  ],
+}
+
 const efector = (i: Institucion, distanciaMetros: number | null, distanciaAproximada = false): Efector => ({
   institucion: i,
   distanciaMetros,
@@ -106,6 +130,9 @@ export function simularApi(): string[] {
     }
     if (pathname === '/api/v1/catalogos') {
       return Response.json(CATALOGOS)
+    }
+    if (pathname === '/api/v1/localidades') {
+      return Response.json(PERIMETROS)
     }
     if (pathname === '/api/v1/instituciones') {
       const q = searchParams.get('q')?.toLowerCase()
