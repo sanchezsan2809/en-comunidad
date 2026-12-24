@@ -1,0 +1,4 @@
+# Solo entran el build y la configuración: ni código ni dependencias llegan a la imagen por accidente.
+*
+!dist
+!Caddyfile

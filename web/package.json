@@ -11,6 +11,7 @@
     "lint": "eslint . --max-warnings 0",
     "tipos": "tsc --noEmit",
     "test": "vitest run",
+    "e2e": "playwright test",
     "api:tipos": "openapi-typescript ../api/target/openapi.json --output src/api/esquema.ts"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
