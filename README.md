@@ -4,9 +4,44 @@
 
 Directorio territorial de instituciones de Pilar. A partir de una escuela u organización, muestra con quién puede articular en su localidad o hasta 5 km.
 
-**Estado:** entregable 1. Están hechas la consulta de red y una API de solo lectura, y una web con buscador, filtros, listado y mapa. Falta empaquetarla. Todavía no hay base de datos ni cuentas.
+![Red cercana de una escuela ficticia, con el mapa y el radio de 5 km](docs/captura.png)
 
-## Probarlo
+**Estado:** entregable 1 completo: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, listas para usar con Docker. Todavía no hay base de datos, cuentas ni un servidor público.
+
+## Usarlo
+
+Con Docker, desde la raíz del repositorio:
+
+```sh
+docker compose up
+```
+
+Abre en <http://localhost:8080> con instituciones ficticias. Para traer la última versión publicada, `docker compose pull`.
+
+Dos variables cambian el comportamiento:
+
+| Variable | Para qué | Por defecto |
+| --- | --- | --- |
+| `ENCOMUNIDAD_DIRECTORIO` | Ruta de un [directorio propio](#usar-un-directorio-propio). Se monta en solo lectura | La demostración |
+| `ENCOMUNIDAD_ESCUCHA` | Dirección en la que escucha la web | `127.0.0.1`: solo la propia máquina |
+
+Por ejemplo, con el directorio real:
+
+```sh
+ENCOMUNIDAD_DIRECTORIO=./datos-reales/directorio.json docker compose up
+```
+
+### Desde el celular
+
+Con el celular y la computadora en la misma red:
+
+```sh
+ENCOMUNIDAD_ESCUCHA=0.0.0.0 docker compose up
+```
+
+En el celular, abrí `http://<IP de la computadora>:8080`. En Windows la IP sale de `ipconfig` (no sirve la que muestra WSL) y el firewall puede pedir permiso. Mientras esté levantado, cualquiera en esa red puede entrar: usalo solo en redes de confianza.
+
+## Compilar y probar la API
 
 Hace falta JDK 21. Maven lo descarga el wrapper la primera vez.
 
@@ -38,25 +73,6 @@ Arranca en <http://localhost:8080> con instituciones ficticias. La documentació
 | `GET /api/v1/localidades` | Perímetros en GeoJSON, `null` si no se cargaron | |
 
 La API no publica contactos. Los errores siguen el RFC 9457 y traen un `codigo` estable: `parametro-invalido` (400), `institucion-inexistente` (404) o `sede-sin-coordenadas` (422).
-
-### Con Docker
-
-Cada merge a `master` publica una imagen lista para usar. Con la demostración:
-
-```sh
-docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/sanchezsan2809/en-comunidad-api:latest
-```
-
-Con el directorio real, generado como se explica en la sección siguiente, desde la raíz:
-
-```sh
-docker run --rm -p 127.0.0.1:8080:8080 \
-  -v "$PWD/datos-reales/directorio.json:/datos/directorio.json:ro" \
-  -e ENCOMUNIDAD_DIRECTORIO_RUTA=/datos/directorio.json \
-  ghcr.io/sanchezsan2809/en-comunidad-api:latest
-```
-
-El archivo se monta en solo lectura y `127.0.0.1` hace que la API solo se pueda usar desde la propia máquina. `docker pull` descarga la última versión; la etiqueta `sha-<commit corto>` fija una.
 
 ### Usar un directorio propio
 
@@ -90,6 +106,17 @@ Abre en <http://localhost:5173> y reenvía `/api` a `http://localhost:8080`. Sin
 
 `npm run lint`, `npm run tipos`, `npm test` y `npm run build` hacen lo mismo que la CI.
 
+Las pruebas en navegador usan la aplicación empaquetada. Con el jar y el build ya compilados, desde la raíz:
+
+```sh
+docker build -t ghcr.io/sanchezsan2809/en-comunidad-api:latest api
+docker build -t ghcr.io/sanchezsan2809/en-comunidad-web:latest web
+docker compose up --detach --wait --pull never
+cd web
+npx playwright install --only-shell chromium
+npm run e2e
+```
+
 Los tipos de la API se generan desde su contrato. Si cambia la API:
 
 ```sh
@@ -102,8 +129,8 @@ cd ../web && npm run api:tipos
 1. Cada cambio se hace en una rama y se propone con un PR a `master`.
 2. GitHub Actions ejecuta el job `verificar`: comprueba que no haya archivos de datos reales versionados y corre `./mvnw verify`.
 3. El job `verificar-web` comprueba que los tipos estén al día con la API y corre lint, tipos, pruebas y compilación de la web.
-4. El job `imagen` construye la imagen Docker con el jar que se acaba de probar, la levanta y comprueba que responde.
-5. Con todo en verde, se hace el merge. `master` se vuelve a verificar y el job `publicar` publica esa imagen.
+4. El job `imagen` construye las dos imágenes Docker con el jar y el build que se acaban de probar, levanta `compose.yml` y recorre la aplicación en un navegador, en tamaño computadora y celular.
+5. Con todo en verde, se hace el merge. `master` se vuelve a verificar y el job `publicar` publica esas mismas imágenes, con las etiquetas `latest` y `sha-<commit corto>`.
 
 Dependabot propone cada semana las actualizaciones de Maven, de npm y de las acciones. Las menores llegan agrupadas; las mayores, en un PR aparte.
 
