@@ -1,0 +1,138 @@
+import { vi } from 'vitest'
+import type { Catalogos, Efector, Institucion, Red } from './api/cliente'
+
+/** Respuestas ficticias con la forma del contrato. Si la API cambia, dejan de compilar. */
+
+export const institucion = (cambios: Partial<Institucion>): Institucion => ({
+  id: '0',
+  nombre: 'Institución (ficticia)',
+  alias: [],
+  localidad: 'Norte',
+  tipo: 'Salud',
+  direccion: 'Calle Ficticia s/n',
+  gestion: 'ESTATAL',
+  punto: { latitud: -34.4, longitud: -58.8, precision: 'FUENTE' },
+  servicioEsencial: null,
+  necesidades: ['SALUD'],
+  ...cambios,
+})
+
+export const CEIBOS = institucion({
+  id: '6',
+  nombre: 'Escuela Los Ceibos (ficticia)',
+  tipo: 'Educación secundaria - común - Estatal',
+  alias: ['Secundaria del Ceibal (ficticia)'],
+  necesidades: ['CONTINUIDAD_EDUCATIVA'],
+})
+export const TREBOL = institucion({
+  id: '7',
+  nombre: 'Club El Trébol (ficticio)',
+  tipo: 'Clubes de barrio',
+  gestion: null,
+  punto: { latitud: -34.42, longitud: -58.852, precision: 'REFERENCIA' },
+  necesidades: [],
+})
+export const MERENDERO = institucion({
+  id: '8',
+  nombre: 'Merendero Solcito (ficticio)',
+  tipo: 'Comedores y merenderos',
+  direccion: null,
+  gestion: null,
+  punto: null,
+  necesidades: ['ALIMENTACION_Y_APOYO_MATERIAL'],
+})
+export const CULTURA = institucion({ id: '4', nombre: 'Casa de Cultura Norte (ficticia)', servicioEsencial: 'Cultura' })
+export const CULTURA_SUR = institucion({
+  id: '5',
+  nombre: 'Casa de Cultura Sur (ficticia)',
+  localidad: 'Sur',
+  servicioEsencial: 'Cultura',
+})
+
+const CATALOGOS: Catalogos = {
+  localidades: ['Norte', 'Sur'],
+  tipos: ['Clubes de barrio', 'Comedores y merenderos', 'Salud'],
+  necesidades: [
+    { codigo: 'SALUD', nombre: 'Salud' },
+    { codigo: 'ALIMENTACION_Y_APOYO_MATERIAL', nombre: 'Alimentación y apoyo material' },
+  ],
+  recurseros: [
+    { clave: 'delviso', nombre: 'Consejo Territorial Del Viso', anio: 2026 },
+    { clave: 'derqui', nombre: 'Zona Derqui', anio: null },
+  ],
+  serviciosEsenciales: ['Cultura'],
+}
+
+const efector = (i: Institucion, distanciaMetros: number | null, distanciaAproximada = false): Efector => ({
+  institucion: i,
+  distanciaMetros,
+  distanciaAproximada,
+})
+
+const problema = (status: number, codigo: string) =>
+  Response.json({ status, codigo, detail: 'Detalle técnico.' }, { status })
+
+function red(origen: Institucion | null, url: URL): Red {
+  const radio = url.searchParams.get('alcance') === 'radio'
+  const medida = (metros: number) => (origen?.punto ? metros : null)
+  const efectores = [efector(TREBOL, medida(849), origen?.punto != null), efector(MERENDERO, null)]
+  return {
+    origen,
+    alcance: radio
+      ? { tipo: 'radio', localidad: null, radioKm: 5 }
+      : { tipo: 'localidad', localidad: origen?.localidad ?? url.searchParams.get('localidad'), radioKm: null },
+    redEsencial: {
+      principales: [efector(CULTURA, medida(721))],
+      otrasSedes: [efector(CULTURA_SUR, medida(10713))],
+    },
+    efectores: efectores.filter(
+      (e) =>
+        e.institucion.id !== origen?.id &&
+        !(radio && e.institucion.punto === null) &&
+        (!url.searchParams.has('necesidad') ||
+          e.institucion.necesidades.some((n) => n === url.searchParams.get('necesidad'))),
+    ),
+  }
+}
+
+/** Reemplaza `fetch` por una API mínima. Devuelve las rutas pedidas, en orden. */
+export function simularApi(): string[] {
+  const todas = [CEIBOS, TREBOL, MERENDERO, CULTURA]
+  const pedidas: string[] = []
+  const responder = (url: URL): Response => {
+    const { pathname, searchParams } = url
+    if ([...searchParams.values()].includes('INVENTADA')) {
+      return problema(400, 'parametro-invalido')
+    }
+    if (pathname === '/api/v1/catalogos') {
+      return Response.json(CATALOGOS)
+    }
+    if (pathname === '/api/v1/instituciones') {
+      const q = searchParams.get('q')?.toLowerCase()
+      const conPunto = searchParams.get('conPunto')
+      const instituciones = todas.filter(
+        (i) =>
+          (!q || i.nombre.toLowerCase().includes(q)) && (!conPunto || String(i.punto !== null) === conPunto),
+      )
+      return Response.json({ total: instituciones.length, instituciones })
+    }
+    if (pathname === '/api/v1/red') {
+      return Response.json(red(null, url))
+    }
+    const origen = todas.find((i) => pathname === `/api/v1/instituciones/${i.id}/red`)
+    if (!origen) {
+      return problema(404, 'institucion-inexistente')
+    }
+    return searchParams.get('alcance') === 'radio' && !origen.punto
+      ? problema(422, 'sede-sin-coordenadas')
+      : Response.json(red(origen, url))
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((ruta: string) => {
+      pedidas.push(ruta)
+      return Promise.resolve(responder(new URL(ruta, 'http://localhost')))
+    }),
+  )
+  return pedidas
+}

@@ -1,0 +1,41 @@
+/** Color de cada tipo de institución. Son los del MVP (categoryColors en mvp/network-app.js). */
+const COLORES: Record<string, string> = {
+  'Acceso a derechos y convivencia': '#0072B2',
+  'Casa de Desarrollo municipal': '#D55E00',
+  'Centro Socioeducativo y Comunitario': '#009E73',
+  'Centros comunitarios de niñez': '#CC79A7',
+  'Clubes de barrio': '#7A5195',
+  'Clubes y polideportivos municipales': '#8C564B',
+  'Comedores y merenderos': '#008B8B',
+  'Comisarías y destacamentos': '#E377C2',
+  'Cultura y encuentro': '#586A1C',
+  'Educación secundaria - adultos - Estatal': '#A53F58',
+  'Educación secundaria - adultos - Privado': '#3B5BA5',
+  'Educación secundaria - común - Estatal': '#B76719',
+  'Educación secundaria - común - Privado': '#556B2F',
+  'Educación secundaria - técnica - Estatal': '#3F777D',
+  'Envión': '#9A4C91',
+  'Formación profesional municipal': '#665191',
+  'Juventud': '#A34E32',
+  'Organizaciones sociales': '#1C7C54',
+  'Personas mayores': '#6B6253',
+  'Protección integral': '#C43B3B',
+  'Salud': '#4361A0',
+  'Bibliotecas populares y comunitarias': '#00695C',
+  'Sociedades de fomento': '#AF5C8A',
+  'Servicios de emergencia': '#B71C1C',
+  'Educación inicial - Gestión por confirmar': '#7E6954',
+  'Educación inicial - Estatal': '#C05D13',
+  'Educación inicial - Privado': '#5D6B24',
+  'Educación primaria - Estatal': '#9C4D18',
+  'Educación primaria - Privado': '#657A35',
+  'Educación adultos - Estatal': '#864556',
+  'Educación especial - Estatal': '#5C6FA1',
+  'Educación especial - Privado': '#66569A',
+  'Educación formación profesional - Estatal': '#62518C',
+  'Educación complementaria - Estatal': '#485D83',
+}
+
+const SIN_COLOR = '#596675'
+
+export const colorDe = (tipo: string): string => COLORES[tipo] ?? SIN_COLOR

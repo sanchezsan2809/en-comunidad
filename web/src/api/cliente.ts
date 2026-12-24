@@ -1,6 +1,10 @@
 import type { components, paths } from './esquema'
 
 export type Catalogos = components['schemas']['Catalogos']
+export type Efector = components['schemas']['Efector']
+export type Institucion = components['schemas']['Institucion']
+export type Red = components['schemas']['Red']
+export type CodigoDeNecesidad = Institucion['necesidades'][number]
 
 type Rutas = keyof paths
 type Exito<R extends Rutas> = paths[R]['get']['responses'][200]['content']['application/json']
