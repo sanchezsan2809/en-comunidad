@@ -1,0 +1,42 @@
+# La aplicación completa en http://localhost:8080. Sin variables, usa la demostración ficticia.
+#
+#   ENCOMUNIDAD_DIRECTORIO  ruta del directorio real, por ejemplo ./datos-reales/directorio.json
+#   ENCOMUNIDAD_ESCUCHA     0.0.0.0 para entrar desde otros equipos de la red local
+name: en-comunidad
+
+services:
+  api:
+    image: ghcr.io/sanchezsan2809/en-comunidad-api:latest
+    environment:
+      ENCOMUNIDAD_DIRECTORIO_RUTA: /datos/directorio.json
+    volumes:
+      - type: bind
+        source: ${ENCOMUNIDAD_DIRECTORIO:-./api/src/main/resources/directorio-demo.json}
+        target: /datos/directorio.json
+        read_only: true
+        bind:
+          # Con la ruta mal escrita, no arranca. Docker Desktop lo ignora y crea una carpeta: ahí avisa la API al leerla.
+          create_host_path: false
+    healthcheck:
+      test: [CMD, curl, --silent, --fail, "http://localhost:8080/actuator/health"]
+      start_period: 60s
+      start_interval: 1s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  web:
+    image: ghcr.io/sanchezsan2809/en-comunidad-web:latest
+    # No espera a que la API esté sana: sin ella, la web igual muestra los teléfonos de emergencia.
+    depends_on: [api]
+    ports:
+      - "${ENCOMUNIDAD_ESCUCHA:-127.0.0.1}:8080:8080"
+    healthcheck:
+      test: [CMD, wget, --quiet, --spider, "http://127.0.0.1:8080/"]
+      start_period: 30s
+      start_interval: 1s
+    read_only: true
+    tmpfs: ["/config:mode=1777", "/data:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

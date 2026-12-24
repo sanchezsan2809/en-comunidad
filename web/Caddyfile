@@ -1,0 +1,42 @@
+{
+	admin off
+	persist_config off
+	# Sin dominio no hay certificado. El HTTPS llega con el servidor público.
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+
+	header {
+		# Solo lo propio y las imágenes del mapa. `data:` es la imagen vacía con la que Leaflet cancela mosaicos.
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		# OpenStreetMap pide saber qué sitio usa sus mosaicos: recibe el origen, nunca la búsqueda.
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), geolocation=(), microphone=()"
+		Cross-Origin-Opener-Policy same-origin
+		-Server
+	}
+
+	# Vite cambia el nombre de estos archivos cuando cambia su contenido.
+	@versionados {
+		path /assets/*
+		file
+	}
+	header @versionados Cache-Control "public, max-age=31536000, immutable"
+	header / Cache-Control no-cache
+
+	handle /api/* {
+		reverse_proxy api:8080 {
+			transport http {
+				dial_timeout 3s
+			}
+		}
+	}
+
+	handle {
+		file_server
+	}
+}
