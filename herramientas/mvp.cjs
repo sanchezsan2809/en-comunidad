@@ -3,8 +3,18 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 
 const CLAVES_DE_RECURSERO = ['delviso', 'villarosa', 'derqui'];
 
+function leerDatos(entrada) {
+  const texto = fs.readFileSync(entrada, 'utf8').replace(/^window\.PILAR_DATA=/, '').replace(/;\s*$/, '');
+  try {
+    return JSON.parse(texto);
+  } catch {
+    // El mensaje original cita parte del contenido, que puede tener datos de personas.
+    throw new Error('El archivo de datos no es un JSON válido');
+  }
+}
+
 function cargarMvp(entrada) {
-  const D = JSON.parse(fs.readFileSync(entrada, 'utf8').replace(/^window\.PILAR_DATA=/, '').replace(/;\s*$/, ''));
+  const D = leerDatos(entrada);
   const els = new Map();
   const el = id => {
     if (!els.has(id)) els.set(id, { value: '', events: {}, add() {}, addEventListener(n, f) { (this.events[n] ??= []).push(f); }, querySelectorAll: () => [], querySelector: () => null });

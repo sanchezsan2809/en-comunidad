@@ -16,10 +16,10 @@ const RECURSEROS = [
 const PRECISION = { municipal: 'MUNICIPAL', source: 'FUENTE', reference: 'REFERENCIA' };
 const GESTION = { state: 'ESTATAL', community: 'COMUNITARIA', private: 'PRIVADA' };
 
-// Un valor nuevo en los datos se avisa: no se descarta en silencio. El mensaje no incluye el nombre de la sede.
+// Un valor nuevo en los datos se avisa: no se descarta en silencio. El mensaje no cita ni el valor ni el nombre de la sede.
 function traducir(tabla, valor, campo, id) {
   if (valor == null || valor === '') return null;
-  if (!Object.hasOwn(tabla, valor)) throw new Error(`Institución ${id}: valor desconocido en ${campo}: ${valor}`);
+  if (!Object.hasOwn(tabla, valor)) throw new Error(`Institución ${id}: valor desconocido en ${campo}`);
   return tabla[valor];
 }
 const numero = v => Number.isFinite(v) ? v : null;

@@ -53,18 +53,18 @@ class DirectorioEnArchivoTest {
     @ParameterizedTest(name = "{2}, campo {3}: {4}")
     @CsvSource(quoteCharacter = '\'', delimiter = '|', value = {
             "\"id\": \"b\"              | \"id\": \"a\"              | a | id                | está repetido",
-            "\"localidad\": \"Norte\"   | \"localidad\": \"Oeste\"   | a | localidad         | \"Oeste\" no está",
+            "\"localidad\": \"Norte\"   | \"localidad\": \"Oeste\"   | a | localidad         | no está en la lista",
             "\"localidad\": \"Sur\"     | \"localidad\": null        | b | localidad         | falta",
-            "\"derqui\": [\"Sur\"]      | \"derqui\": [\"Oeste\"]    | a | recurseros.derqui | \"Oeste\" no está",
-            "\"derqui\": [\"Sur\"]      | \"otro\": [\"Sur\"]        | a | recurseros        | \"otro\"",
-            "[\"Salud\"]                | [\"Vivienda\"]             | a | necesidades       | \"Vivienda\"",
+            "\"derqui\": [\"Sur\"]      | \"derqui\": [\"Oeste\"]    | a | recurseros.derqui | no está en la lista",
+            "\"derqui\": [\"Sur\"]      | \"otro\": [\"Sur\"]        | a | recurseros        | valor desconocido",
+            "[\"Salud\"]                | [\"Vivienda\"]             | a | necesidades       | valor desconocido",
             "\"latitud\": -34.4         | \"latitud\": -134.4        | a | latitud           | fuera de rango",
             "\"longitud\": -58.8        | \"longitud\": 180.5        | a | longitud          | fuera de rango",
             "\"latitud\": -34.4         | \"latitud\": null          | a | latitud           | falta",
             "\"longitud\": -58.8        | \"longitud\": null         | a | longitud          | falta",
             "\"precision\": null        | \"precision\": \"FUENTE\"  | b | precision         | faltan las coordenadas",
-            "\"precision\": \"FUENTE\"  | \"precision\": \"OTRA\"    | a | precision         | \"OTRA\"",
-            "\"gestion\": \"ESTATAL\"   | \"gestion\": \"pending\"   | a | gestion           | \"pending\"",
+            "\"precision\": \"FUENTE\"  | \"precision\": \"OTRA\"    | a | precision         | valor desconocido",
+            "\"gestion\": \"ESTATAL\"   | \"gestion\": \"pending\"   | a | gestion           | valor desconocido",
             "\"nombre\": \"Sede A (ficticia)\" | \"nombre\": \"\"    | a | nombre            | falta",
             "\"tipo\": \"Salud\"        | \"tipo\": \" \"            | a | tipo              | falta"})
     @DisplayName("Un dato inválido se rechaza e informa el id y el campo")
@@ -73,6 +73,17 @@ class DirectorioEnArchivoTest {
         assertEquals(1, problemas.size(), problemas.toString());
         assertTrue(problemas.getFirst().startsWith("institución " + id + ", campo " + campo + ": "), problemas.toString());
         assertTrue(problemas.getFirst().contains(detalle), problemas.toString());
+    }
+
+    @Test
+    @DisplayName("Los mensajes no citan el valor inválido, que puede ser un dato personal")
+    void sinValores() throws IOException {
+        String mensajes = problemas(VALIDO.replace("\"localidad\": \"Sur\"", "\"localidad\": \"Persona Ficticia\"")
+                .replace("\"ESTATAL\"", "\"Persona Ficticia\"")
+                .replace("[\"Salud\"]", "[\"Persona Ficticia\"]")
+                .replace("{\"derqui\": [\"Sur\"]}", "{\"Persona Ficticia\": [\"Sur\"]}")).toString();
+        assertEquals(4, mensajes.split("campo ").length - 1, mensajes);
+        assertFalse(mensajes.contains("Persona"), mensajes);
     }
 
     @Test

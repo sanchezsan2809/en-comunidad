@@ -28,7 +28,7 @@ import java.util.function.Function;
 
 /**
  * Convierte el JSON en fichas y junta todos los problemas en una sola pasada.
- * Los mensajes identifican la institución por id y campo, nunca por nombre.
+ * Los mensajes identifican la institución por id y campo. Nunca citan el valor: puede ser un dato personal.
  */
 final class ValidadorDeArchivo {
 
@@ -129,7 +129,7 @@ final class ValidadorDeArchivo {
             try {
                 necesidades.add(Necesidad.desdeEtiqueta(n));
             } catch (IllegalArgumentException e) {
-                desconocido(i, "necesidades", n);
+                desconocido(i, "necesidades");
             }
         }
         Map<String, Set<Localidad>> asignadas = asignadas(i);
@@ -163,7 +163,8 @@ final class ValidadorDeArchivo {
         Map<String, List<String>> origen = i.recurseros() == null ? Map.of() : i.recurseros();
         origen.forEach((clave, nombres) -> {
             if (!recurseros.containsKey(clave)) {
-                desconocido(i, "recurseros", clave);
+                desconocido(i, "recurseros");
+                return;
             }
             Set<Localidad> conjunto = new LinkedHashSet<>();
             for (String nombre : lista(nombres)) {
@@ -184,7 +185,7 @@ final class ValidadorDeArchivo {
         }
         Localidad localidad = localidades.get(nombre);
         if (localidad == null) {
-            problema(i, campo, "\"" + nombre + "\" no está en la lista de localidades");
+            problema(i, campo, "no está en la lista de localidades");
         }
         return localidad;
     }
@@ -196,13 +197,13 @@ final class ValidadorDeArchivo {
         try {
             return Optional.of(convertir.apply(valor));
         } catch (IllegalArgumentException e) {
-            desconocido(i, campo, valor);
+            desconocido(i, campo);
             return Optional.empty();
         }
     }
 
-    private void desconocido(InstitucionJson i, String campo, String valor) {
-        problema(i, campo, "valor desconocido \"" + valor + "\"");
+    private void desconocido(InstitucionJson i, String campo) {
+        problema(i, campo, "valor desconocido");
     }
 
     private void problema(InstitucionJson i, String campo, String detalle) {
