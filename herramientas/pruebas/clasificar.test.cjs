@@ -66,6 +66,7 @@ casos('texto', v => clasificarTexto(v, NOMBRES, LOCALIDADES), [
   ['PERSONA FICTICIA', null],
   ['Llamar al 0230 400 0000', null],
   ['Escribir a persona@example.com', null],
+  ['Ver facebook.com/persona.ficticia', null],
 ]);
 
 casos('dirección', clasificarDireccion, [

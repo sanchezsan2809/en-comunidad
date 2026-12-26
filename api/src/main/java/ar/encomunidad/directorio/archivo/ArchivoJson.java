@@ -34,6 +34,18 @@ record ArchivoJson(
             String gestion,
             String servicioEsencial,
             List<String> necesidades,
-            Map<String, List<String>> recurseros) {
+            Map<String, List<String>> recurseros,
+            String revisada,
+            List<FuenteJson> fuentes,
+            List<DatoJson> datos) {
+    }
+
+    record FuenteJson(String nombre, String enlace, String fecha) {
+    }
+
+    record VigenciaJson(String estado, String desde) {
+    }
+
+    record DatoJson(String campo, String valor, FuenteJson fuente, VigenciaJson vigencia, String aclaracion) {
     }
 }

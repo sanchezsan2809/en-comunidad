@@ -120,7 +120,67 @@
       "necesidades": [
         "Protección y acceso a derechos"
       ],
-      "recurseros": {}
+      "recurseros": {},
+      "revisada": "2026-11-24",
+      "fuentes": [
+        {
+          "nombre": "Fuente pública",
+          "enlace": "https://example.com/ninez",
+          "fecha": null
+        }
+      ],
+      "datos": [
+        {
+          "campo": "TELEFONO",
+          "valor": "0230-400-0000",
+          "fuente": null,
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": null
+        },
+        {
+          "campo": "CORREO",
+          "valor": "info@example.com",
+          "fuente": null,
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": null
+        },
+        {
+          "campo": "CORREO",
+          "valor": "legales.serviciolocal@example.com",
+          "fuente": null,
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Articulación del Servicio Local"
+        },
+        {
+          "campo": "FUNCION",
+          "valor": "Protección de derechos de niñas, niños y adolescentes.",
+          "fuente": null,
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": null
+        },
+        {
+          "campo": "REVISION",
+          "valor": "Sede por confirmar.",
+          "fuente": null,
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": null
+        }
+      ]
     },
     {
       "id": "1",
@@ -138,7 +198,16 @@
         "Alimentación y apoyo material",
         "Protección y acceso a derechos"
       ],
-      "recurseros": {}
+      "recurseros": {},
+      "revisada": "2026-11-24",
+      "fuentes": [
+        {
+          "nombre": "Fuente pública",
+          "enlace": "https://example.com/desarrollo",
+          "fecha": null
+        }
+      ],
+      "datos": []
     },
     {
       "id": "2",
@@ -155,7 +224,10 @@
       "necesidades": [
         "Protección y acceso a derechos"
       ],
-      "recurseros": {}
+      "recurseros": {},
+      "revisada": "2026-11-24",
+      "fuentes": [],
+      "datos": []
     },
     {
       "id": "3",
@@ -172,7 +244,10 @@
       "necesidades": [
         "Protección y acceso a derechos"
       ],
-      "recurseros": {}
+      "recurseros": {},
+      "revisada": "2026-11-24",
+      "fuentes": [],
+      "datos": []
     },
     {
       "id": "4",
@@ -189,7 +264,37 @@
       "necesidades": [
         "Cultura y lectura"
       ],
-      "recurseros": {}
+      "recurseros": {},
+      "revisada": "2026-11-24",
+      "fuentes": [
+        {
+          "nombre": "Fuente pública",
+          "enlace": "https://example.com/cultura",
+          "fecha": null
+        }
+      ],
+      "datos": [
+        {
+          "campo": "INSTAGRAM",
+          "valor": "@casadeculturanorte",
+          "fuente": null,
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": null
+        },
+        {
+          "campo": "ACTIVIDADES",
+          "valor": "Talleres de música y teatro.",
+          "fuente": null,
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": null
+        }
+      ]
     },
     {
       "id": "5",
@@ -206,7 +311,10 @@
       "necesidades": [
         "Cultura y lectura"
       ],
-      "recurseros": {}
+      "recurseros": {},
+      "revisada": "2026-11-24",
+      "fuentes": [],
+      "datos": []
     },
     {
       "id": "6",
@@ -229,7 +337,78 @@
         "delviso": [
           "Norte"
         ]
-      }
+      },
+      "revisada": "2026-11-24",
+      "fuentes": [
+        {
+          "nombre": "Fuente pública",
+          "enlace": "https://example.com/escuelas",
+          "fecha": null
+        },
+        {
+          "nombre": "Consejo Territorial Del Viso",
+          "enlace": null,
+          "fecha": "2026"
+        }
+      ],
+      "datos": [
+        {
+          "campo": "CONTACTO",
+          "valor": "Secretaría: 0230-400-0006 int. 12",
+          "fuente": {
+            "nombre": "Consejo Territorial Del Viso",
+            "enlace": null,
+            "fecha": "2026"
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Informado por el Consejo. Confirmar antes de derivar."
+        },
+        {
+          "campo": "CORREO",
+          "valor": "secundaria.losceibos@example.com",
+          "fuente": {
+            "nombre": "Consejo Territorial Del Viso",
+            "enlace": null,
+            "fecha": "2026"
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Informado por el Consejo. Confirmar antes de derivar."
+        },
+        {
+          "campo": "HORARIO",
+          "valor": "Lunes a viernes de 8 a 17",
+          "fuente": {
+            "nombre": "Consejo Territorial Del Viso",
+            "enlace": null,
+            "fecha": "2026"
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Informado por el Consejo. Confirmar antes de derivar."
+        },
+        {
+          "campo": "DIRECCION",
+          "valor": "Calle Ficticia 600",
+          "fuente": {
+            "nombre": "Consejo Territorial Del Viso",
+            "enlace": null,
+            "fecha": "2026"
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Informado por el Consejo. Confirmar antes de derivar."
+        }
+      ]
     },
     {
       "id": "7",
@@ -250,7 +429,31 @@
         "delviso": [
           "Norte"
         ]
-      }
+      },
+      "revisada": "2026-11-24",
+      "fuentes": [
+        {
+          "nombre": "Consejo Territorial Del Viso",
+          "enlace": null,
+          "fecha": "2026"
+        }
+      ],
+      "datos": [
+        {
+          "campo": "ACTIVIDADES",
+          "valor": "Fútbol y vóley para jóvenes.",
+          "fuente": {
+            "nombre": "Consejo Territorial Del Viso",
+            "enlace": null,
+            "fecha": "2026"
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": null
+        }
+      ]
     },
     {
       "id": "8",
@@ -271,7 +474,41 @@
         "delviso": [
           "Norte"
         ]
-      }
+      },
+      "revisada": "2026-11-24",
+      "fuentes": [
+        {
+          "nombre": "Consejo Territorial Del Viso",
+          "enlace": null,
+          "fecha": "2026"
+        }
+      ],
+      "datos": [
+        {
+          "campo": "TELEFONO",
+          "valor": "0230-400-0008",
+          "fuente": null,
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": null
+        },
+        {
+          "campo": "HORARIO",
+          "valor": "Martes y jueves de 17 a 19",
+          "fuente": {
+            "nombre": "Consejo Territorial Del Viso",
+            "enlace": null,
+            "fecha": "2026"
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": null
+        }
+      ]
     },
     {
       "id": "9",
@@ -294,7 +531,130 @@
         "derqui": [
           "Sur"
         ]
-      }
+      },
+      "revisada": "2026-11-24",
+      "fuentes": [
+        {
+          "nombre": "Fuente pública",
+          "enlace": "https://example.com/salud",
+          "fecha": null
+        },
+        {
+          "nombre": "Zona Derqui",
+          "enlace": null,
+          "fecha": null
+        }
+      ],
+      "datos": [
+        {
+          "campo": "TELEFONO",
+          "valor": "0230-400-0009",
+          "fuente": {
+            "nombre": "Fuente del contacto y horarios",
+            "enlace": "https://example.com/salita",
+            "fecha": null
+          },
+          "vigencia": {
+            "estado": "CONFIRMADO",
+            "desde": "2026-12-01"
+          },
+          "aclaracion": "Publicado en la web. Confirmar por teléfono."
+        },
+        {
+          "campo": "HORARIO",
+          "valor": "Lunes a viernes de 8 a 16",
+          "fuente": {
+            "nombre": "Fuente del contacto y horarios",
+            "enlace": "https://example.com/salita",
+            "fecha": null
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Publicado en la web. Confirmar por teléfono."
+        },
+        {
+          "campo": "POBLACION",
+          "valor": "Todas las edades",
+          "fuente": null,
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": null
+        },
+        {
+          "campo": "DIRECCION",
+          "valor": "Calle Ficticia 900",
+          "fuente": {
+            "nombre": "Zona Derqui",
+            "enlace": null,
+            "fecha": null
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Documento sin fecha. Confirmar vigencia."
+        },
+        {
+          "campo": "TELEFONO",
+          "valor": "0230-400-0019",
+          "fuente": {
+            "nombre": "Zona Derqui",
+            "enlace": null,
+            "fecha": null
+          },
+          "vigencia": {
+            "estado": "DESCARTADO",
+            "desde": null
+          },
+          "aclaracion": "Documento sin fecha. Confirmar vigencia."
+        },
+        {
+          "campo": "CORREO",
+          "valor": "salud.lasacacias@example.com",
+          "fuente": {
+            "nombre": "Zona Derqui",
+            "enlace": null,
+            "fecha": null
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Documento sin fecha. Confirmar vigencia."
+        },
+        {
+          "campo": "HORARIO",
+          "valor": "Lunes a sábados de 7 a 13",
+          "fuente": {
+            "nombre": "Zona Derqui",
+            "enlace": null,
+            "fecha": null
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Documento sin fecha. Confirmar vigencia."
+        },
+        {
+          "campo": "ACTIVIDADES",
+          "valor": "Consultorio y vacunación.",
+          "fuente": {
+            "nombre": "Zona Derqui",
+            "enlace": null,
+            "fecha": null
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Documento sin fecha. Confirmar vigencia."
+        }
+      ]
     },
     {
       "id": "10",
@@ -312,7 +672,10 @@
         "Continuidad educativa",
         "Cultura y lectura"
       ],
-      "recurseros": {}
+      "recurseros": {},
+      "revisada": "2026-11-24",
+      "fuentes": [],
+      "datos": []
     },
     {
       "id": "11",
@@ -333,7 +696,10 @@
         "derqui": [
           "Sur"
         ]
-      }
+      },
+      "revisada": "2026-11-24",
+      "fuentes": [],
+      "datos": []
     },
     {
       "id": "12",
@@ -354,7 +720,78 @@
         "villarosa": [
           "Sur"
         ]
-      }
+      },
+      "revisada": "2026-11-24",
+      "fuentes": [
+        {
+          "nombre": "Villa Rosa, Pellegrini y Zelaya",
+          "enlace": null,
+          "fecha": "2024"
+        },
+        {
+          "nombre": "Referencia de localidad",
+          "enlace": "https://example.com/fomento",
+          "fecha": null
+        }
+      ],
+      "datos": [
+        {
+          "campo": "DIRECCION",
+          "valor": "Calle Ficticia s/n",
+          "fuente": {
+            "nombre": "Villa Rosa, Pellegrini y Zelaya",
+            "enlace": null,
+            "fecha": "2024"
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Antecedente de 2024. Confirmar vigencia."
+        },
+        {
+          "campo": "TELEFONO",
+          "valor": "0230-400-0012",
+          "fuente": {
+            "nombre": "Villa Rosa, Pellegrini y Zelaya",
+            "enlace": null,
+            "fecha": "2024"
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Antecedente de 2024. Confirmar vigencia."
+        },
+        {
+          "campo": "HORARIO",
+          "valor": "Sábados de 10 a 12",
+          "fuente": {
+            "nombre": "Villa Rosa, Pellegrini y Zelaya",
+            "enlace": null,
+            "fecha": "2024"
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Antecedente de 2024. Confirmar vigencia."
+        },
+        {
+          "campo": "OBSERVACIONES",
+          "valor": "Funciona en el centro comunitario.",
+          "fuente": {
+            "nombre": "Villa Rosa, Pellegrini y Zelaya",
+            "enlace": null,
+            "fecha": "2024"
+          },
+          "vigencia": {
+            "estado": "POR_CONFIRMAR",
+            "desde": null
+          },
+          "aclaracion": "Antecedente de 2024. Confirmar vigencia."
+        }
+      ]
     }
   ]
 }

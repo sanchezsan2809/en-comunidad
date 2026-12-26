@@ -8,11 +8,19 @@
    "address": "Calle Ficticia s/n",
    "lat": -34.455,
    "lon": -58.913,
-   "data": {},
+   "data": {
+    "Función / alcance": "Protección de derechos de niñas, niños y adolescentes.",
+    "Contacto de articulación del Servicio Local": "legales.serviciolocal@example.com",
+    "Correo institucional": "info@example.com",
+    "Teléfono institucional": "0230-400-0000",
+    "Fuente pública": "https://example.com/ninez"
+   },
    "networkGroup": "Niñez",
    "accuracy": "municipal",
    "sector": "state",
-   "id": 0
+   "id": 0,
+   "reviewed": "2026-11-24",
+   "audit": "Sede por confirmar."
   },
   {
    "name": "Desarrollo Social (ficticio)",
@@ -22,11 +30,15 @@
    "address": "Calle Ficticia s/n",
    "lat": -34.458,
    "lon": -58.91,
-   "data": {},
+   "data": {
+    "Teléfono de contacto": "11 0000-0000",
+    "Fuente pública": "https://example.com/desarrollo"
+   },
    "networkGroup": "Desarrollo social",
    "accuracy": "source",
    "sector": "state",
-   "id": 1
+   "id": 1,
+   "reviewed": "2026-11-24"
   },
   {
    "name": "Mediación Barrial (ficticia)",
@@ -39,7 +51,8 @@
    "data": {},
    "accuracy": "reference",
    "sector": "pending",
-   "id": 2
+   "id": 2,
+   "reviewed": "2026-11-24"
   },
   {
    "name": "Oficina de Derechos (ficticia)",
@@ -51,7 +64,8 @@
    "lon": -58.905,
    "data": {},
    "accuracy": "municipal",
-   "id": 3
+   "id": 3,
+   "reviewed": "2026-11-24"
   },
   {
    "name": "Casa de Cultura Norte (ficticia)",
@@ -61,11 +75,16 @@
    "address": "Calle Ficticia s/n",
    "lat": -34.41,
    "lon": -58.85,
-   "data": {},
+   "data": {
+    "Actividades publicadas": "Talleres de música y teatro.",
+    "Instagram institucional": "@casadeculturanorte",
+    "Fuente pública": "https://example.com/cultura"
+   },
    "networkGroup": "Cultura",
    "accuracy": "municipal",
    "sector": "state",
-   "id": 4
+   "id": 4,
+   "reviewed": "2026-11-24"
   },
   {
    "name": "Casa de Cultura Sur (ficticia)",
@@ -78,7 +97,8 @@
    "data": {},
    "networkGroup": "Cultura",
    "accuracy": "source",
-   "id": 5
+   "id": 5,
+   "reviewed": "2026-11-24"
   },
   {
    "name": "Escuela Secundaria Los Ceibos (ficticia)",
@@ -88,7 +108,14 @@
    "address": "Calle Ficticia s/n",
    "lat": -34.415,
    "lon": -58.845,
-   "data": {},
+   "data": {
+    "Contacto del recursero": "Secretaría: 0230-400-0006 int. 12",
+    "Correo del recursero": "secundaria.losceibos@example.com",
+    "Horarios del recursero": "Lunes a viernes de 8 a 17",
+    "Domicilio según recursero": "Calle Ficticia 600",
+    "Verificación del recursero": "Informado por el Consejo. Confirmar antes de derivar.",
+    "Fuente pública": "https://example.com/escuelas"
+   },
    "recurseroDelViso": true,
    "linkedLocalities": [
     "Norte"
@@ -98,7 +125,8 @@
    "aliases": [
     "Secundaria del Ceibal (ficticia)"
    ],
-   "id": 6
+   "id": 6,
+   "reviewed": "2026-11-24"
   },
   {
    "name": "Club Social El Trébol (ficticio)",
@@ -108,13 +136,18 @@
    "address": "Calle Ficticia s/n",
    "lat": -34.42,
    "lon": -58.852,
-   "data": {},
+   "data": {
+    "Contacto del recursero": "Persona Ficticia 0230-400-0007",
+    "Observaciones del recursero": "Preguntar por Persona Ficticia en la entrada.",
+    "Actividades del recursero": "Fútbol y vóley para jóvenes."
+   },
    "recurseroDelViso": true,
    "linkedLocalities": [
     "Norte"
    ],
    "accuracy": "reference",
-   "id": 7
+   "id": 7,
+   "reviewed": "2026-11-24"
   },
   {
    "name": "Merendero Solcito (ficticio)",
@@ -124,20 +157,18 @@
    "address": "Calle Ficticia s/n",
    "lat": null,
    "lon": null,
-   "data": {},
+   "data": {
+    "Contacto del recursero": "Persona Ficticia, 11 0000-0008",
+    "Teléfono de contacto": "0230-400-0008",
+    "Horarios del recursero": "Martes y jueves de 17 a 19"
+   },
    "recurseroDelViso": true,
    "linkedLocalities": [
     "Norte"
    ],
    "sector": "community",
-   "resourceEntries": [
-    {
-     "label": "Recursero ficticio",
-     "Referente": "Persona Ficticia",
-     "Teléfono": "0000-000000"
-    }
-   ],
-   "id": 8
+   "id": 8,
+   "reviewed": "2026-11-24"
   },
   {
    "name": "Centro de Salud Las Acacias (ficticio)",
@@ -148,8 +179,12 @@
    "lat": -34.495,
    "lon": -58.895,
    "data": {
-    "Teléfono": "0000-000000",
-    "Correo": "ficticio@example.com"
+    "Teléfono de contacto": "0230-400-0009",
+    "Horarios": "Lunes a viernes de 8 a 16",
+    "Población destinataria": "Todas las edades",
+    "Fuente del contacto y horarios": "https://example.com/salita",
+    "Vigencia de contacto y horarios": "Publicado en la web. Confirmar por teléfono.",
+    "Fuente pública": "https://example.com/salud"
    },
    "resourceKeys": [
     "derqui"
@@ -164,7 +199,22 @@
    "aliases": [
     "Salita Las Acacias (ficticia)"
    ],
-   "id": 9
+   "id": 9,
+   "reviewed": "2026-11-24",
+   "resourceEntries": [
+    {
+     "key": "derqui",
+     "label": "Zona Derqui (ficticio)",
+     "year": "Sin fecha informada",
+     "validity": "Documento sin fecha. Confirmar vigencia.",
+     "address": "Calle Ficticia 900",
+     "contact": "0230-400-0019",
+     "email": "salud.lasacacias@example.com",
+     "hours": "Lunes a sábados de 7 a 13",
+     "activities": "Consultorio y vacunación.",
+     "notes": ""
+    }
+   ]
   },
   {
    "name": "Biblioteca Popular Horizonte (ficticia)",
@@ -176,7 +226,8 @@
    "lon": -58.905,
    "data": {},
    "sector": "community",
-   "id": 10
+   "id": 10,
+   "reviewed": "2026-11-24"
   },
   {
    "name": "Hospital de Día El Puente (ficticio)",
@@ -197,7 +248,8 @@
    },
    "accuracy": "source",
    "sector": "private",
-   "id": 11
+   "id": 11,
+   "reviewed": "2026-11-24"
   },
   {
    "name": "Sociedad de Fomento Unión (ficticia)",
@@ -216,7 +268,21 @@
      "Sur"
     ]
    },
-   "id": 12
+   "id": 12,
+   "reviewed": "2026-11-24",
+   "resourceEntries": [
+    {
+     "key": "villarosa",
+     "label": "Villa Rosa (ficticio)",
+     "year": "2024",
+     "validity": "Antecedente de 2024. Confirmar vigencia.",
+     "address": "Calle Ficticia s/n",
+     "contact": "0230-400-0012 / Persona Ficticia 11 0000-0012",
+     "hours": "Sábados de 10 a 12",
+     "notes": "Funciona en el centro comunitario.",
+     "sourceUrl": "https://example.com/fomento"
+    }
+   ]
   }
  ],
  "localities": {

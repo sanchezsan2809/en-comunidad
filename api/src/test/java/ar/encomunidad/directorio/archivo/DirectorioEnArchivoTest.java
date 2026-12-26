@@ -6,12 +6,20 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ar.encomunidad.EnComunidadApplication;
+import ar.encomunidad.directorio.Campo;
+import ar.encomunidad.directorio.Dato;
+import ar.encomunidad.directorio.Fecha;
+import ar.encomunidad.directorio.Ficha;
+import ar.encomunidad.directorio.Fuente;
+import ar.encomunidad.directorio.Vigencia;
 import ar.encomunidad.red.Coordenada;
 import ar.encomunidad.red.Localidad;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,10 +37,18 @@ class DirectorioEnArchivoTest {
               "instituciones": [
                 {"id": "a", "nombre": "Sede A (ficticia)", "alias": [], "localidad": "Norte", "tipo": "Salud",
                  "direccion": null, "latitud": -34.4, "longitud": -58.8, "precision": "FUENTE", "gestion": "ESTATAL",
-                 "servicioEsencial": null, "necesidades": ["Salud"], "recurseros": {"derqui": ["Sur"]}},
+                 "servicioEsencial": null, "necesidades": ["Salud"], "recurseros": {"derqui": ["Sur"]}, "revisada": "2026-11-24",
+                 "fuentes": [{"nombre": "Fuente pública", "enlace": "https://example.com/a", "fecha": null}],
+                 "datos": [
+                   {"campo": "TELEFONO", "valor": "0230-400-0000", "aclaracion": "Solo de mañana",
+                    "fuente": {"nombre": "Zona Derqui", "enlace": null, "fecha": "2024"},
+                    "vigencia": {"estado": "CONFIRMADO", "desde": "2026-12-01"}},
+                   {"campo": "CORREO", "valor": "sede@example.com", "aclaracion": null, "fuente": null,
+                    "vigencia": {"estado": "POR_CONFIRMAR", "desde": null}}]},
                 {"id": "b", "nombre": "Sede B (ficticia)", "alias": [], "localidad": "Sur", "tipo": "Clubes de barrio",
                  "direccion": null, "latitud": null, "longitud": null, "precision": null, "gestion": null,
-                 "servicioEsencial": null, "necesidades": [], "recurseros": {}}
+                 "servicioEsencial": null, "necesidades": [], "recurseros": {},
+                 "revisada": null, "fuentes": [], "datos": []}
               ]
             }
             """;
@@ -66,13 +82,50 @@ class DirectorioEnArchivoTest {
             "\"precision\": \"FUENTE\"  | \"precision\": \"OTRA\"    | a | precision         | valor desconocido",
             "\"gestion\": \"ESTATAL\"   | \"gestion\": \"pending\"   | a | gestion           | valor desconocido",
             "\"nombre\": \"Sede A (ficticia)\" | \"nombre\": \"\"    | a | nombre            | falta",
-            "\"tipo\": \"Salud\"        | \"tipo\": \" \"            | a | tipo              | falta"})
+            "\"tipo\": \"Salud\"        | \"tipo\": \" \"            | a | tipo              | falta",
+            "2026-11-24                 | 24/11/2026                 | a | revisada          | no es un año ni una fecha",
+            "2026-11-24                 | 2026-02-30                 | a | revisada          | no es un año ni una fecha",
+            "https://example.com/a      | javascript:alert(1)        | a | fuentes[0].enlace | http",
+            "https://example.com/a      | https://                   | a | fuentes[0].enlace | http",
+            "\"Fuente pública\"         | \"\"                       | a | fuentes[0].nombre | falta",
+            "\"TELEFONO\"               | \"CELULAR\"                | a | datos[0].campo    | valor desconocido",
+            "\"0230-400-0000\"          | \"\"                       | a | datos[0].valor    | falta",
+            "\"fecha\": \"2024\"        | \"fecha\": \"hace poco\"    | a | datos[0].fuente.fecha    | no es un año",
+            "\"CONFIRMADO\"             | \"VIGENTE\"                | a | datos[0].vigencia.estado | valor desconocido",
+            "{\"estado\": \"POR_CONFIRMAR\", \"desde\": null} | null | a | datos[1].vigencia.estado | falta",
+            "2026-12-01                 | ayer                       | a | datos[0].vigencia.desde  | no es un año",
+            "\"datos\": []              | \"datos\": null            | b | datos             | falta"})
     @DisplayName("Un dato inválido se rechaza e informa el id y el campo")
     void datoInvalido(String original, String cambiado, String id, String campo, String detalle) throws IOException {
         List<String> problemas = problemas(VALIDO.replace(original, cambiado));
         assertEquals(1, problemas.size(), problemas.toString());
         assertTrue(problemas.getFirst().startsWith("institución " + id + ", campo " + campo + ": "), problemas.toString());
         assertTrue(problemas.getFirst().contains(detalle), problemas.toString());
+    }
+
+    @Test
+    @DisplayName("Cada dato conserva su fuente, su fecha y su vigencia, y lo que falta queda vacío")
+    void datosConFuente() throws IOException {
+        Ficha ficha = DirectorioEnArchivo.leer(guardar(VALIDO)).porId("a").orElseThrow();
+        assertEquals(Optional.of(new Fecha("2026-11-24")), ficha.revisada());
+        assertEquals(List.of(new Fuente("Fuente pública", Optional.of(URI.create("https://example.com/a")), Optional.empty())),
+                ficha.fuentes());
+        assertEquals(List.of(
+                new Dato(Campo.TELEFONO, "0230-400-0000",
+                        Optional.of(new Fuente("Zona Derqui", Optional.empty(), Optional.of(new Fecha("2024")))),
+                        new Vigencia(Vigencia.Estado.CONFIRMADO, Optional.of(new Fecha("2026-12-01"))),
+                        Optional.of("Solo de mañana")),
+                new Dato(Campo.CORREO, "sede@example.com", Optional.empty(),
+                        new Vigencia(Vigencia.Estado.POR_CONFIRMAR, Optional.empty()), Optional.empty())),
+                ficha.datos());
+    }
+
+    @Test
+    @DisplayName("Un archivo anterior, sin datos con fuente, se rechaza con un solo aviso")
+    void versionAnterior() throws IOException {
+        List<String> problemas = problemas(VALIDO.replaceAll("(?s)\"datos\": \\[.*?\\]}", "\"datos\": null}"));
+        assertEquals(1, problemas.size(), problemas.toString());
+        assertTrue(problemas.getFirst().contains("volver a exportarlo"), problemas.toString());
     }
 
     @Test

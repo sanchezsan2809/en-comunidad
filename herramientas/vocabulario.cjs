@@ -31,7 +31,7 @@ instituciones jornada jovenes jueves judo juegos karate lectura localidad locali
 merienda meriendas miercoles modalidad musica natacion niñas niños ninguna no nivel nocturno objetivo ofrece organiza
 organizacion organizaciones otra otras otro otros ollas participacion participan partido patin pendiente percusion
 personas pintura plastica poblacion posible prestacion prestaciones programa propuesta propuestas provincia provincial
-punto realiza realizan recreativo recreativas recibe recursero red referencia registro registrada registrado requiere
+publicada publicado punto realiza realizan recreativo recreativas recibe recursero red referencia registro registrada registrado requiere
 revisar revision roperito ropero sabado sabados se sector segun semana servicio si solo solicita son sostiene
 talleres taller teatro tejido temporal todas todos trabaja trabajan turno turnos ubicacion ubicada ubicado un una
 vecinal verano verificar viernes vigencia virtual visita visitas voley yoga zona zumba

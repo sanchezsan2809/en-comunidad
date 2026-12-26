@@ -3,18 +3,19 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 
 const CLAVES_DE_RECURSERO = ['delviso', 'villarosa', 'derqui'];
 
-function leerDatos(entrada) {
+/** Lee un JSON o el data.js del MVP. */
+function leerJson(entrada) {
   const texto = fs.readFileSync(entrada, 'utf8').replace(/^window\.PILAR_DATA=/, '').replace(/;\s*$/, '');
   try {
     return JSON.parse(texto);
   } catch {
     // El mensaje original cita parte del contenido, que puede tener datos de personas.
-    throw new Error('El archivo de datos no es un JSON válido');
+    throw new Error(`${path.basename(entrada)} no es un JSON válido`);
   }
 }
 
 function cargarMvp(entrada) {
-  const D = leerDatos(entrada);
+  const D = leerJson(entrada);
   const els = new Map();
   const el = id => {
     if (!els.has(id)) els.set(id, { value: '', events: {}, add() {}, addEventListener(n, f) { (this.events[n] ??= []).push(f); }, querySelectorAll: () => [], querySelector: () => null });
@@ -34,4 +35,4 @@ const recurserosDe = i => CLAVES_DE_RECURSERO
   .filter(k => (i.resourceKeys || []).includes(k) || (k === 'delviso' && i.recurseroDelViso))
   .map(k => [k, [...new Set(k === 'delviso' ? i.linkedLocalities || [] : i.resourceCoverage?.[k] || [])]]);
 
-module.exports = { CLAVES_DE_RECURSERO, cargarMvp, recurserosDe };
+module.exports = { CLAVES_DE_RECURSERO, cargarMvp, leerJson, recurserosDe };

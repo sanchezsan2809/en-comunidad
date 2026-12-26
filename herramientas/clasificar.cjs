@@ -82,11 +82,11 @@ function clasificarInstagram(valor, nombres = []) {
 
 /** Un nombre escrito en minúscula no se detecta: es el riesgo aceptado en el ADR 11. */
 function clasificarTexto(valor, nombres = [], localidades = []) {
-  if (/@/.test(valor)) return dudoso('texto con un correo o un usuario');
+  if (/@|https?:|www\.|\.com\b/i.test(valor)) return dudoso('texto con un correo, un usuario o un enlace');
   let resto = valor.replace(FECHA, ' ');
   if (TELEFONO_EN_TEXTO.test(resto)) return dudoso('texto con un posible teléfono');
-  if (/\b(sra?|srta|dra?|lic|prof|flia)\b\.?/i.test(resto)) return dudoso('texto con un posible nombre de persona');
   for (const nombre of nombres) resto = quitar(resto, nombre);
+  if (/\b(sra?|srta|dra?|lic|prof|flia)\b/i.test(resto)) return dudoso('texto con un posible nombre de persona');
   for (const localidad of localidades) {
     resto = quitar(resto, /\s/.test(localidad) ? localidad : `de ${localidad}`);
     if (!/\s/.test(localidad)) resto = quitar(resto, `en ${localidad}`);

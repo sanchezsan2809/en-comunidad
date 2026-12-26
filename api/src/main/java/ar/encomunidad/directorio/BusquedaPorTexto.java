@@ -9,7 +9,10 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/** Busca un texto en los datos públicos de la ficha, sin distinguir mayúsculas ni tildes, como el MVP. */
+/**
+ * Busca un texto en los datos generales de la ficha, sin distinguir mayúsculas ni tildes, como el MVP.
+ * No mira los contactos: así no se puede averiguar de quién es un teléfono.
+ */
 public final class BusquedaPorTexto implements Predicate<Ficha> {
 
     public static final int LARGO_MINIMO = 2;
@@ -39,7 +42,7 @@ public final class BusquedaPorTexto implements Predicate<Ficha> {
         return normalizar(texto).contains(buscado);
     }
 
-    private static String normalizar(String texto) {
+    static String normalizar(String texto) {
         return TILDES.matcher(Normalizer.normalize(texto, Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT);
     }
 }
