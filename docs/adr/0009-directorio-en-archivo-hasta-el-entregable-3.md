@@ -1,6 +1,6 @@
 # ADR 9. Directorio en un archivo hasta el entregable 3
 
-**Estado:** aceptada (23/12/2026)
+**Estado:** aceptada (23/12/2026). El [ADR 11](0011-publicar-solo-contactos-institucionales.md) suma los contactos institucionales al archivo.
 
 ## Contexto
 

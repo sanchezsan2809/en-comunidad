@@ -72,24 +72,42 @@ Arranca en <http://localhost:8080> con instituciones ficticias. La documentació
 | `GET /api/v1/catalogos` | Valores posibles de los filtros | |
 | `GET /api/v1/localidades` | Perímetros en GeoJSON, `null` si no se cargaron | |
 
-La API no publica contactos. Los errores siguen el RFC 9457 y traen un `codigo` estable: `parametro-invalido` (400), `institucion-inexistente` (404) o `sede-sin-coordenadas` (422).
+La API todavía no publica contactos, aunque el directorio ya los carga. Los errores siguen el RFC 9457 y traen un `codigo` estable: `parametro-invalido` (400), `institucion-inexistente` (404) o `sede-sin-coordenadas` (422).
 
 ### Usar un directorio propio
 
 Con Node.js, desde la raíz y con `data.js` guardado en `datos-reales/` (Git lo ignora):
 
 ```sh
-node herramientas/exportar-directorio.cjs datos-reales/data.js datos-reales/directorio.json
+node herramientas/exportar-directorio.cjs datos-reales/data.js datos-reales/directorio.json --pendientes datos-reales/pendientes.json
 cd api
 ENCOMUNIDAD_DIRECTORIO_RUTA=../datos-reales/directorio.json ./mvnw spring-boot:run
 ```
 
-El exportador copia una lista explícita de campos, sin contactos, y los perímetros de las localidades. Si un dato no es válido, la API no arranca y dice qué institución y qué campo corregir.
+El exportador copia una lista explícita de campos y se detiene ante uno que no conoce. En pantalla informa solo cantidades. Si un dato no es válido, la API no arranca y dice qué institución y qué campo corregir, sin mostrar el valor. Un archivo generado con una versión anterior hay que volver a exportarlo.
+
+#### Revisar los contactos
+
+Solo se publican los contactos que se reconocen como institucionales. Los que pueden ser de una persona, y los textos que pueden nombrarla, quedan afuera y se guardan en `pendientes.json` ([ADR 11](docs/adr/0011-publicar-solo-contactos-institucionales.md)).
+
+Para resolverlos, copiá los que quieras a `datos-reales/decisiones.json`, completá `decision` y volvé a exportar con `--decisiones datos-reales/decisiones.json`:
+
+| Campo | Valores |
+| --- | --- |
+| `decision` | `publicar`, `excluir` o `fragmento`. En `null` sigue pendiente |
+| `fragmento` | La parte que se puede publicar, copiada tal cual del valor |
+| `institucion` | Opcional: limita la decisión a la institución con ese nombre |
+| `vigencia` | Opcional: `{"estado": "CONFIRMADO", "desde": "2026-12-01"}`. El estado puede ser también `POR_CONFIRMAR` o `DESCARTADO`, y `desde` puede faltar |
+
+`herramientas/decisiones-ficticias.json` tiene un ejemplo de cada caso. Si una decisión ya no coincide con ningún dato, el exportador se detiene e indica su número.
+
+Los datos salen «por confirmar» salvo que una decisión diga otra cosa: el MVP no registra si alguien los comprobó con la institución.
 
 La demostración se regenera así:
 
 ```sh
-node herramientas/exportar-directorio.cjs herramientas/datos-ficticios.json api/src/main/resources/directorio-demo.json
+node herramientas/exportar-directorio.cjs herramientas/datos-ficticios.json api/src/main/resources/directorio-demo.json --decisiones herramientas/decisiones-ficticias.json
+node --test 'herramientas/pruebas/*.test.cjs'
 ```
 
 ## Desarrollar la web
@@ -127,7 +145,7 @@ cd ../web && npm run api:tipos
 ## Flujo de trabajo
 
 1. Cada cambio se hace en una rama y se propone con un PR a `master`.
-2. GitHub Actions ejecuta el job `verificar`: comprueba que no haya archivos de datos reales versionados y corre `./mvnw verify`.
+2. GitHub Actions ejecuta el job `verificar`: comprueba que no haya archivos de datos reales versionados, prueba los exportadores y corre `./mvnw verify`.
 3. El job `verificar-web` comprueba que los tipos estén al día con la API y corre lint, tipos, pruebas y compilación de la web.
 4. El job `imagen` construye las dos imágenes Docker con el jar y el build que se acaban de probar, levanta `compose.yml` y recorre la aplicación en un navegador, en tamaño computadora y celular.
 5. Con todo en verde, se hace el merge. `master` se vuelve a verificar y el job `publicar` publica esas mismas imágenes, con las etiquetas `latest` y `sha-<commit corto>`.
@@ -141,7 +159,7 @@ Dependabot propone cada semana las actualizaciones de Maven, de npm y de las acc
 | `api/` | Dominio en Java puro y API REST con Spring Boot |
 | `web/` | Web en React y TypeScript |
 | `docs/adr/` | Decisiones de arquitectura aceptadas |
-| `herramientas/` | Datos ficticios y exportadores del directorio y de los casos de paridad |
+| `herramientas/` | Datos ficticios, exportadores del directorio y de los casos de paridad, y sus pruebas |
 | `mvp/` | Código y diseño (`mvp/diseno/`) de la versión original, que se usan como referencia |
 
 Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `directorio` y `red`, y `directorio` usa `red`.
@@ -149,7 +167,7 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `directorio
 | Paquete | Responsabilidad |
 | --- | --- |
 | `ar.encomunidad.red` | Dominio, sin dependencias externas |
-| `ar.encomunidad.directorio` | Fichas, interfaz `Directorio` y búsqueda por texto |
+| `ar.encomunidad.directorio` | Fichas, datos con su fuente y vigencia, interfaz `Directorio` y búsqueda por texto |
 | `ar.encomunidad.directorio.archivo` | Lee y valida el directorio desde un JSON |
 | `ar.encomunidad.web` | Controladores, DTO y errores |
 
@@ -177,12 +195,16 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 | RF-04 | Se puede ampliar a 5 km en línea recta. Las sedes sin coordenadas quedan afuera y nunca se inventa una distancia. | `ConsultaDeRedTest.radio`, `ConsultaDeRedTest.sinDistanciaInventada` |
 | RF-07 | La red esencial se ve siempre, aunque exceda el alcance y los filtros. | `ConsultaDeRedTest.redEsencial`, `ConsultaDeRedTest.redEsencialSoloConRecursero` |
 | RF-12 | La consulta por recursero suma las sedes externas que ese recursero asigna a la localidad de origen, sin cambiar su localidad real. | `ConsultaDeRedTest.sedeExterna` |
+| RF-13 | Cada dato conserva su fuente. Si dos fuentes informan distinto la dirección o el horario, se conservan las dos y la ficha lo avisa. | `FichaTest.fuentesQueDifieren` |
+| RF-28 | Cada dato tiene una vigencia: confirmado, por confirmar o descartado. | `DirectorioEnArchivoTest.datosConFuente` |
 
-`ParidadConMvpTest` comprueba las cuatro reglas contra las respuestas del MVP, y `ParidadPorHttpTest` repite los casos a través de la API.
+`ParidadConMvpTest` comprueba las cuatro primeras contra las respuestas del MVP, y `ParidadPorHttpTest` repite los casos a través de la API.
 
 ### Enum y value objects, no entidades
 
 `Necesidad` es un enum porque el conjunto es cerrado y conocido: son las ocho del MVP, y el compilador impide usar una que no exista. `Localidad`, `TipoInstitucion` y `ServicioEsencial` no tienen identidad ni ciclo de vida propios: dos con el mismo nombre son la misma, así que son value objects inmutables que se comparan por valor. Pasarían a ser entidades solo si tuvieran datos propios que cambien con el tiempo, y hoy no los tienen.
+
+`Dato`, `Fuente`, `Vigencia` y `Fecha` también son value objects: mientras el directorio sea un archivo, un dato no tiene identidad ni historial. En el entregable 3, con propuestas y revisión, `Dato` pasa a ser una entidad.
 
 ### Decisiones de arquitectura
 
