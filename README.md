@@ -6,7 +6,7 @@ Directorio territorial de instituciones de Pilar. A partir de una escuela u orga
 
 ![Red cercana de una escuela ficticia, con el mapa y el radio de 5 km](docs/captura.png)
 
-**Estado:** entregable 1 completo: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, listas para usar con Docker. Del entregable 2 ya está la ficha con contactos, fuentes y vigencia. Todavía no hay base de datos, cuentas ni un servidor público.
+**Estado:** entregable 1 completo: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, listas para usar con Docker. Del entregable 2 ya están la ficha con contactos, fuentes y vigencia, y «Mi red». Todavía no hay base de datos, cuentas ni un servidor público.
 
 ## Usarlo
 
@@ -40,6 +40,12 @@ ENCOMUNIDAD_ESCUCHA=0.0.0.0 docker compose up
 ```
 
 En el celular, abrí `http://<IP de la computadora>:8080`. En Windows la IP sale de `ipconfig` (no sirve la que muestra WSL) y el firewall puede pedir permiso. Mientras esté levantado, cualquiera en esa red puede entrar: usalo solo en redes de confianza.
+
+### «Mi red»
+
+Las instituciones que se agregan desde la ficha quedan en el `localStorage` de ese navegador: solo `id`, nombre, localidad y tipo, nunca contactos. No se envían a ningún servidor.
+
+Al volver se comparan con el directorio. Si una exportación nueva cambió el `id`, se reconoce a la institución por los otros tres datos. Si no hay una sola coincidencia, la web lo dice y no la reemplaza por otra: también pasa si se corrigió su nombre, y hay que agregarla de nuevo.
 
 ## Compilar y probar la API
 

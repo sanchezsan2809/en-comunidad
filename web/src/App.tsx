@@ -10,13 +10,16 @@ import { Ficha } from './componentes/Ficha'
 import { Filtros } from './componentes/Filtros'
 import { SeccionDelMapa } from './componentes/mapa/SeccionDelMapa'
 import { Presentacion } from './componentes/Presentacion'
+import { MiRed } from './componentes/MiRed'
 import { PuntoDePartida } from './componentes/PuntoDePartida'
 import { Referentes } from './componentes/Referentes'
 import { Resultados } from './componentes/Resultados'
 import { esCelular, llevarA } from './desplazar'
+import { agregar, type Guardada, quitar } from './miRed'
 import { plural } from './textos'
 import { useCatalogos } from './useCatalogos'
 import { type Resultado, useDirectorio } from './useDirectorio'
+import { useMiRed } from './useMiRed'
 import { usePerimetros } from './usePerimetros'
 
 export function App() {
@@ -25,6 +28,9 @@ export function App() {
   const { resultado, error, cargando, reintentar } = useDirectorio(busqueda)
   const perimetros = usePerimetros(resultado !== null)
   const [abierta, setAbierta] = useState<{ institucion: Institucion; en: Resultado } | null>(null)
+  const miRed = useMiRed()
+  const [miRedAbierta, setMiRedAbierta] = useState(false)
+  const [avisoDeMiRed, setAvisoDeMiRed] = useState('')
   const [reinicios, setReinicios] = useState(0)
   const tarjetaDeOrigen = useRef<HTMLDivElement>(null)
   const recienElegida = useRef<string | null>(null)
@@ -71,6 +77,20 @@ export function App() {
     }
   }
 
+  const quitarDeMiRed = (guardada: Guardada) => {
+    quitar(guardada)
+    setAvisoDeMiRed(`Quitamos ${guardada.nombre} de tu red.`)
+  }
+
+  const cambiarMiRed = (institucion: Institucion) => {
+    if (miRed.incluye(institucion)) {
+      quitarDeMiRed(institucion)
+    } else {
+      agregar(institucion)
+      setAvisoDeMiRed(`Agregamos ${institucion.nombre} a tu red.`)
+    }
+  }
+
   const empezarDeNuevo = () => {
     setAbierta(null)
     setReinicios((n) => n + 1)
@@ -79,7 +99,34 @@ export function App() {
 
   return (
     <>
-      <Encabezado alVerTodo={empezarDeNuevo} />
+      <Encabezado
+        guardadas={miRed.entradas.length}
+        alAbrirMiRed={() => {
+          setAvisoDeMiRed('')
+          setMiRedAbierta(true)
+        }}
+        alVerTodo={empezarDeNuevo}
+      />
+      {/* Con el panel abierto, lo de afuera no se anuncia: el aviso va adentro. */}
+      <p className="solo-lectores" role="status">
+        {!miRedAbierta && avisoDeMiRed}
+      </p>
+      {miRedAbierta && (
+        <MiRed
+          entradas={miRed.entradas}
+          comparada={miRed.comparada}
+          fallo={miRed.fallo}
+          persiste={miRed.persiste}
+          aviso={avisoDeMiRed}
+          alVerFicha={resultado && !sinConexion ? abrirFicha : null}
+          alQuitar={quitarDeMiRed}
+          alReintentar={miRed.reintentar}
+          alCerrar={() => {
+            setAvisoDeMiRed('')
+            setMiRedAbierta(false)
+          }}
+        />
+      )}
       <main>
         <aside aria-label="Buscador de instituciones">
           <Presentacion />
@@ -89,6 +136,7 @@ export function App() {
               alReintentar={() => {
                 reintentarCatalogos()
                 reintentar()
+                miRed.reintentar()
               }}
             />
           )}
@@ -126,6 +174,9 @@ export function App() {
                   institucion={ficha}
                   catalogos={catalogos}
                   esOrigen={ficha.id === origen?.id}
+                  enMiRed={miRed.incluye(ficha)}
+                  persiste={miRed.persiste}
+                  alCambiarMiRed={cambiarMiRed}
                   alCerrar={cerrarFicha}
                   alUsarComoOrigen={elegir}
                 />

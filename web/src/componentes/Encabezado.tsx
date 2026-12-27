@@ -1,4 +1,10 @@
-export function Encabezado({ alVerTodo }: { alVerTodo: () => void }) {
+interface Props {
+  guardadas: number
+  alAbrirMiRed: () => void
+  alVerTodo: () => void
+}
+
+export function Encabezado({ guardadas, alAbrirMiRed, alVerTodo }: Props) {
   return (
     <header>
       <a className="brand" href="/">
@@ -9,6 +15,9 @@ export function Encabezado({ alVerTodo }: { alVerTodo: () => void }) {
           Red territorial <strong>Pilar</strong>
         </span>
       </a>
+      <button type="button" className="light-button" aria-haspopup="dialog" onClick={alAbrirMiRed}>
+        Mi red <span className="count">{guardadas}</span>
+      </button>
       <button type="button" className="light-button" onClick={alVerTodo}>
         Ver todo Pilar
       </button>
