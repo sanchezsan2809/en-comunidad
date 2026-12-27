@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { describe, expect, it, vi } from 'vitest'
-import { simularApi } from './api-simulada'
+import { CEIBOS, simularApi, TREBOL } from './api-simulada'
 import { App } from './App'
 
 function abrir(url = '/') {
@@ -310,6 +310,111 @@ describe('Datos de la ficha', () => {
     expect(ficha).toHaveTextContent('Merendero Solcito')
     expect(ficha).toHaveTextContent('Sin contactos publicados')
     expect(ficha).not.toHaveTextContent('0230-400')
+  })
+})
+
+describe('Mi red', () => {
+  const CLAVE = 'en-comunidad:mi-red:v1'
+  const guardar = (...instituciones: (typeof CEIBOS)[]) => {
+    window.localStorage.setItem(
+      CLAVE,
+      JSON.stringify(instituciones.map(({ id, nombre, localidad, tipo }) => ({ id, nombre, localidad, tipo }))),
+    )
+  }
+  const botonDeMiRed = () => screen.getByRole('button', { name: /^Mi red/ })
+  const abrirPanel = async (usuario: ReturnType<typeof userEvent.setup>) => {
+    await usuario.click(botonDeMiRed())
+    return screen.getByRole('dialog', { name: 'Mi red de articulación' })
+  }
+
+  it('se agrega desde la ficha y se quita desde el panel, sin guardar contactos', async () => {
+    const { usuario, container } = abrir('/?origen=6')
+    expect(botonDeMiRed()).toHaveTextContent('Mi red 0')
+    await usuario.click(within(await efectores()).getByRole('button', { name: /Trébol/ }))
+    await screen.findByRole('heading', { name: 'Teléfono' })
+    await usuario.click(screen.getByRole('button', { name: 'Agregar a mi red' }))
+    expect(screen.getByRole('button', { name: 'Quitar de mi red' })).toHaveFocus()
+    expect(screen.getByText('Agregamos Club El Trébol (ficticio) a tu red.')).toHaveAttribute('role', 'status')
+    expect(botonDeMiRed()).toHaveTextContent('Mi red 1')
+    expect(window.localStorage.getItem(CLAVE)).not.toContain('0230')
+
+    const panel = await abrirPanel(usuario)
+    expect(panel).toHaveTextContent('Club El Trébol (ficticio)Clubes de barrio · Norte')
+    await sinFaltasDeAccesibilidad(container)
+    await usuario.click(within(panel).getByRole('button', { name: /^Quitar/ }))
+    expect(panel).toHaveTextContent('Todavía no hay instituciones')
+    expect(within(panel).getByRole('button', { name: 'Cerrar' })).toHaveFocus()
+    expect(within(panel).getByRole('status')).toHaveTextContent('Quitamos Club El Trébol (ficticio) de tu red.')
+    await usuario.click(within(panel).getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Agregar a mi red' })).toBeInTheDocument()
+  })
+
+  it('sin nada guardado no pide el listado', async () => {
+    const { pedidas } = abrir('/?origen=6')
+    await efectores()
+    expect(pedidas).not.toContain('/api/v1/instituciones')
+  })
+
+  it('al volver reconoce lo guardado, abre su ficha y al quitar pasa el foco a la vecina', async () => {
+    guardar(CEIBOS, { ...TREBOL, id: '99' })
+    const { usuario } = abrir('/?origen=8')
+    await efectores()
+    expect(botonDeMiRed()).toHaveTextContent('Mi red 2')
+    const panel = await abrirPanel(usuario)
+    await within(panel).findByRole('button', { name: /^Ver ficha de Club/ })
+    expect(window.localStorage.getItem(CLAVE)).toContain('"id":"7"')
+    await usuario.click(within(panel).getByRole('button', { name: /^Quitar Escuela/ }))
+    expect(within(panel).getByRole('button', { name: /^Quitar Club/ })).toHaveFocus()
+
+    await usuario.click(within(panel).getByRole('button', { name: /^Ver ficha de Club/ }))
+    const ficha = screen.getByRole('region', { name: 'Ficha del efector' })
+    expect(ficha).toHaveTextContent('Club El Trébol')
+    expect(ficha).toHaveFocus()
+    expect(within(ficha).getByRole('button', { name: 'Quitar de mi red' })).toBeInTheDocument()
+  })
+
+  it('no reemplaza una institución por otra que ahora tiene su id', async () => {
+    guardar({ ...CEIBOS, nombre: 'Escuela Vieja (ficticia)' })
+    const { usuario, container } = abrir()
+    const panel = await abrirPanel(usuario)
+    expect(await within(panel).findByText(/No la encontramos como la guardaste/)).toBeInTheDocument()
+    expect(panel).toHaveTextContent('Escuela Vieja (ficticia)')
+    expect(panel).not.toHaveTextContent('Los Ceibos')
+    expect(within(panel).queryByRole('button', { name: /^Ver ficha/ })).not.toBeInTheDocument()
+    await sinFaltasDeAccesibilidad(container)
+  })
+
+  it('con la API apagada muestra los nombres y no dice que falten', async () => {
+    guardar(CEIBOS)
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
+    const usuario = userEvent.setup()
+    render(<App />)
+    const panel = await abrirPanel(usuario)
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('Tu selección sigue guardada')
+    expect(panel).toHaveTextContent('Escuela Los Ceibos (ficticia)')
+    expect(panel).not.toHaveTextContent('No la encontramos')
+
+    simularApi()
+    await usuario.click(within(panel).getByRole('button', { name: 'Volver a intentar' }))
+    await vi.waitFor(() => {
+      expect(within(panel).queryByRole('alert')).not.toBeInTheDocument()
+    })
+  })
+
+  it('si el navegador no deja guardar, lo avisa en la ficha y en el panel', async () => {
+    const { usuario } = abrir('/?origen=6')
+    await usuario.click(within(await efectores()).getByRole('button', { name: /Trébol/ }))
+    const lleno = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('lleno', 'QuotaExceededError')
+    })
+    await usuario.click(screen.getByRole('button', { name: 'Agregar a mi red' }))
+    expect(screen.getByText(/Tu navegador no permite guardar/)).toBeInTheDocument()
+    const panel = await abrirPanel(usuario)
+    expect(within(panel).getByText(/Tu navegador no permite guardar/)).toBeInTheDocument()
+    lleno.mockRestore()
+    await usuario.click(within(panel).getByRole('button', { name: /^Quitar/ }))
+    expect(within(panel).queryByText(/Tu navegador no permite guardar/)).not.toBeInTheDocument()
   })
 })
 

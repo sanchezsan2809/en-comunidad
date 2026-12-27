@@ -692,6 +692,54 @@ summary {
   margin: 0 0 10px;
 }
 
+/* Mi red */
+
+header .light-button + .light-button {
+  margin-left: 0;
+}
+
+.mi-red {
+  width: min(720px, calc(100% - 24px));
+  max-height: 90dvh;
+  overflow: auto;
+  border: 1px solid #c4d5cb;
+  border-radius: 12px;
+  padding: 24px;
+  color: var(--verde-titulo);
+}
+
+.mi-red::backdrop {
+  background: #173b3866;
+}
+
+.dialog-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.dialog-heading h2 {
+  font-size: 21px;
+}
+
+.mi-red ul {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.mi-red li {
+  border-top: 1px solid #dce6df;
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+
+.mi-red .aviso,
+.detail-section .aviso {
+  margin: 14px 0 0;
+}
+
 /* Mapa */
 
 .map {

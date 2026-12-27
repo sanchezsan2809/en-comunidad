@@ -5,17 +5,23 @@ import { enlaceAlMapa, textoDeDireccion, textoDeGestion, textoDelPunto } from '.
 import { useFicha } from '../useFicha'
 import { Color } from './Color'
 import { DatosDeLaFicha } from './DatosDeLaFicha'
+import { SinGuardar } from './MiRed'
 
 interface Props {
   institucion: Institucion
   catalogos: Catalogos | null
   esOrigen: boolean
+  enMiRed: boolean
+  /** `false` si el navegador no deja guardar la selección. */
+  persiste: boolean
+  alCambiarMiRed: (institucion: Institucion) => void
   alCerrar: () => void
   alUsarComoOrigen: (institucion: Institucion) => void
 }
 
 /** Abre con los datos que ya trajo el listado y completa el resto con otra consulta. */
-export function Ficha({ institucion, catalogos, esOrigen, alCerrar, alUsarComoOrigen }: Props) {
+export function Ficha(props: Props) {
+  const { institucion, catalogos, esOrigen, enMiRed, persiste, alCambiarMiRed, alCerrar, alUsarComoOrigen } = props
   const seccion = useRef<HTMLElement>(null)
   const { ficha, cargando, reintentar } = useFicha(institucion.id)
   const mapa = enlaceAlMapa(institucion)
@@ -49,6 +55,15 @@ export function Ficha({ institucion, catalogos, esOrigen, alCerrar, alUsarComoOr
       </dl>
       <p className="small">Las temáticas no garantizan una prestación disponible.</p>
       <div className="popup-actions">
+        <button
+          type="button"
+          className="save-effector"
+          onClick={() => {
+            alCambiarMiRed(institucion)
+          }}
+        >
+          {enMiRed ? 'Quitar de mi red' : 'Agregar a mi red'}
+        </button>
         {!esOrigen && (
           <button
             type="button"
@@ -68,6 +83,7 @@ export function Ficha({ institucion, catalogos, esOrigen, alCerrar, alUsarComoOr
           <span className="pending-badge">Sin pin ni distancia hasta confirmar la sede</span>
         )}
       </div>
+      {enMiRed && !persiste && <SinGuardar />}
       <p className="solo-lectores" role="status">
         {ficha && 'Contactos y fuentes cargados'}
       </p>
