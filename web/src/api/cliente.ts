@@ -1,10 +1,15 @@
 import type { components, paths } from './esquema'
 
 export type Catalogos = components['schemas']['Catalogos']
+export type Dato = components['schemas']['Dato']
 export type Efector = components['schemas']['Efector']
+export type Ficha = components['schemas']['Ficha']
+export type Fuente = components['schemas']['Fuente']
+export type GrupoDeDatos = components['schemas']['GrupoDeDatos']
 export type Institucion = components['schemas']['Institucion']
 export type Perimetros = components['schemas']['Localidades']
 export type Red = components['schemas']['Red']
+export type Vigencia = components['schemas']['Vigencia']
 export type CodigoDeNecesidad = Institucion['necesidades'][number]
 
 type Rutas = keyof paths

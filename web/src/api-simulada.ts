@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { Catalogos, Efector, Institucion, Perimetros, Red } from './api/cliente'
+import type { Catalogos, Dato, Efector, Ficha, Institucion, Perimetros, Red } from './api/cliente'
 
 /** Respuestas ficticias con la forma del contrato. Si la API cambia, dejan de compilar. */
 
@@ -48,6 +48,43 @@ export const CULTURA_SUR = institucion({
   localidad: 'Sur',
   servicioEsencial: 'Cultura',
 })
+
+const dato = (valor: string, cambios: Partial<Dato> = {}): Dato => ({
+  valor,
+  fuente: null,
+  vigencia: { estado: 'POR_CONFIRMAR', desde: null },
+  aclaracion: null,
+  ...cambios,
+})
+const GUIA = { nombre: 'Guía ficticia', enlace: null, fecha: '2024' }
+const SITIO = { nombre: 'Sitio ficticio', enlace: 'https://example.com/trebol', fecha: null }
+
+/** El Trébol tiene un caso de cada tipo. Las demás no tienen datos. */
+const ficha = (i: Institucion): Ficha =>
+  i.id !== TREBOL.id
+    ? { institucion: i, fuentes: [], revisada: null, datos: [] }
+    : {
+        institucion: i,
+        fuentes: [SITIO],
+        revisada: '2026-11-24',
+        datos: [
+          {
+            campo: 'TELEFONO',
+            fuentesDifieren: false,
+            valores: [
+              dato('0230-400-0001', { fuente: GUIA, vigencia: { estado: 'DESCARTADO', desde: null } }),
+              dato('0230-400-0002', { fuente: SITIO, vigencia: { estado: 'CONFIRMADO', desde: '2026-12-01' } }),
+              dato('0230-400-0003', { aclaracion: 'Solo por la mañana.' }),
+            ],
+          },
+          {
+            campo: 'HORARIO',
+            fuentesDifieren: true,
+            valores: [dato('Lunes de 8 a 12', { fuente: GUIA }), dato('Martes de 9 a 13', { fuente: SITIO })],
+          },
+          { campo: 'DIRECCION', fuentesDifieren: true, valores: [dato('Calle Ficticia 700', { fuente: GUIA })] },
+        ],
+      }
 
 const CATALOGOS: Catalogos = {
   localidades: ['Norte', 'Sur'],
@@ -145,6 +182,10 @@ export function simularApi(): string[] {
     }
     if (pathname === '/api/v1/red') {
       return Response.json(red(null, url))
+    }
+    const vista = todas.find((i) => pathname === `/api/v1/instituciones/${i.id}`)
+    if (vista) {
+      return Response.json(ficha(vista))
     }
     const origen = todas.find((i) => pathname === `/api/v1/instituciones/${i.id}/red`)
     if (!origen) {

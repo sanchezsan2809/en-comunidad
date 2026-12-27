@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react'
 import type { Catalogos, Institucion } from '../api/cliente'
 import { llevarA } from '../desplazar'
 import { enlaceAlMapa, textoDeDireccion, textoDeGestion, textoDelPunto } from '../textos'
+import { useFicha } from '../useFicha'
 import { Color } from './Color'
+import { DatosDeLaFicha } from './DatosDeLaFicha'
 
 interface Props {
   institucion: Institucion
@@ -12,9 +14,10 @@ interface Props {
   alUsarComoOrigen: (institucion: Institucion) => void
 }
 
-/** Datos públicos de una institución. Los contactos llegan en el entregable 2. */
+/** Abre con los datos que ya trajo el listado y completa el resto con otra consulta. */
 export function Ficha({ institucion, catalogos, esOrigen, alCerrar, alUsarComoOrigen }: Props) {
   const seccion = useRef<HTMLElement>(null)
+  const { ficha, cargando, reintentar } = useFicha(institucion.id)
   const mapa = enlaceAlMapa(institucion)
   const necesidades = institucion.necesidades.map(
     (codigo) => catalogos?.necesidades.find((n) => n.codigo === codigo)?.nombre ?? codigo,
@@ -65,6 +68,29 @@ export function Ficha({ institucion, catalogos, esOrigen, alCerrar, alUsarComoOr
           <span className="pending-badge">Sin pin ni distancia hasta confirmar la sede</span>
         )}
       </div>
+      <p className="solo-lectores" role="status">
+        {ficha && 'Contactos y fuentes cargados'}
+      </p>
+      {cargando && <p>Cargando contactos y fuentes…</p>}
+      {ficha && <DatosDeLaFicha ficha={ficha} />}
+      {!cargando && !ficha && (
+        <div className="aviso" role="alert">
+          <p>
+            <strong>No pudimos cargar los contactos ni las fuentes de esta institución.</strong>
+          </p>
+          <button
+            type="button"
+            className="save-effector"
+            onClick={() => {
+              reintentar()
+              // El botón desaparece: sin esto, el foco se pierde.
+              seccion.current?.focus({ preventScroll: true })
+            }}
+          >
+            Volver a intentar
+          </button>
+        </div>
+      )}
     </section>
   )
 }
