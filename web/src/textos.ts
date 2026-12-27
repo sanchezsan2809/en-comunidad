@@ -1,4 +1,4 @@
-import type { Efector, Institucion } from './api/cliente'
+import type { Efector, GrupoDeDatos, Institucion, Vigencia } from './api/cliente'
 
 const KM = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
@@ -37,6 +37,40 @@ export function textoDelPunto({ punto }: Institucion): string {
       return 'Referencia aproximada publicada'
     case null:
       return 'Punto publicado · precisión por confirmar'
+  }
+}
+
+export const NOMBRE_DE_CAMPO: Record<GrupoDeDatos['campo'], string> = {
+  TELEFONO: 'Teléfono',
+  CORREO: 'Correo',
+  INSTAGRAM: 'Instagram',
+  CONTACTO: 'Otros contactos',
+  HORARIO: 'Horarios',
+  DIRECCION: 'Dirección según las fuentes',
+  DIRECCION_ANTERIOR: 'Dirección anterior',
+  ACLARACION_DE_SEDE: 'Aclaración de la sede',
+  FUNCION: 'Función y alcance',
+  POBLACION: 'Población destinataria',
+  ACTIVIDADES: 'Actividades',
+  OBSERVACIONES: 'Observaciones',
+  REVISION: 'Notas de la revisión',
+}
+
+/** «2026-12-01» pasa a «1/12/2026». Un año solo queda como está: no se le inventa un día. */
+export function textoDeFecha(iso: string): string {
+  const [anio, mes, dia] = iso.split('-')
+  return mes && dia ? `${String(Number(dia))}/${String(Number(mes))}/${String(anio)}` : iso
+}
+
+export function textoDeVigencia({ estado, desde }: Vigencia): string {
+  const cuando = desde ? ` desde ${/^\d{4}$/.test(desde) ? '' : 'el '}${textoDeFecha(desde)}` : ''
+  switch (estado) {
+    case 'CONFIRMADO':
+      return `Confirmado${cuando || ' · sin fecha'}`
+    case 'POR_CONFIRMAR':
+      return `Por confirmar${cuando}`
+    case 'DESCARTADO':
+      return `Descartado${cuando || ' · sin fecha'}`
   }
 }
 

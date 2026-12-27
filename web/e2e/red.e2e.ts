@@ -45,3 +45,25 @@ test('una sede sin coordenadas no se puede ampliar a 5 km', async ({ page }) => 
   await elegir(page, 'solcito', 'Merendero Solcito')
   await expect(page.getByLabel('Ampliar a 5 km')).toBeDisabled()
 })
+
+test('la ficha muestra los contactos con su fuente, su fecha y su vigencia', async ({ page }) => {
+  await page.goto('/')
+  await elegir(page, 'acacias', 'Centro de Salud Las Acacias')
+  await page.getByRole('button', { name: 'Ver ficha' }).click()
+  const ficha = page.getByRole('region', { name: 'Ficha del efector' })
+  await expect(ficha).toBeFocused()
+
+  const vigente = ficha.getByRole('listitem').filter({ hasText: '0230-400-0009' })
+  await expect(vigente).toContainText('Confirmado desde el 1/12/2026')
+  await expect(vigente.getByRole('link')).toHaveAttribute('href', 'https://example.com/salita')
+  await expect(ficha.getByRole('listitem').filter({ hasText: '0230-400-0019' })).toContainText('Descartado')
+  await expect(ficha.getByText('Las fuentes informan distinto.')).toHaveCount(2)
+  await expect(ficha).toContainText('Lunes a viernes de 8 a 16')
+  await expect(ficha).toContainText('Lunes a sábados de 7 a 13')
+  await esperarSinFaltas(page)
+
+  await page.keyboard.press('Tab')
+  await expect(ficha.getByRole('button', { name: 'Cerrar ficha' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Ver ficha' })).toBeFocused()
+})

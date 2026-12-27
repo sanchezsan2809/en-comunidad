@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
 
                 - No hay paginación: el directorio tiene unos cientos de fichas y se devuelve completo.
                 - Los campos sin dato van como `null`, no se omiten.
-                - No se publican contactos.
+                - Los contactos solo están en la ficha de cada institución, y son los institucionales.
                 - El `id` es una cadena opaca y puede cambiar de formato.
                 - Los errores son `application/problem+json` (RFC 9457), con un `codigo` estable."""))
 class ConfiguracionDeOpenApi {

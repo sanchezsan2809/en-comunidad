@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { MERENDERO, TREBOL } from './api-simulada'
-import { textoDeDistancia } from './textos'
+import { textoDeDistancia, textoDeFecha, textoDeVigencia } from './textos'
 
 it.each([
   [849, false, '0,8 km'],
@@ -15,4 +15,18 @@ it('nunca inventa una distancia', () => {
   expect(textoDeDistancia({ institucion: MERENDERO, distanciaMetros: null, distanciaAproximada: false })).toBe(
     'Ubicación pendiente',
   )
+})
+
+it('una fecha conserva la precisión de la fuente', () => {
+  expect(textoDeFecha('2026-12-01')).toBe('1/12/2026')
+  expect(textoDeFecha('2024')).toBe('2024')
+})
+
+it.each([
+  ['CONFIRMADO', '2026-12-01', 'Confirmado desde el 1/12/2026'],
+  ['CONFIRMADO', '2024', 'Confirmado desde 2024'],
+  ['DESCARTADO', null, 'Descartado · sin fecha'],
+  ['POR_CONFIRMAR', null, 'Por confirmar'],
+] as const)('%s con fecha %s se lee «%s»', (estado, desde, texto) => {
+  expect(textoDeVigencia({ estado, desde })).toBe(texto)
 })

@@ -204,6 +204,10 @@ describe('Ficha', () => {
     expect(ficha).toHaveTextContent('Gestión: Por confirmar')
     expect(ficha).toHaveTextContent('Temáticas para explorar: Alimentación y apoyo material')
     expect(ficha).toHaveTextContent('Estado del punto: Coordenadas pendientes')
+    expect(await within(ficha).findByText('Sin contactos publicados')).toBeInTheDocument()
+    expect(ficha).toHaveTextContent('Horario sin informar')
+    expect(ficha).toHaveTextContent('Sin fuentes informadas')
+    expect(ficha).toHaveTextContent('Revisión documental: sin fecha')
     expect(within(ficha).queryByRole('link')).not.toBeInTheDocument()
     await sinFaltasDeAccesibilidad(container)
 
@@ -216,7 +220,7 @@ describe('Ficha', () => {
     await usuario.click(await screen.findByRole('button', { name: 'Ver ficha' }))
     const ficha = screen.getByRole('region', { name: 'Ficha del efector' })
     expect(ficha).toHaveTextContent('También conocida como: Secundaria del Ceibal (ficticia)')
-    expect(within(ficha).getByRole('link')).toHaveAttribute(
+    expect(within(ficha).getByRole('link', { name: /Google Maps/ })).toHaveAttribute(
       'href',
       'https://www.google.com/maps/search/?api=1&query=-34.4%2C-58.8',
     )
@@ -228,6 +232,84 @@ describe('Ficha', () => {
     await vi.waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Ficha del efector' })).not.toBeInTheDocument()
     })
+  })
+})
+
+describe('Datos de la ficha', () => {
+  const abrirTrebol = async (usuario: ReturnType<typeof userEvent.setup>) => {
+    await usuario.click(within(await efectores()).getByRole('button', { name: /Trébol/ }))
+    return screen.getByRole('region', { name: 'Ficha del efector' })
+  }
+  const grupo = (ficha: HTMLElement, titulo: string) =>
+    [...(within(ficha).getByRole('heading', { name: titulo }).parentElement?.querySelectorAll('li') ?? [])].map(
+      (e) => e.textContent,
+    )
+
+  it('muestra cada dato con su vigencia, su fuente y su fecha, y los descartados al final', async () => {
+    const { usuario, container } = abrir('/?origen=6')
+    const ficha = await abrirTrebol(usuario)
+    expect(await within(ficha).findByText('Contactos y fuentes cargados')).toHaveAttribute('role', 'status')
+    expect(ficha).toHaveFocus()
+    expect(grupo(ficha, 'Teléfono')).toEqual([
+      '0230-400-0002 Confirmado desde el 1/12/2026Fuente: Sitio ficticio ↗ · sin fecha',
+      '0230-400-0003 Por confirmarFuente sin informarSolo por la mañana.',
+      '0230-400-0001 Descartado · sin fechaFuente: Guía ficticia · 2024',
+    ])
+    expect(ficha).toHaveTextContent('Revisión documental: 24/11/2026. No confirma los datos')
+    await sinFaltasDeAccesibilidad(container)
+  })
+
+  it('si las fuentes informan distinto lo avisa y muestra todos los valores (RF-13)', async () => {
+    const { usuario } = abrir('/?origen=6')
+    const ficha = await abrirTrebol(usuario)
+    expect(await within(ficha).findAllByText('Las fuentes informan distinto.')).toHaveLength(2)
+    expect(grupo(ficha, 'Horarios')).toHaveLength(2)
+    expect(ficha).toHaveTextContent('La dirección principal de la ficha es Calle Ficticia s/n.')
+    expect(grupo(ficha, 'Dirección según las fuentes')[0]).toContain('Calle Ficticia 700')
+  })
+
+  it('si la consulta falla conserva lo que ya tenía y permite reintentar', async () => {
+    const { usuario, container } = abrir('/?origen=6')
+    await efectores()
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
+    const ficha = await abrirTrebol(usuario)
+    expect(await within(ficha).findByRole('alert')).toHaveTextContent('No pudimos cargar los contactos')
+    expect(ficha).toHaveTextContent('Calle Ficticia s/n')
+    await sinFaltasDeAccesibilidad(container)
+
+    simularApi()
+    await usuario.click(within(ficha).getByRole('button', { name: 'Volver a intentar' }))
+    expect(ficha).toHaveFocus()
+    expect(await within(ficha).findByRole('heading', { name: 'Teléfono' })).toBeInTheDocument()
+    expect(within(ficha).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('al cambiar de ficha no muestra los datos de la anterior, aunque lleguen tarde', async () => {
+    const { usuario } = abrir('/?origen=6')
+    await efectores()
+    const responder = fetch
+    let entregar = () => undefined as unknown
+    // Ignora la cancelación, para probar el peor caso.
+    vi.stubGlobal('fetch', (ruta: string) =>
+      ruta.endsWith('/7')
+        ? new Promise((listo) => {
+            entregar = () => {
+              listo(responder(ruta))
+            }
+          })
+        : responder(ruta),
+    )
+    const ficha = await abrirTrebol(usuario)
+    expect(ficha).toHaveTextContent('Cargando contactos y fuentes…')
+    await usuario.click(within(await efectores()).getByRole('button', { name: /Merendero/ }))
+    await within(ficha).findByText('Sin contactos publicados')
+    await act(async () => {
+      entregar()
+      await new Promise((listo) => setTimeout(listo, 20))
+    })
+    expect(ficha).toHaveTextContent('Merendero Solcito')
+    expect(ficha).toHaveTextContent('Sin contactos publicados')
+    expect(ficha).not.toHaveTextContent('0230-400')
   })
 })
 

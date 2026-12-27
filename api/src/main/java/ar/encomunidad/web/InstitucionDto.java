@@ -9,7 +9,7 @@ import ar.encomunidad.red.ServicioEsencial;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
-/** Datos públicos de una institución. No incluye contactos. */
+/** Datos generales de una institución. Los contactos van solo en {@link FichaDto}. */
 @Schema(name = "Institucion")
 record InstitucionDto(
         @Schema(description = "Identificador opaco: no asumir que es un número", example = "7") String id,

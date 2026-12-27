@@ -73,11 +73,12 @@ class InstitucionesController {
     }
 
     @GetMapping("/instituciones/{id}")
-    @Operation(summary = "Ver una institución")
+    @Operation(summary = "Ver la ficha completa de una institución",
+            description = "Única ruta con contactos. Cada dato lleva su fuente, su fecha y su vigencia.")
     @ApiResponse(responseCode = "200", useReturnTypeSchema = true)
     @ErrorDeInstitucion
-    InstitucionDto ver(@PathVariable String id) {
-        return InstitucionDto.de(ficha(id));
+    FichaDto ver(@PathVariable String id) {
+        return FichaDto.de(ficha(id));
     }
 
     @GetMapping("/instituciones/{id}/red")
