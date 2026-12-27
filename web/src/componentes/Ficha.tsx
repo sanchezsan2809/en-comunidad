@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Catalogos, Institucion } from '../api/cliente'
 import { llevarA } from '../desplazar'
-import { enlaceAlMapa, textoDeDireccion, textoDeGestion, textoDelPunto } from '../textos'
+import { enlaceAlMapa, textoDeDireccion, textoDeGestion, textoDelPunto, textoDeTematicas } from '../textos'
 import { useFicha } from '../useFicha'
 import { Color } from './Color'
 import { DatosDeLaFicha } from './DatosDeLaFicha'
@@ -25,9 +25,6 @@ export function Ficha(props: Props) {
   const seccion = useRef<HTMLElement>(null)
   const { ficha, cargando, reintentar } = useFicha(institucion.id)
   const mapa = enlaceAlMapa(institucion)
-  const necesidades = institucion.necesidades.map(
-    (codigo) => catalogos?.necesidades.find((n) => n.codigo === codigo)?.nombre ?? codigo,
-  )
 
   useEffect(() => {
     llevarA(seccion.current)
@@ -50,7 +47,7 @@ export function Ficha(props: Props) {
         {institucion.servicioEsencial && (
           <Dato nombre="Servicio de articulación" valor={institucion.servicioEsencial} />
         )}
-        <Dato nombre="Temáticas para explorar" valor={necesidades.join(' · ') || 'Por clasificar'} />
+        <Dato nombre="Temáticas para explorar" valor={textoDeTematicas(institucion, catalogos)} />
         <Dato nombre="Estado del punto" valor={textoDelPunto(institucion)} />
       </dl>
       <p className="small">Las temáticas no garantizan una prestación disponible.</p>
