@@ -1,5 +1,5 @@
 @startuml dominio
-title Dominio — ar.encomunidad.red
+title Dominio — ar.encomunidad.red y ar.encomunidad.directorio
 
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
@@ -111,6 +111,77 @@ package "ar.encomunidad.red" {
   }
 }
 
+package "ar.encomunidad.directorio" {
+
+  interface Directorio {
+    + fichas() : List<Ficha>
+    + porId(id : String) : Optional<Ficha>
+    + localidades() : List<Localidad>
+    + perimetro(localidad : Localidad) : Optional<Perimetro>
+    + recurseros() : List<Recursero>
+  }
+
+  class Ficha <<record>> {
+    + institucion : Institucion
+    + direccion : Optional<String>
+    + alias : List<String>
+    + gestion : Optional<Gestion>
+    + precision : Optional<Precision>
+    + fuentes : List<Fuente>
+    + revisada : Optional<Fecha>
+    + datos : List<Dato>
+    --
+    + fuentesDifieren(campo : Campo) : boolean
+  }
+
+  class Dato <<record>> <<value object>> {
+    + campo : Campo
+    + valor : String
+    + fuente : Optional<Fuente>
+    + vigencia : Vigencia
+    + aclaracion : Optional<String>
+  }
+
+  enum Campo {
+    TELEFONO
+    CORREO
+    INSTAGRAM
+    CONTACTO
+    HORARIO
+    DIRECCION
+    DIRECCION_ANTERIOR
+    ACLARACION_DE_SEDE
+    FUNCION
+    POBLACION
+    ACTIVIDADES
+    OBSERVACIONES
+    REVISION
+    --
+    + esUnico() : boolean
+  }
+
+  class Fuente <<record>> <<value object>> {
+    + nombre : String
+    + enlace : Optional<URI>
+    + fecha : Optional<Fecha>
+  }
+
+  class Vigencia <<record>> <<value object>> {
+    + estado : Estado
+    + desde : Optional<Fecha>
+  }
+
+  enum Estado {
+    CONFIRMADO
+    POR_CONFIRMAR
+    DESCARTADO
+  }
+
+  class Fecha <<record>> <<value object>> {
+    + iso : String
+  }
+}
+
 interface "java.util.function.Predicate<Institucion>" as Predicate {
   + test(i : Institucion) : boolean
 }
@@ -127,6 +198,18 @@ MismaLocalidad --> "localidad\n1" Localidad
 Efector --> "institucion\n1" Institucion
 RedCercana *--> "principales, otrasSedes,\nefectores\n*" Efector
 RadioEnKm --> "centro\n1" Coordenada
+
+Directorio ..> Ficha
+Ficha --> "institucion\n1" Institucion
+Ficha *--> "datos\n*" Dato
+Ficha --> "fuentes\n*" Fuente
+Ficha --> "revisada\n0..1" Fecha
+Dato --> "campo\n1" Campo
+Dato --> "fuente\n0..1" Fuente
+Dato --> "vigencia\n1" Vigencia
+Vigencia --> "estado\n1" Estado
+Vigencia --> "desde\n0..1" Fecha
+Fuente --> "fecha\n0..1" Fecha
 
 ' --- Strategy ---
 Alcance <|.. MismaLocalidad
@@ -159,6 +242,12 @@ end note
 note right of Efector
   distanciaKm vacía cuando alguna de las
   sedes no tiene coordenadas confirmadas.
+end note
+
+note right of Ficha
+  Si dos fuentes informan distinto la dirección o el
+  horario, se conservan las dos y fuentesDifieren lo
+  avisa (RF-13). El paquete red no conoce los datos.
 end note
 
 @enduml

@@ -1,0 +1,37 @@
+[
+  {
+    "campo": "Teléfono de contacto",
+    "valor": "0230-400-0009",
+    "decision": "publicar",
+    "vigencia": {
+      "estado": "CONFIRMADO",
+      "desde": "2026-12-01"
+    }
+  },
+  {
+    "campo": "resourceEntries.contact",
+    "valor": "0230-400-0019",
+    "decision": "publicar",
+    "vigencia": {
+      "estado": "DESCARTADO",
+      "desde": null
+    }
+  },
+  {
+    "campo": "resourceEntries.contact",
+    "valor": "0230-400-0012 / Persona Ficticia 11 0000-0012",
+    "decision": "fragmento",
+    "fragmento": "0230-400-0012"
+  },
+  {
+    "campo": "resourceEntries.activities",
+    "valor": "Consultorio y vacunación.",
+    "decision": "publicar"
+  },
+  {
+    "institucion": "Merendero Solcito (ficticio)",
+    "campo": "Contacto del recursero",
+    "valor": "Persona Ficticia, 11 0000-0008",
+    "decision": "excluir"
+  }
+]

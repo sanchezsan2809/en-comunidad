@@ -1,10 +1,17 @@
 package ar.encomunidad.directorio.archivo;
 
+import ar.encomunidad.directorio.Campo;
+import ar.encomunidad.directorio.Dato;
+import ar.encomunidad.directorio.Fecha;
 import ar.encomunidad.directorio.Ficha;
+import ar.encomunidad.directorio.Fuente;
 import ar.encomunidad.directorio.Gestion;
 import ar.encomunidad.directorio.Perimetro;
 import ar.encomunidad.directorio.Precision;
 import ar.encomunidad.directorio.Recursero;
+import ar.encomunidad.directorio.Vigencia;
+import ar.encomunidad.directorio.archivo.ArchivoJson.DatoJson;
+import ar.encomunidad.directorio.archivo.ArchivoJson.FuenteJson;
 import ar.encomunidad.directorio.archivo.ArchivoJson.GeometriaJson;
 import ar.encomunidad.directorio.archivo.ArchivoJson.InstitucionJson;
 import ar.encomunidad.directorio.archivo.ArchivoJson.RecurseroJson;
@@ -14,6 +21,8 @@ import ar.encomunidad.red.Localidad;
 import ar.encomunidad.red.Necesidad;
 import ar.encomunidad.red.ServicioEsencial;
 import ar.encomunidad.red.TipoInstitucion;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -28,7 +37,7 @@ import java.util.function.Function;
 
 /**
  * Convierte el JSON en fichas y junta todos los problemas en una sola pasada.
- * Los mensajes identifican la institución por id y campo, nunca por nombre.
+ * Los mensajes identifican la institución por id y campo. Nunca citan el valor: puede ser un dato personal.
  */
 final class ValidadorDeArchivo {
 
@@ -68,6 +77,10 @@ final class ValidadorDeArchivo {
         List<InstitucionJson> instituciones = lista(archivo.instituciones());
         if (instituciones.isEmpty()) {
             problemas.add("instituciones: no hay ninguna");
+        } else if (instituciones.stream().allMatch(i -> i != null && i.datos() == null)) {
+            // Un solo aviso en lugar de uno por institución. Arrancar igual mostraría todo sin contactos y sin explicación.
+            throw new DirectorioInvalidoException(ruta,
+                    List.of("es de una versión anterior, sin los datos con su fuente: hay que volver a exportarlo"));
         }
 
         List<Ficha> fichas = new ArrayList<>();
@@ -129,16 +142,79 @@ final class ValidadorDeArchivo {
             try {
                 necesidades.add(Necesidad.desdeEtiqueta(n));
             } catch (IllegalArgumentException e) {
-                desconocido(i, "necesidades", n);
+                desconocido(i, "necesidades");
             }
         }
         Map<String, Set<Localidad>> asignadas = asignadas(i);
+        Optional<Fecha> revisada = fecha(i, "revisada", i.revisada());
+        List<Fuente> fuentes = new ArrayList<>();
+        for (int n = 0; n < lista(i.fuentes()).size(); n++) {
+            fuente(i, "fuentes[" + n + "]", i.fuentes().get(n)).ifPresent(fuentes::add);
+        }
+        List<Dato> datos = datos(i);
         if (problemas.size() > antes) {
             return Optional.empty();
         }
         Institucion institucion = new Institucion(i.id(), i.nombre(), localidad, new TipoInstitucion(i.tipo()), punto,
                 texto(i.servicioEsencial()).map(ServicioEsencial::new), necesidades, asignadas);
-        return Optional.of(new Ficha(institucion, texto(i.direccion()), lista(i.alias()), gestion, precision));
+        return Optional.of(new Ficha(institucion, texto(i.direccion()), lista(i.alias()), gestion, precision,
+                fuentes, revisada, datos));
+    }
+
+    private List<Dato> datos(InstitucionJson i) {
+        if (i.datos() == null) {
+            problema(i, "datos", "falta");
+            return List.of();
+        }
+        List<Dato> datos = new ArrayList<>();
+        for (int n = 0; n < i.datos().size(); n++) {
+            String donde = "datos[" + n + "]";
+            DatoJson d = i.datos().get(n);
+            if (d == null || vacio(d.valor())) {
+                problema(i, donde + ".valor", "falta");
+                continue;
+            }
+            Optional<Campo> campo = obligatoria(i, donde + ".campo", d.campo(), Campo::valueOf);
+            Optional<Vigencia.Estado> estado = obligatoria(i, donde + ".vigencia.estado",
+                    d.vigencia() == null ? null : d.vigencia().estado(), Vigencia.Estado::valueOf);
+            Optional<Fecha> desde = d.vigencia() == null
+                    ? Optional.empty() : fecha(i, donde + ".vigencia.desde", d.vigencia().desde());
+            Optional<Fuente> fuente = d.fuente() == null
+                    ? Optional.empty() : fuente(i, donde + ".fuente", d.fuente());
+            if (campo.isPresent() && estado.isPresent()) {
+                datos.add(new Dato(campo.get(), d.valor(), fuente, new Vigencia(estado.get(), desde),
+                        texto(d.aclaracion())));
+            }
+        }
+        return datos;
+    }
+
+    /** Vacía si la fuente tiene algún problema. */
+    private Optional<Fuente> fuente(InstitucionJson i, String donde, FuenteJson f) {
+        if (f == null || vacio(f.nombre())) {
+            problema(i, donde + ".nombre", "falta");
+            return Optional.empty();
+        }
+        Optional<Fecha> fecha = fecha(i, donde + ".fecha", f.fecha());
+        try {
+            Optional<URI> enlace = f.enlace() == null ? Optional.empty() : Optional.of(new URI(f.enlace()));
+            return Optional.of(new Fuente(f.nombre(), enlace, fecha));
+        } catch (URISyntaxException | IllegalArgumentException e) {
+            problema(i, donde + ".enlace", "no es una dirección http ni https válida");
+            return Optional.empty();
+        }
+    }
+
+    private Optional<Fecha> fecha(InstitucionJson i, String campo, String valor) {
+        if (valor == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(new Fecha(valor));
+        } catch (IllegalArgumentException e) {
+            problema(i, campo, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     private Optional<Coordenada> punto(InstitucionJson i) {
@@ -163,7 +239,8 @@ final class ValidadorDeArchivo {
         Map<String, List<String>> origen = i.recurseros() == null ? Map.of() : i.recurseros();
         origen.forEach((clave, nombres) -> {
             if (!recurseros.containsKey(clave)) {
-                desconocido(i, "recurseros", clave);
+                desconocido(i, "recurseros");
+                return;
             }
             Set<Localidad> conjunto = new LinkedHashSet<>();
             for (String nombre : lista(nombres)) {
@@ -184,9 +261,16 @@ final class ValidadorDeArchivo {
         }
         Localidad localidad = localidades.get(nombre);
         if (localidad == null) {
-            problema(i, campo, "\"" + nombre + "\" no está en la lista de localidades");
+            problema(i, campo, "no está en la lista de localidades");
         }
         return localidad;
+    }
+
+    private <T> Optional<T> obligatoria(InstitucionJson i, String campo, String valor, Function<String, T> convertir) {
+        if (valor == null) {
+            problema(i, campo, "falta");
+        }
+        return opcion(i, campo, valor, convertir);
     }
 
     private <T> Optional<T> opcion(InstitucionJson i, String campo, String valor, Function<String, T> convertir) {
@@ -196,13 +280,13 @@ final class ValidadorDeArchivo {
         try {
             return Optional.of(convertir.apply(valor));
         } catch (IllegalArgumentException e) {
-            desconocido(i, campo, valor);
+            desconocido(i, campo);
             return Optional.empty();
         }
     }
 
-    private void desconocido(InstitucionJson i, String campo, String valor) {
-        problema(i, campo, "valor desconocido \"" + valor + "\"");
+    private void desconocido(InstitucionJson i, String campo) {
+        problema(i, campo, "valor desconocido");
     }
 
     private void problema(InstitucionJson i, String campo, String detalle) {
