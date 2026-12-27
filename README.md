@@ -6,7 +6,7 @@ Directorio territorial de instituciones de Pilar. A partir de una escuela u orga
 
 ![Red cercana de una escuela ficticia, con el mapa y el radio de 5 km](docs/captura.png)
 
-**Estado:** entregable 1 completo: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, listas para usar con Docker. Todavía no hay base de datos, cuentas ni un servidor público.
+**Estado:** entregable 1 completo: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, listas para usar con Docker. Del entregable 2 ya está la ficha con contactos, fuentes y vigencia. Todavía no hay base de datos, cuentas ni un servidor público.
 
 ## Usarlo
 
@@ -66,13 +66,13 @@ Arranca en <http://localhost:8080> con instituciones ficticias. La documentació
 | Ruta | Respuesta | Filtros opcionales |
 | --- | --- | --- |
 | `GET /api/v1/instituciones` | Listado ordenado por nombre | `q`, `localidad`, `tipo`, `necesidad`, `recursero`, `conPunto` |
-| `GET /api/v1/instituciones/{id}` | Una institución | |
+| `GET /api/v1/instituciones/{id}` | Ficha completa: contactos, horarios y demás datos, con su fuente, su fecha y su vigencia | |
 | `GET /api/v1/instituciones/{id}/red` | Red cercana de una institución | `alcance` (`localidad` o `radio`), `tipo`, `necesidad`, `recursero` |
 | `GET /api/v1/red` | Red de una localidad o de todo el partido | `localidad`, `tipo`, `necesidad`, `recursero` |
 | `GET /api/v1/catalogos` | Valores posibles de los filtros | |
 | `GET /api/v1/localidades` | Perímetros en GeoJSON, `null` si no se cargaron | |
 
-La API todavía no publica contactos, aunque el directorio ya los carga. Los errores siguen el RFC 9457 y traen un `codigo` estable: `parametro-invalido` (400), `institucion-inexistente` (404) o `sede-sin-coordenadas` (422).
+Solo la ficha incluye contactos, y son los institucionales: el listado, la red y la búsqueda por texto no los tienen en cuenta. Si dos fuentes informan distinto la dirección o el horario, la ficha trae los dos valores y lo avisa en `fuentesDifieren`. Los errores siguen el RFC 9457 y traen un `codigo` estable: `parametro-invalido` (400), `institucion-inexistente` (404) o `sede-sin-coordenadas` (422).
 
 ### Usar un directorio propio
 
@@ -98,6 +98,8 @@ Para resolverlos, copiá los que quieras a `datos-reales/decisiones.json`, compl
 | `fragmento` | La parte que se puede publicar, copiada tal cual del valor |
 | `institucion` | Opcional: limita la decisión a la institución con ese nombre |
 | `vigencia` | Opcional: `{"estado": "CONFIRMADO", "desde": "2026-12-01"}`. El estado puede ser también `POR_CONFIRMAR` o `DESCARTADO`, y `desde` puede faltar |
+
+Para adelantar los teléfonos y correos más claros, `node herramientas/decidir-contactos.mjs datos-reales/decisiones.json` simula las decisiones e informa cantidades; con `--escribir` las guarda y deja una copia `.bak`. Los textos, las direcciones y los casos dudosos quedan siempre en `null`. No cambia lo ya decidido.
 
 `herramientas/decisiones-ficticias.json` tiene un ejemplo de cada caso. Si una decisión ya no coincide con ningún dato, el exportador se detiene e indica su número.
 
