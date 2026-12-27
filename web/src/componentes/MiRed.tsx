@@ -1,10 +1,15 @@
 import { useEffect, useRef } from 'react'
-import type { Institucion } from '../api/cliente'
+import type { Catalogos, Institucion } from '../api/cliente'
+import { csvDe, descargar } from '../csv'
 import type { Guardada } from '../miRed'
+import { hoy, textoDeDireccion, textoDeFecha } from '../textos'
+import { useFichas } from '../useFichas'
 import type { Entrada } from '../useMiRed'
+import { DatosDeLaFicha } from './DatosDeLaFicha'
 
 interface Props {
   entradas: Entrada[]
+  catalogos: Catalogos | null
   /** Si ya se comparó con el directorio. Sin eso no se puede decir que una institución no está. */
   comparada: boolean
   fallo: boolean
@@ -19,10 +24,16 @@ interface Props {
 
 /** Panel con las instituciones guardadas. Se monta al abrirlo; el navegador devuelve el foco al cerrarlo. */
 export function MiRed(props: Props) {
-  const { entradas, comparada, fallo, persiste, aviso, alVerFicha, alQuitar, alReintentar, alCerrar } = props
+  const { entradas, catalogos, comparada, persiste, aviso, alVerFicha, alQuitar, alCerrar } = props
+  const { fichas, completas, fallo: falloDeFichas, reintentar } = useFichas(
+    entradas.flatMap((e) => (e.institucion ? [e.institucion] : [])),
+  )
+  const fallo = props.fallo || falloDeFichas
+  // Nunca se descarga ni se imprime una selección a medias.
+  const lista = comparada && completas
   const dialogo = useRef<HTMLDialogElement>(null)
   const cerrar = useRef<HTMLButtonElement>(null)
-  const lista = useRef<HTMLUListElement>(null)
+  const elementos = useRef<HTMLUListElement>(null)
 
   useEffect(() => {
     if (!dialogo.current?.open) {
@@ -32,10 +43,18 @@ export function MiRed(props: Props) {
 
   const quitar = (guardada: Guardada, n: number) => {
     // El botón va a desaparecer: el foco pasa al de la institución vecina.
-    const botones = lista.current?.querySelectorAll<HTMLElement>('[data-quitar]')
+    const botones = elementos.current?.querySelectorAll<HTMLElement>('[data-quitar]')
     const vecino = botones?.[n + 1] ?? botones?.[n - 1] ?? cerrar.current
     vecino?.focus()
     alQuitar(guardada)
+  }
+
+  const descargarCsv = () => {
+    const elegidas = entradas.map(({ guardada, institucion }) => ({
+      guardada,
+      ficha: (institucion && fichas.get(institucion.id)) ?? null,
+    }))
+    descargar(`mi-red-${hoy()}.csv`, csvDe(elegidas, catalogos))
   }
 
   return (
@@ -46,9 +65,12 @@ export function MiRed(props: Props) {
           Cerrar
         </button>
       </div>
-      <p className="small">
-        Se guarda solo en este navegador: nombre, localidad y tipo, sin contactos. En una computadora compartida,
-        cualquiera que la use puede ver tu selección.
+      <p className="small solo-impresion">
+        Impreso el {textoDeFecha(hoy())}. Los datos «por confirmar» hay que comprobarlos con la institución antes de derivar.
+      </p>
+      <p className="small no-imprimir">
+        En este navegador se guardan solo el nombre, la localidad y el tipo; los contactos se consultan cada vez. El archivo
+        que descargues sí los incluye: cuidalo si la computadora es compartida.
       </p>
       <p className="solo-lectores" role="status">
         {aviso}
@@ -56,14 +78,18 @@ export function MiRed(props: Props) {
       {!persiste && <SinGuardar />}
       {fallo && (
         <div className="aviso" role="alert">
-          <p>No pudimos consultar el directorio. Tu selección sigue guardada, pero ahora no se pueden abrir las fichas.</p>
+          <p>
+            No pudimos cargar todos los datos. Tu selección sigue guardada, pero todavía no se puede descargar ni imprimir. Si
+            sigue fallando, recargá la página.
+          </p>
           <button
             type="button"
             className="save-effector"
             onClick={() => {
               // El aviso desaparece si la consulta anda.
               cerrar.current?.focus()
-              alReintentar()
+              props.alReintentar()
+              reintentar()
             }}
           >
             Volver a intentar
@@ -73,44 +99,67 @@ export function MiRed(props: Props) {
       {entradas.length === 0 && (
         <p className="empty">Todavía no hay instituciones. Abrí una ficha y elegí «Agregar a mi red».</p>
       )}
-      <ul ref={lista}>
-        {entradas.map(({ guardada, institucion }, n) => (
-          <li key={JSON.stringify([guardada.id, guardada.nombre, guardada.localidad, guardada.tipo])}>
-            <strong>{guardada.nombre}</strong>
-            <span className="result-meta">
-              {guardada.tipo} · {guardada.localidad}
-            </span>
-            {comparada && !institucion && (
-              <span className="pending-badge">No la encontramos como la guardaste. Podés quitarla y buscarla de nuevo.</span>
-            )}
-            <div className="popup-actions">
-              {institucion && alVerFicha && (
+      {entradas.length > 0 && (
+        <div className="popup-actions no-imprimir">
+          <button type="button" className="save-effector" disabled={!lista} onClick={descargarCsv}>
+            Descargar CSV
+          </button>
+          <button
+            type="button"
+            className="save-effector"
+            disabled={!lista}
+            onClick={() => {
+              window.print()
+            }}
+          >
+            Imprimir
+          </button>
+          {!lista && !fallo && <span className="small">Cargando contactos…</span>}
+        </div>
+      )}
+      <ul ref={elementos} className="elegidas">
+        {entradas.map(({ guardada, institucion }, n) => {
+          const ficha = institucion && fichas.get(institucion.id)
+          return (
+            <li key={JSON.stringify([guardada.id, guardada.nombre, guardada.localidad, guardada.tipo])}>
+              <h3>{guardada.nombre}</h3>
+              <span className="result-meta">
+                {guardada.tipo} · {guardada.localidad}
+              </span>
+              {institucion && <span className="result-address">{textoDeDireccion(institucion)}</span>}
+              {comparada && !institucion && (
+                <span className="pending-badge">No la encontramos como la guardaste. Podés quitarla y buscarla de nuevo.</span>
+              )}
+              {ficha && <DatosDeLaFicha ficha={ficha} resumida />}
+              <div className="popup-actions no-imprimir">
+                {institucion && alVerFicha && (
+                  <button
+                    type="button"
+                    className="save-effector"
+                    aria-label={`Ver ficha de ${guardada.nombre}`}
+                    onClick={() => {
+                      dialogo.current?.close()
+                      alVerFicha(institucion)
+                    }}
+                  >
+                    Ver ficha
+                  </button>
+                )}
                 <button
                   type="button"
                   className="save-effector"
-                  aria-label={`Ver ficha de ${guardada.nombre}`}
+                  data-quitar
+                  aria-label={`Quitar ${guardada.nombre}`}
                   onClick={() => {
-                    dialogo.current?.close()
-                    alVerFicha(institucion)
+                    quitar(guardada, n)
                   }}
                 >
-                  Ver ficha
+                  Quitar
                 </button>
-              )}
-              <button
-                type="button"
-                className="save-effector"
-                data-quitar
-                aria-label={`Quitar ${guardada.nombre}`}
-                onClick={() => {
-                  quitar(guardada, n)
-                }}
-              >
-                Quitar
-              </button>
-            </div>
-          </li>
-        ))}
+              </div>
+            </li>
+          )
+        })}
       </ul>
     </dialog>
   )
@@ -118,6 +167,6 @@ export function MiRed(props: Props) {
 
 export function SinGuardar() {
   return (
-    <p className="aviso">Tu navegador no permite guardar: la selección se pierde al cerrar o recargar la página.</p>
+    <p className="aviso no-imprimir">Tu navegador no permite guardar: la selección se pierde al cerrar o recargar la página.</p>
   )
 }

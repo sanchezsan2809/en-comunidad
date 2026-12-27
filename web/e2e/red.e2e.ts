@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { esperarSinFaltas, expect, test } from './base'
 
@@ -82,7 +83,8 @@ test('«Mi red» se conserva al recargar y se maneja con el teclado', async ({ p
   await expect(boton).toHaveText('Mi red 2')
   await boton.click()
   const panel = page.getByRole('dialog', { name: 'Mi red de articulación' })
-  await expect(panel.getByRole('listitem')).toHaveCount(2)
+  await expect(panel.getByRole('heading', { level: 3 })).toHaveCount(2)
+  await expect(panel.getByRole('button', { name: 'Descargar CSV' })).toBeEnabled()
   await expect(panel.getByRole('button', { name: /^Ver ficha/ })).toHaveCount(2)
   await esperarSinFaltas(page)
   await page.keyboard.press('Escape')
@@ -98,4 +100,68 @@ test('«Mi red» se conserva al recargar y se maneja con el teclado', async ({ p
   await expect(ficha).toContainText('0230-400-0009')
   await page.reload()
   await expect(boton).toHaveText('Mi red 1')
+})
+
+/** Separa un CSV con «;» y todas las celdas entre comillas. */
+const leerCsv = (csv: string) =>
+  csv
+    .trimEnd()
+    .split('\r\n')
+    .map((fila) => fila.slice(1, -1).split('";"'))
+
+test('recorrido completo: buscar, agregar, recargar y descargar todos los contactos', async ({ page }) => {
+  await page.goto('/')
+  await elegir(page, 'acacias', 'Centro de Salud Las Acacias')
+  await page.getByRole('button', { name: 'Ver ficha' }).click()
+  await page.getByRole('button', { name: 'Agregar a mi red' }).click()
+  await page.reload()
+  await page.getByRole('button', { name: /^Mi red/ }).click()
+
+  const esperada = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Descargar CSV' }).click()
+  const descarga = await esperada
+  expect(descarga.suggestedFilename()).toMatch(/^mi-red-\d{4}-\d{2}-\d{2}\.csv$/)
+  const csv = await readFile(await descarga.path(), 'utf8')
+  expect(csv.startsWith('\ufeff')).toBe(true)
+
+  const [columnas = [], ...filas] = leerCsv(csv.slice(1))
+  const elegidas = ['Dato', 'Vigencia', 'Vigente o descartado desde', 'Fuente', 'Fecha de la fuente', 'Enlace de la fuente']
+  const vistas = filas.map((fila) => elegidas.map((c) => fila[columnas.indexOf(c)]))
+  const sitio = ['Fuente del contacto y horarios', '', 'https://example.com/salita']
+  const guia = ['Zona Derqui', '', '']
+  expect(vistas).toEqual([
+    ['Teléfono: 0230-400-0009', 'Confirmado', '2026-12-01', ...sitio],
+    ['Teléfono: 0230-400-0019', 'Descartado', '', ...guia],
+    ['Correo: salud.lasacacias@example.com', 'Por confirmar', '', ...guia],
+    ['Horarios: Lunes a viernes de 8 a 16', 'Por confirmar', '', ...sitio],
+    ['Horarios: Lunes a sábados de 7 a 13', 'Por confirmar', '', ...guia],
+    ['Dirección según las fuentes: Calle Ficticia 900', 'Por confirmar', '', ...guia],
+    ['Población destinataria: Todas las edades', 'Por confirmar', '', 'Sin informar', '', ''],
+    ['Actividades: Consultorio y vacunación.', 'Por confirmar', '', ...guia],
+    ['Fuente de la ficha: Fuente pública', '', '', 'Fuente pública', '', 'https://example.com/salud'],
+    ['Fuente de la ficha: Zona Derqui', '', '', ...guia],
+  ])
+  const revision = columnas.indexOf('Revisión documental')
+  expect(new Set(filas.map((fila) => fila[revision]))).toEqual(new Set(['2026-11-24']))
+})
+
+test('al imprimir sale solo la selección, completa y sin botones', async ({ page }) => {
+  await page.goto('/')
+  // Todas las de la demostración, para que ocupe varias páginas.
+  await page.evaluate(async () => {
+    const { instituciones } = (await (await fetch('/api/v1/instituciones')).json()) as { instituciones: object[] }
+    window.localStorage.setItem('en-comunidad:mi-red:v1', JSON.stringify(instituciones))
+  })
+  await page.reload()
+  await page.getByRole('button', { name: /^Mi red/ }).click()
+  await expect(page.getByRole('button', { name: 'Imprimir' })).toBeEnabled()
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.getByText(/^Impreso el/)).toBeVisible()
+  await expect(page.getByRole('button')).toHaveCount(0)
+  await expect(page.getByRole('banner')).toBeHidden()
+  const panel = page.getByRole('dialog')
+  await expect(panel.getByRole('heading', { level: 3 })).toHaveCount(13)
+  expect(await panel.evaluate((e) => e.scrollHeight - e.clientHeight)).toBe(0)
+  const pdf = (await page.pdf({ format: 'A4' })).toString('latin1')
+  expect(pdf.match(/\/Type \/Page\b/g)?.length).toBeGreaterThan(1)
 })

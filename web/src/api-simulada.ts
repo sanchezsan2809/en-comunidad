@@ -60,7 +60,7 @@ const GUIA = { nombre: 'Guía ficticia', enlace: null, fecha: '2024' }
 const SITIO = { nombre: 'Sitio ficticio', enlace: 'https://example.com/trebol', fecha: null }
 
 /** El Trébol tiene un caso de cada tipo. Las demás no tienen datos. */
-const ficha = (i: Institucion): Ficha =>
+export const ficha = (i: Institucion): Ficha =>
   i.id !== TREBOL.id
     ? { institucion: i, fuentes: [], revisada: null, datos: [] }
     : {
