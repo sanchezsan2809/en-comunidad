@@ -723,13 +723,28 @@ header .light-button + .light-button {
   font-size: 21px;
 }
 
-.mi-red ul {
+.mi-red h3 {
+  font-size: 14px;
+  margin: 0;
+}
+
+.mi-red .save-effector:disabled {
+  color: #5c6f66;
+  background: #eef1ef;
+  cursor: default;
+}
+
+.elegidas .datos {
+  font-size: 12px;
+}
+
+.elegidas {
   list-style: none;
   margin: 14px 0 0;
   padding: 0;
 }
 
-.mi-red li {
+.elegidas > li {
   border-top: 1px solid #dce6df;
   padding: 14px 0;
   overflow-wrap: anywhere;
@@ -738,6 +753,53 @@ header .light-button + .light-button {
 .mi-red .aviso,
 .detail-section .aviso {
   margin: 14px 0 0;
+}
+
+.solo-impresion {
+  display: none;
+}
+
+@media print {
+  /* Con el panel abierto se imprime solo la selección. */
+  #raiz:has(.mi-red) > :not(.mi-red),
+  .no-imprimir,
+  .mi-red .light-button {
+    display: none !important;
+  }
+
+  .solo-impresion {
+    display: block;
+  }
+
+  .mi-red {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+
+  .mi-red::backdrop {
+    display: none;
+  }
+
+  .mi-red h3,
+  .mi-red h4 {
+    break-after: avoid;
+  }
+
+  .datos li {
+    break-inside: avoid;
+  }
+
+  /* En papel, el enlace de la fuente se tiene que poder leer. */
+  .datos a::after {
+    content: ' (' attr(href) ')';
+  }
 }
 
 /* Mapa */

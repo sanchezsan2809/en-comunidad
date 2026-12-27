@@ -1,43 +1,53 @@
 import type { Dato, Ficha, Fuente, GrupoDeDatos } from '../api/cliente'
-import { NOMBRE_DE_CAMPO, textoDeFecha, textoDeVigencia } from '../textos'
+import { esDeContacto, NOMBRE_DE_CAMPO, SIN_CONTACTOS, textoDeFecha, textoDeVigencia } from '../textos'
 
-const DE_CONTACTO: GrupoDeDatos['campo'][] = ['TELEFONO', 'CORREO', 'INSTAGRAM', 'CONTACTO']
+interface Props {
+  ficha: Ficha
+  /** Solo contactos, horarios y direcciones: lo que hace falta para articular. */
+  resumida?: boolean
+}
 
 /** Todos los datos con su fuente, su fecha y su vigencia. Lo que falta se dice, no se omite. */
-export function DatosDeLaFicha({ ficha }: { ficha: Ficha }) {
+export function DatosDeLaFicha({ ficha, resumida = false }: Props) {
   const { datos, fuentes, revisada, institucion } = ficha
-  const contactos = datos.filter((g) => DE_CONTACTO.includes(g.campo))
-  const otros = datos.filter((g) => !DE_CONTACTO.includes(g.campo))
+  const contactos = datos.filter(esDeContacto)
+  const otros = datos.filter((g) => !esDeContacto(g) && (!resumida || g.campo === 'HORARIO' || g.campo === 'DIRECCION'))
 
   return (
     <div className="datos">
       {contactos.map((g) => (
         <Grupo key={g.campo} grupo={g} />
       ))}
-      {contactos.length === 0 && <Faltante titulo="Contactos" texto="Sin contactos publicados" />}
+      {contactos.length === 0 && <Faltante titulo="Contactos" texto={SIN_CONTACTOS} />}
       {!otros.some((g) => g.campo === 'HORARIO') && <Faltante titulo="Horarios" texto="Horario sin informar" />}
       {otros.map((g) => (
         <Grupo key={g.campo} grupo={g} direccion={g.campo === 'DIRECCION' ? institucion.direccion : null} />
       ))}
-      <section>
-        <h4>Fuentes de la ficha</h4>
-        {fuentes.length > 0 ? (
-          <ul>
-            {fuentes.map((f, n) => (
-              <li key={n}>
-                <TextoDeFuente fuente={f} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Sin fuentes informadas</p>
-        )}
-        <p className="small">
-          Revisión documental: {revisada ? textoDeFecha(revisada) : 'sin fecha'}. No confirma los datos: comprobalos con
-          la institución antes de derivar.
-        </p>
-      </section>
+      {!resumida && <FuentesDeLaFicha fuentes={fuentes} />}
+      <p className="small">
+        Revisión documental: {revisada ? textoDeFecha(revisada) : 'sin fecha'}.
+        {!resumida && ' No confirma los datos: comprobalos con la institución antes de derivar.'}
+      </p>
     </div>
+  )
+}
+
+function FuentesDeLaFicha({ fuentes }: { fuentes: Fuente[] }) {
+  return (
+    <section>
+      <h4>Fuentes de la ficha</h4>
+      {fuentes.length > 0 ? (
+        <ul>
+          {fuentes.map((f, n) => (
+            <li key={n}>
+              <TextoDeFuente fuente={f} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Sin fuentes informadas</p>
+      )}
+    </section>
   )
 }
 

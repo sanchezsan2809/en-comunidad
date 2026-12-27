@@ -114,6 +114,7 @@ export function App() {
       {miRedAbierta && (
         <MiRed
           entradas={miRed.entradas}
+          catalogos={catalogos}
           comparada={miRed.comparada}
           fallo={miRed.fallo}
           persiste={miRed.persiste}

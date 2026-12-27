@@ -402,6 +402,68 @@ describe('Mi red', () => {
     })
   })
 
+  it('muestra los contactos, descarga el CSV completo e imprime', async () => {
+    guardar(TREBOL, { ...CEIBOS, nombre: 'Escuela Vieja (ficticia)' })
+    const archivos: Blob[] = []
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static createObjectURL = (archivo: Blob) => {
+          archivos.push(archivo)
+          return 'blob:ficticio'
+        }
+        static revokeObjectURL = () => undefined
+      },
+    )
+    let nombre = ''
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      nombre = this.download
+    })
+    const imprimir = vi.fn()
+    vi.stubGlobal('print', imprimir)
+
+    const { usuario, container } = abrir()
+    const panel = await abrirPanel(usuario)
+    const boton = within(panel).getByRole('button', { name: 'Descargar CSV' })
+    await vi.waitFor(() => {
+      expect(boton).toBeEnabled()
+    })
+    expect(panel).toHaveTextContent('0230-400-0002 Confirmado desde el 1/12/2026')
+    expect(panel).toHaveTextContent('Las fuentes informan distinto.')
+    await sinFaltasDeAccesibilidad(container)
+
+    await usuario.click(boton)
+    expect(nombre).toMatch(/^mi-red-\d{4}-\d{2}-\d{2}\.csv$/)
+    const csv = await archivos[0]?.text()
+    for (const telefono of ['0230-400-0001', '0230-400-0002', '0230-400-0003']) {
+      expect(csv).toContain(`"Teléfono: ${telefono}"`)
+    }
+    expect(csv).toMatch(/"Escuela Vieja \(ficticia\)".*"No encontrada en el directorio"/)
+    await usuario.click(within(panel).getByRole('button', { name: 'Imprimir' }))
+    expect(imprimir).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['falla', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['trae otra institución', () => Promise.resolve(Response.json({ institucion: CEIBOS, fuentes: [], revisada: null, datos: [] }))],
+  ])('si una ficha %s, no deja descargar ni imprimir hasta que se resuelva', async (_, respuesta) => {
+    guardar(CEIBOS, TREBOL)
+    const { usuario } = abrir()
+    const responder = fetch
+    vi.stubGlobal('fetch', (ruta: string) => (ruta.endsWith('/instituciones/7') ? respuesta() : responder(ruta)))
+    const panel = await abrirPanel(usuario)
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('todavía no se puede descargar ni imprimir')
+    expect(within(panel).getByRole('button', { name: 'Descargar CSV' })).toBeDisabled()
+    expect(within(panel).getByRole('button', { name: 'Imprimir' })).toBeDisabled()
+
+    vi.stubGlobal('fetch', responder)
+    await usuario.click(within(panel).getByRole('button', { name: 'Volver a intentar' }))
+    await vi.waitFor(() => {
+      expect(within(panel).getByRole('button', { name: 'Descargar CSV' })).toBeEnabled()
+    })
+    expect(within(panel).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('si el navegador no deja guardar, lo avisa en la ficha y en el panel', async () => {
     const { usuario } = abrir('/?origen=6')
     await usuario.click(within(await efectores()).getByRole('button', { name: /Trébol/ }))
