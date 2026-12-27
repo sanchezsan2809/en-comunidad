@@ -48,7 +48,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ver una institución */
+        /**
+         * Ver la ficha completa de una institución
+         * @description Única ruta con contactos. Cada dato lleva su fuente, su fecha y su vigencia.
+         */
         get: operations["ver"];
         put?: never;
         post?: never;
@@ -136,6 +139,14 @@ export interface components {
             serviciosEsenciales: string[];
             tipos: string[];
         };
+        Dato: {
+            /** @description Lo que la fuente advierte sobre el valor */
+            aclaracion: string | null;
+            /** @description null si no se sabe de dónde sale */
+            fuente: components["schemas"]["Fuente"] | null;
+            valor: string;
+            vigencia: components["schemas"]["Vigencia"];
+        };
         Efector: {
             /** @description true si alguno de los dos puntos es una referencia cercana */
             distanciaAproximada: boolean;
@@ -146,11 +157,40 @@ export interface components {
             distanciaMetros: number | null;
             institucion: components["schemas"]["Institucion"];
         };
+        Ficha: {
+            /** @description Agrupados por campo. Los campos sin datos no figuran */
+            datos: components["schemas"]["GrupoDeDatos"][];
+            /** @description Respaldo general de la ficha. El de cada dato va en el dato */
+            fuentes: components["schemas"]["Fuente"][];
+            institucion: components["schemas"]["Institucion"];
+            /**
+             * @description Última revisión de documentos, AAAA o AAAA-MM-DD. No confirma los datos
+             * @example 2026-11-24
+             */
+            revisada: string | null;
+        };
+        Fuente: {
+            /** @description Siempre http o https */
+            enlace: string | null;
+            /**
+             * @description AAAA o AAAA-MM-DD. null si la fuente no la informa
+             * @example 2024
+             */
+            fecha: string | null;
+            nombre: string;
+        };
         Geometria: {
             /** @description Polígonos, anillos y puntos [longitud, latitud] */
             coordinates: number[][][][];
             /** @enum {string} */
             type: "MultiPolygon";
+        };
+        GrupoDeDatos: {
+            /** @enum {string} */
+            campo: "TELEFONO" | "CORREO" | "INSTAGRAM" | "CONTACTO" | "HORARIO" | "DIRECCION" | "DIRECCION_ANTERIOR" | "ACLARACION_DE_SEDE" | "FUNCION" | "POBLACION" | "ACTIVIDADES" | "OBSERVACIONES" | "REVISION";
+            /** @description true si las fuentes informan valores distintos de un campo que debería tener uno solo. En DIRECCION también se compara la dirección de la institución */
+            fuentesDifieren: boolean;
+            valores: components["schemas"]["Dato"][];
         };
         Institucion: {
             alias: string[];
@@ -241,6 +281,15 @@ export interface components {
             /** @description Una sede por servicio: la más cercana al origen */
             principales: components["schemas"]["Efector"][];
         };
+        Vigencia: {
+            /**
+             * @description Cuándo se confirmó o se descartó, AAAA o AAAA-MM-DD. null si no se sabe
+             * @example 2026-12-01
+             */
+            desde: string | null;
+            /** @enum {string} */
+            estado: "CONFIRMADO" | "POR_CONFIRMAR" | "DESCARTADO";
+        };
     };
     responses: never;
     parameters: never;
@@ -325,7 +374,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Institucion"];
+                    "application/json": components["schemas"]["Ficha"];
                 };
             };
             /** @description institucion-inexistente */

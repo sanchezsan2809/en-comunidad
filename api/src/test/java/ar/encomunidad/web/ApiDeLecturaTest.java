@@ -5,11 +5,16 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ar.encomunidad.directorio.Campo;
+import ar.encomunidad.directorio.Dato;
+import ar.encomunidad.directorio.Directorio;
+import ar.encomunidad.directorio.Ficha;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +33,12 @@ import tools.jackson.databind.json.JsonMapper;
 class ApiDeLecturaTest {
 
     private static final List<String> CONTACTOS = List.of("telefono", "correo", "email", "contacto", "horario");
+
+    private static final Set<Campo> CAMPOS_DE_CONTACTO =
+            Set.of(Campo.TELEFONO, Campo.CORREO, Campo.INSTAGRAM, Campo.CONTACTO);
+
+    @Autowired
+    private Directorio directorio;
 
     @Autowired
     private MockMvc mvc;
@@ -76,20 +87,20 @@ class ApiDeLecturaTest {
     @Test
     @DisplayName("Los datos que faltan van como null, no se omiten")
     void camposSinDato() throws Exception {
-        JsonNode sede = leer("/api/v1/instituciones/8");
+        JsonNode sede = leer("/api/v1/instituciones/8").get("institucion");
         assertEquals(Set.of("id", "nombre", "alias", "localidad", "tipo", "direccion", "gestion", "punto",
                 "servicioEsencial", "necesidades"), Set.copyOf(sede.propertyNames()));
         assertTrue(sede.get("punto").isNull());
         assertTrue(sede.get("servicioEsencial").isNull());
         // Tiene punto, pero la fuente no informa su precisión.
-        assertTrue(leer("/api/v1/instituciones/10").at("/punto/precision").isNull());
+        assertTrue(leer("/api/v1/instituciones/10").at("/institucion/punto/precision").isNull());
     }
 
     @ParameterizedTest
     @CsvSource({"3, sin informar", "2, pending", "7, club de barrio"})
     @DisplayName("RF-10: la gestión queda en null si la fuente no la informa")
     void gestionSinDeducir(String id, String motivo) throws Exception {
-        assertTrue(leer("/api/v1/instituciones/{id}", id).get("gestion").isNull(), motivo);
+        assertTrue(leer("/api/v1/instituciones/{id}", id).at("/institucion/gestion").isNull(), motivo);
     }
 
     @Test
@@ -161,18 +172,80 @@ class ApiDeLecturaTest {
     }
 
     @Test
-    @DisplayName("Ninguna respuesta tiene un campo de contacto")
+    @DisplayName("Fuera de la ficha, ninguna respuesta tiene un campo ni un valor de contacto")
     void sinContactos() throws Exception {
         List<String> rutas = new ArrayList<>(List.of("/api/v1/instituciones", "/api/v1/red", "/api/v1/catalogos",
-                "/api/v1/localidades"));
-        for (String id : ids(leer("/api/v1/instituciones"))) {
-            rutas.add("/api/v1/instituciones/" + id);
-            rutas.add("/api/v1/instituciones/" + id + "/red");
+                "/api/v1/localidades", "/api/v1/instituciones/6/red?alcance=radio"));
+        List<String> valores = new ArrayList<>();
+        for (Ficha ficha : directorio.fichas()) {
+            rutas.add("/api/v1/instituciones/" + ficha.institucion().id() + "/red");
+            ficha.datos().stream().filter(d -> CAMPOS_DE_CONTACTO.contains(d.campo())).map(Dato::valor).forEach(valores::add);
         }
-        rutas.add("/api/v1/instituciones/6/red?alcance=radio");
+        assertEquals(11, valores.size(), "la demostración tiene contactos para comprobar");
         for (String ruta : rutas) {
-            sinContactos(leer(ruta), ruta);
+            JsonNode respuesta = leer(ruta);
+            sinContactos(respuesta, ruta);
+            String cuerpo = respuesta.toString();
+            valores.forEach(v -> assertFalse(cuerpo.contains(v), () -> ruta + " expone un contacto"));
         }
+    }
+
+    @Test
+    @DisplayName("Buscar un contacto no dice de quién es")
+    void busquedaPorContacto() throws Exception {
+        for (String q : List.of("0230-400-0009", "0230", "salud.lasacacias", "@example.com")) {
+            assertEquals(0, leer("/api/v1/instituciones?q={q}", q).get("total").asInt());
+        }
+    }
+
+    @Test
+    @DisplayName("La ficha tiene solo los campos previstos y ningún dato de una persona")
+    void camposDeLaFicha() throws Exception {
+        for (Ficha f : directorio.fichas()) {
+            JsonNode ficha = leer("/api/v1/instituciones/{id}", f.institucion().id());
+            campos(ficha, "institucion", "fuentes", "revisada", "datos");
+            ficha.get("fuentes").forEach(fuente -> campos(fuente, "nombre", "enlace", "fecha"));
+            int cantidad = 0;
+            for (JsonNode grupo : ficha.get("datos")) {
+                campos(grupo, "campo", "fuentesDifieren", "valores");
+                for (JsonNode dato : grupo.get("valores")) {
+                    campos(dato, "valor", "fuente", "vigencia", "aclaracion");
+                    campos(dato.get("vigencia"), "estado", "desde");
+                    if (!dato.get("fuente").isNull()) {
+                        campos(dato.get("fuente"), "nombre", "enlace", "fecha");
+                    }
+                    cantidad++;
+                }
+            }
+            assertEquals(f.datos().size(), cantidad, "no se pierde ningún dato");
+            String cuerpo = ficha.toString();
+            assertFalse(cuerpo.contains("Persona Ficticia") || cuerpo.contains("11 0000-"), "expone un dato personal");
+        }
+    }
+
+    @Test
+    @DisplayName("RF-13 y RF-28: cada dato lleva su fuente, su fecha y su vigencia, y las fuentes que difieren se ven todas")
+    void fichaCompleta() throws Exception {
+        mvc.perform(get("/api/v1/instituciones/9"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.institucion.id").value("9"))
+                .andExpect(jsonPath("$.revisada").value("2026-11-24"))
+                .andExpect(jsonPath("$.fuentes[*].nombre", contains("Fuente pública", "Zona Derqui")))
+                .andExpect(jsonPath("$.datos[*].campo",
+                        contains("TELEFONO", "CORREO", "HORARIO", "DIRECCION", "POBLACION", "ACTIVIDADES")))
+                .andExpect(jsonPath("$.datos[0].fuentesDifieren").value(false))
+                .andExpect(jsonPath("$.datos[0].valores[*].vigencia.estado", contains("CONFIRMADO", "DESCARTADO")))
+                .andExpect(jsonPath("$.datos[0].valores[0].vigencia.desde").value("2026-12-01"))
+                .andExpect(jsonPath("$.datos[0].valores[0].fuente.enlace").value("https://example.com/salita"))
+                .andExpect(jsonPath("$.datos[0].valores[1].vigencia.desde").value(nullValue()))
+                .andExpect(jsonPath("$.datos[2].fuentesDifieren").value(true))
+                .andExpect(jsonPath("$.datos[2].valores", hasSize(2)))
+                .andExpect(jsonPath("$.datos[2].valores[1].fuente.fecha").value(nullValue()))
+                .andExpect(jsonPath("$.datos[3].fuentesDifieren").value(true))
+                .andExpect(jsonPath("$.datos[4].valores[0].fuente").value(nullValue()));
+        // «2024» sigue siendo un año.
+        assertEquals("2024", leer("/api/v1/instituciones/12").at("/datos/0/valores/0/fuente/fecha").asString());
+        assertTrue(leer("/api/v1/instituciones/10").get("datos").isEmpty());
     }
 
     @Test
@@ -191,6 +264,10 @@ class ApiDeLecturaTest {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mvc.perform(get("/actuator/env")).andExpect(status().isNotFound());
         mvc.perform(get("/actuator/info")).andExpect(status().isNotFound());
+    }
+
+    private static void campos(JsonNode nodo, String... esperados) {
+        assertEquals(Set.of(esperados), Set.copyOf(nodo.propertyNames()));
     }
 
     private void sinContactos(JsonNode nodo, String ruta) {
