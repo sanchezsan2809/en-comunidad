@@ -37,6 +37,14 @@ talleres taller teatro tejido temporal todas todos trabaja trabajan turno turnos
 vecinal verano verificar viernes vigencia virtual visita visitas voley yoga zona zumba
 enero febrero marzo abril mayo junio julio agosto septiembre setiembre octubre noviembre diciembre
 csc cue ign pba dge anses pami plan fines ruta km sum tic
+abordaje activando adolescencias altura ambiente asistentes avenida bibliotecas certificado chequear clinica conservar consorcio
+consultorios contactos cooperativa cud dependencia destacamento dgcye diegep diferencia digital discapacidad dispositivos
+diversidad ecografia edad electrocardiograma enfermeria entidad eoe espacios estacion estrategias evangelica externos falta
+flyer fonoaudiologia fortalecimiento generalista ginecologia gps humano identidad identificada iglesia impactar incluirse
+incorporado industrial infancias infantil isfd juegoteca juvenil laboratorio mapcarta materno medico mujeres nacional numeraciones
+nutricion obstetricia odontologia odontopediatria oficios olla openstreetmap organizada parque pediatria pediatrico politicas
+polideportivo protagonismo psicologia psicopedagogia psiquiatria puericultura responsabilidad revinculacion sedronar sexual
+sistema tarea terminacion trabajo transcripto udi unico usuario vacunacion vinculacion waze
 `;
 
 const lista = t => t.trim().split(/\s+/);

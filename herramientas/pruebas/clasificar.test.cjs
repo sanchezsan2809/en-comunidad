@@ -60,6 +60,8 @@ casos('texto', v => clasificarTexto(v, NOMBRES, LOCALIDADES), [
   ['Merienda y apoyo escolar. Consultar inscripción.', 'publicar'],
   ['Merendero Solcito funciona en Villa Rosa, partido de Pilar', 'publicar'],
   ['Actualizado el 24/11/2026', 'publicar'],
+  ['Dependencia: DGCyE. Vacunación y Pediatría', 'publicar'],
+  ['Pediatría: Persona Ficticia', null],
   ['Atiende Persona los lunes', null],
   ['Pilar atiende los lunes', null],
   ['Hablar con la Sra. de la puerta', null],

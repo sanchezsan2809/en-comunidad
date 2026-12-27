@@ -118,7 +118,8 @@ class Decisiones {
 class Conversor {
   constructor(decisiones, localidades) {
     this.decisiones = new Decisiones(decisiones);
-    this.localidades = localidades;
+    // Los recurseros van primero: su nombre incluye localidades. «Derqui» es como se abrevia Presidente Derqui.
+    this.lugares = [...RECURSEROS.map(r => r.nombre), 'Pte. Derqui', ...localidades, 'Derqui'];
     this.pendientes = new Map();
     this.excluidos = {};
     this.publicados = { contactos: 0, conContacto: 0, conMasDeUno: 0, conHorario: 0 };
@@ -132,7 +133,7 @@ class Conversor {
     const clasificar = {
       contacto: x => clasificarContacto(x, nombres),
       instagram: x => clasificarInstagram(x, nombres),
-      texto: x => clasificarTexto(x, nombres, this.localidades),
+      texto: x => clasificarTexto(x, nombres, this.lugares),
       direccion: clasificarDireccion,
     }[tipo];
     const regla = clasificar(v), d = this.decisiones.buscar(campo, v, i.name);
