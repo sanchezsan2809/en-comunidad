@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Catalogos, Institucion } from '../api/cliente'
-import { csvDe, descargar } from '../csv'
+import { descargar, excelDe } from '../excel'
 import type { Guardada } from '../miRed'
 import { hoy, textoDeDireccion, textoDeFecha } from '../textos'
 import { useFichas } from '../useFichas'
@@ -31,6 +31,7 @@ export function MiRed(props: Props) {
   const fallo = props.fallo || falloDeFichas
   // Nunca se descarga ni se imprime una selección a medias.
   const lista = comparada && completas
+  const [descarga, setDescarga] = useState<'preparando' | 'fallo' | null>(null)
   const dialogo = useRef<HTMLDialogElement>(null)
   const cerrar = useRef<HTMLButtonElement>(null)
   const elementos = useRef<HTMLUListElement>(null)
@@ -49,12 +50,21 @@ export function MiRed(props: Props) {
     alQuitar(guardada)
   }
 
-  const descargarCsv = () => {
+  const descargarExcel = async () => {
+    if (descarga === 'preparando') {
+      return
+    }
+    setDescarga('preparando')
     const elegidas = entradas.map(({ guardada, institucion }) => ({
       guardada,
       ficha: (institucion && fichas.get(institucion.id)) ?? null,
     }))
-    descargar(`mi-red-${hoy()}.csv`, csvDe(elegidas, catalogos))
+    try {
+      descargar(`mi-red-${hoy()}.xlsx`, await excelDe(elegidas, catalogos))
+      setDescarga(null)
+    } catch {
+      setDescarga('fallo')
+    }
   }
 
   return (
@@ -101,8 +111,8 @@ export function MiRed(props: Props) {
       )}
       {entradas.length > 0 && (
         <div className="popup-actions no-imprimir">
-          <button type="button" className="save-effector" disabled={!lista} onClick={descargarCsv}>
-            Descargar CSV
+          <button type="button" className="save-effector" disabled={!lista} onClick={() => void descargarExcel()}>
+            Descargar Excel
           </button>
           <button
             type="button"
@@ -115,7 +125,14 @@ export function MiRed(props: Props) {
             Imprimir
           </button>
           {!lista && !fallo && <span className="small">Cargando contactos…</span>}
+          {descarga === 'preparando' && <span className="small">Preparando el archivo…</span>}
         </div>
+      )}
+      {descarga === 'fallo' && (
+        <p className="aviso no-imprimir" role="alert">
+          No pudimos preparar el archivo. Revisá la conexión y volvé a tocar «Descargar Excel». Si sigue fallando, recargá la
+          página.
+        </p>
       )}
       <ul ref={elementos} className="elegidas">
         {entradas.map(({ guardada, institucion }, n) => {

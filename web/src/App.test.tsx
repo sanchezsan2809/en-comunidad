@@ -4,6 +4,7 @@ import axe from 'axe-core'
 import { describe, expect, it, vi } from 'vitest'
 import { CEIBOS, simularApi, TREBOL } from './api-simulada'
 import { App } from './App'
+import { leerXlsx } from './leer-xlsx'
 
 function abrir(url = '/') {
   window.history.replaceState(null, '', url)
@@ -402,9 +403,10 @@ describe('Mi red', () => {
     })
   })
 
-  it('muestra los contactos, descarga el CSV completo e imprime', async () => {
-    guardar(TREBOL, { ...CEIBOS, nombre: 'Escuela Vieja (ficticia)' })
+  /** Guarda lo que se descarga: jsdom no descarga archivos. */
+  function capturarDescargas() {
     const archivos: Blob[] = []
+    const nombres: string[] = []
     vi.stubGlobal(
       'URL',
       class extends URL {
@@ -415,16 +417,21 @@ describe('Mi red', () => {
         static revokeObjectURL = () => undefined
       },
     )
-    let nombre = ''
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      nombre = this.download
+      nombres.push(this.download)
     })
+    return { archivos, nombres }
+  }
+
+  it('muestra los contactos, descarga el Excel completo e imprime', async () => {
+    guardar(TREBOL, { ...CEIBOS, nombre: 'Escuela Vieja (ficticia)' })
+    const { archivos, nombres } = capturarDescargas()
     const imprimir = vi.fn()
     vi.stubGlobal('print', imprimir)
 
     const { usuario, container } = abrir()
     const panel = await abrirPanel(usuario)
-    const boton = within(panel).getByRole('button', { name: 'Descargar CSV' })
+    const boton = within(panel).getByRole('button', { name: 'Descargar Excel' })
     await vi.waitFor(() => {
       expect(boton).toBeEnabled()
     })
@@ -433,14 +440,43 @@ describe('Mi red', () => {
     await sinFaltasDeAccesibilidad(container)
 
     await usuario.click(boton)
-    expect(nombre).toMatch(/^mi-red-\d{4}-\d{2}-\d{2}\.csv$/)
-    const csv = await archivos[0]?.text()
+    await vi.waitFor(() => {
+      expect(nombres).toEqual([expect.stringMatching(/^mi-red-\d{4}-\d{2}-\d{2}\.xlsx$/)])
+    })
+    const { filas } = leerXlsx(await (archivos[0] as Blob).arrayBuffer())
+    const datos = filas.map((fila) => [fila[0], fila[6]])
     for (const telefono of ['0230-400-0001', '0230-400-0002', '0230-400-0003']) {
-      expect(csv).toContain(`"Teléfono: ${telefono}"`)
+      expect(datos).toContainEqual(['Club El Trébol (ficticio)', telefono])
     }
-    expect(csv).toMatch(/"Escuela Vieja \(ficticia\)".*"No encontrada en el directorio"/)
+    expect(datos).toContainEqual(['Escuela Vieja (ficticia)', 'No encontrada en el directorio'])
     await usuario.click(within(panel).getByRole('button', { name: 'Imprimir' }))
     expect(imprimir).toHaveBeenCalledOnce()
+  })
+
+  it('si no se puede preparar el Excel, lo avisa y deja reintentar', async () => {
+    const libreria = 'write-excel-file/universal-single-thread'
+    vi.doMock(libreria, () => {
+      throw new TypeError('Failed to fetch dynamically imported module')
+    })
+    guardar(TREBOL)
+    const { nombres } = capturarDescargas()
+    const { usuario, container } = abrir()
+    const panel = await abrirPanel(usuario)
+    const boton = within(panel).getByRole('button', { name: 'Descargar Excel' })
+    await vi.waitFor(() => {
+      expect(boton).toBeEnabled()
+    })
+    await usuario.click(boton)
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('No pudimos preparar el archivo')
+    expect(nombres).toEqual([])
+    await sinFaltasDeAccesibilidad(container)
+
+    vi.doUnmock(libreria)
+    await usuario.click(boton)
+    await vi.waitFor(() => {
+      expect(nombres).toHaveLength(1)
+    })
+    expect(within(panel).queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it.each([
@@ -453,13 +489,13 @@ describe('Mi red', () => {
     vi.stubGlobal('fetch', (ruta: string) => (ruta.endsWith('/instituciones/7') ? respuesta() : responder(ruta)))
     const panel = await abrirPanel(usuario)
     expect(await within(panel).findByRole('alert')).toHaveTextContent('todavía no se puede descargar ni imprimir')
-    expect(within(panel).getByRole('button', { name: 'Descargar CSV' })).toBeDisabled()
+    expect(within(panel).getByRole('button', { name: 'Descargar Excel' })).toBeDisabled()
     expect(within(panel).getByRole('button', { name: 'Imprimir' })).toBeDisabled()
 
     vi.stubGlobal('fetch', responder)
     await usuario.click(within(panel).getByRole('button', { name: 'Volver a intentar' }))
     await vi.waitFor(() => {
-      expect(within(panel).getByRole('button', { name: 'Descargar CSV' })).toBeEnabled()
+      expect(within(panel).getByRole('button', { name: 'Descargar Excel' })).toBeEnabled()
     })
     expect(within(panel).queryByRole('alert')).not.toBeInTheDocument()
   })
