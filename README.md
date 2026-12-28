@@ -47,7 +47,7 @@ Las instituciones que se agregan desde la ficha quedan en el `localStorage` de e
 
 Al volver se comparan con el directorio. Si una exportación nueva cambió el `id`, se reconoce a la institución por los otros tres datos. Si no hay una sola coincidencia, la web lo dice y no la reemplaza por otra: también pasa si se corrigió su nombre, y hay que agregarla de nuevo.
 
-Desde el panel, la selección se imprime o se descarga en CSV con todos los datos de cada ficha. Si falta la respuesta de alguna, no se descarga nada incompleto. El CSV tiene una fila por dato, separa con `;` y usa UTF-8 con BOM, como espera Excel en español. Cada dato lleva su rótulo adelante (`Teléfono: +54 …`) para que Excel no lo convierta en un número ni en una fórmula. El archivo sí incluye contactos.
+Desde el panel, la selección se imprime o se descarga en Excel (`.xlsx`) con todos los datos de cada ficha. Si falta la respuesta de alguna, no se descarga nada incompleto. El archivo tiene una fila por dato y todas las celdas son texto: los teléfonos conservan el `+` y los ceros, y nada se ejecuta como fórmula. La librería que lo arma se descarga recién al tocar el botón; si falla, la web avisa y se puede reintentar. El archivo sí incluye contactos.
 
 ## Compilar y probar la API
 
