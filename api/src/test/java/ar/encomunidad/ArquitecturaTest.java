@@ -1,0 +1,36 @@
+package ar.encomunidad;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+
+/** Los límites entre módulos del monolito (ADR 2). Si una clase los cruza, falla la compilación y no la revisión. */
+@AnalyzeClasses(packages = "ar.encomunidad", importOptions = ImportOption.DoNotIncludeTests.class)
+class ArquitecturaTest {
+
+    @ArchTest
+    static final ArchRule LA_RED_NO_DEPENDE_DE_NADA = classes().that().resideInAPackage("ar.encomunidad.red..")
+            .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.red..", "java..");
+
+    @ArchTest
+    static final ArchRule EL_DIRECTORIO_NO_USA_FRAMEWORKS = classes().that().resideInAPackage("ar.encomunidad.directorio")
+            .should().onlyDependOnClassesThat()
+            .resideInAnyPackage("ar.encomunidad.directorio", "ar.encomunidad.red", "java..");
+
+    @ArchTest
+    static final ArchRule SIN_CICLOS_ENTRE_MODULOS =
+            slices().matching("ar.encomunidad.(*)..").should().beFreeOfCycles();
+
+    @ArchTest
+    static final ArchRule SIN_CICLOS_EN_EL_DIRECTORIO =
+            slices().matching("ar.encomunidad.directorio.(*)..").should().beFreeOfCycles();
+
+    @ArchTest
+    static final ArchRule LA_WEB_NO_CONOCE_LA_BASE = noClasses().that().resideInAPackage("ar.encomunidad.web..")
+            .should().dependOnClassesThat().resideInAnyPackage("ar.encomunidad.directorio.postgres..", "jakarta.persistence..");
+}
