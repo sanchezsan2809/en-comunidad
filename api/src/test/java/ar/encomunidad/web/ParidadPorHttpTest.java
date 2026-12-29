@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Los mismos casos que ParidadConMvpTest, pero a través de la API y con los datos de demostración. */
+/** Los mismos casos que ParidadConMvpTest, pero a través de la API y con la demostración en PostgreSQL. */
 @PruebaHttp
 class ParidadPorHttpTest {
 
@@ -59,7 +59,7 @@ class ParidadPorHttpTest {
     private static MockHttpServletRequestBuilder pedido(String[] c) {
         MockHttpServletRequestBuilder pedido = c[0].isEmpty()
                 ? get("/api/v1/red").param("localidad", c[2])
-                : get("/api/v1/instituciones/{id}/red", c[0]).param("alcance", c[1].equals("5") ? "radio" : "localidad");
+                : get("/api/v1/instituciones/{id}/red", Numeros.id(c[0])).param("alcance", c[1].equals("5") ? "radio" : "localidad");
         if (!c[3].isEmpty()) {
             pedido.param("recursero", c[3]);
         }
@@ -80,7 +80,7 @@ class ParidadPorHttpTest {
         Map<String, String> metrosPorId = new TreeMap<>();
         for (JsonNode e : efectores) {
             JsonNode metros = e.get("distanciaMetros");
-            metrosPorId.put(e.at("/institucion/id").asString(), metros.isNull() ? "" : metros.asString());
+            metrosPorId.put(Numeros.de(e.at("/institucion/id").asString()), metros.isNull() ? "" : metros.asString());
         }
         return metrosPorId;
     }

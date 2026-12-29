@@ -1,6 +1,20 @@
 spring:
   application:
     name: en-comunidad-api
+  # La dirección, el usuario y la clave llegan por variables: SPRING_DATASOURCE_URL, _USERNAME y _PASSWORD.
+  datasource:
+    hikari:
+      # Con la base caída, avisa rápido en lugar de dejar esperando a quien consulta.
+      connection-timeout: 3000
+  jpa:
+    # El esquema lo crea Flyway. Hibernate solo comprueba que coincida.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
 
 server:
   compression:
@@ -9,7 +23,8 @@ server:
 
 encomunidad:
   directorio:
-    # Variable de entorno: ENCOMUNIDAD_DIRECTORIO_RUTA. Por defecto, instituciones ficticias.
+    # Se carga solo si la base está vacía. Variable de entorno: ENCOMUNIDAD_DIRECTORIO_RUTA. Por defecto,
+    # instituciones ficticias.
     ruta: classpath:directorio-demo.json
 
 management:

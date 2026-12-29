@@ -3,6 +3,7 @@ package ar.encomunidad.web;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ar.encomunidad.BaseDePrueba;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -13,10 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.context.annotation.Import;
 
 /** Necesita el servidor real: MockMvc no pasa por la compresión. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
         properties = "encomunidad.directorio.ruta=classpath:directorio-demo.json")
+@Import(BaseDePrueba.class)
 class CompresionTest {
 
     @Value("${local.server.port}")

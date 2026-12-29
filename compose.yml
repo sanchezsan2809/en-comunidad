@@ -1,14 +1,52 @@
 # La aplicación completa en http://localhost:8080. Sin variables, usa la demostración ficticia.
 #
-#   ENCOMUNIDAD_DIRECTORIO  ruta del directorio real, por ejemplo ./datos-reales/directorio.json
+#   ENCOMUNIDAD_DIRECTORIO  ruta del directorio real, por ejemplo ./datos-reales/directorio.json. Se carga una sola
+#                           vez, cuando la base está vacía
 #   ENCOMUNIDAD_ESCUCHA     0.0.0.0 para entrar desde otros equipos de la red local
+#   ENCOMUNIDAD_BASE_CLAVE  clave de la base. Se fija al crear el volumen
 name: en-comunidad
 
 services:
+  base:
+    # La versión mayor queda fija: los datos de una no se abren con otra.
+    image: postgres:18
+    command:
+      - postgres
+      # Los errores de una sentencia citan los valores que fallaron. Con «log» se registra el funcionamiento del
+      # servidor y no esos errores, que la API ya informa sin el valor.
+      - -c
+      - log_min_messages=log
+      - -c
+      - log_min_error_statement=panic
+    environment:
+      POSTGRES_DB: encomunidad
+      POSTGRES_USER: encomunidad
+      # Sin puerto publicado, solo la alcanza la API.
+      POSTGRES_PASSWORD: ${ENCOMUNIDAD_BASE_CLAVE:-encomunidad}
+    volumes:
+      # Desde la versión 18 se monta acá y no en /var/lib/postgresql/data.
+      - base:/var/lib/postgresql
+    healthcheck:
+      # Por TCP: mientras se crea la base, PostgreSQL atiende solo por socket y todavía no está lista.
+      test: [CMD, pg_isready, --quiet, --host=127.0.0.1, --username=encomunidad, --dbname=encomunidad]
+      start_period: 60s
+      start_interval: 1s
+    user: postgres
+    read_only: true
+    tmpfs: [/tmp, "/run/postgresql:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
   api:
     image: ghcr.io/sanchezsan2809/en-comunidad-api:latest
+    depends_on:
+      base:
+        condition: service_healthy
     environment:
       ENCOMUNIDAD_DIRECTORIO_RUTA: /datos/directorio.json
+      SPRING_DATASOURCE_URL: jdbc:postgresql://base:5432/encomunidad
+      SPRING_DATASOURCE_USERNAME: encomunidad
+      SPRING_DATASOURCE_PASSWORD: ${ENCOMUNIDAD_BASE_CLAVE:-encomunidad}
     volumes:
       - type: bind
         source: ${ENCOMUNIDAD_DIRECTORIO:-./api/src/main/resources/directorio-demo.json}
@@ -26,10 +64,9 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
+  # No depende de la API ni de la base: sin ellas, igual muestra los teléfonos de emergencia.
   web:
     image: ghcr.io/sanchezsan2809/en-comunidad-web:latest
-    # No espera a que la API esté sana: sin ella, la web igual muestra los teléfonos de emergencia.
-    depends_on: [api]
     ports:
       - "${ENCOMUNIDAD_ESCUCHA:-127.0.0.1}:8080:8080"
     healthcheck:
@@ -40,3 +77,6 @@ services:
     tmpfs: ["/config:mode=1777", "/data:mode=1777"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+volumes:
+  base:

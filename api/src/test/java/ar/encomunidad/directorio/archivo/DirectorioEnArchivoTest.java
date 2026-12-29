@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ar.encomunidad.EnComunidadApplication;
 import ar.encomunidad.directorio.Campo;
 import ar.encomunidad.directorio.Dato;
 import ar.encomunidad.directorio.Fecha;
@@ -27,8 +26,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.boot.WebApplicationType;
-import org.springframework.boot.builder.SpringApplicationBuilder;
 
 class DirectorioEnArchivoTest {
 
@@ -220,20 +217,6 @@ class DirectorioEnArchivoTest {
         String inexistente = carpeta.resolve("no-existe.json").toString();
         assertTrue(assertThrows(DirectorioInvalidoException.class, () -> DirectorioEnArchivo.leer(inexistente))
                 .getMessage().contains("no existe"));
-    }
-
-    @Test
-    @DisplayName("Con un directorio inválido la aplicación no arranca")
-    void noArranca() throws IOException {
-        String ruta = guardar(VALIDO.replace("\"id\": \"b\"", "\"id\": \"a\""));
-        SpringApplicationBuilder aplicacion = new SpringApplicationBuilder(EnComunidadApplication.class)
-                .web(WebApplicationType.NONE);
-        Throwable error = assertThrows(RuntimeException.class,
-                () -> aplicacion.run("--encomunidad.directorio.ruta=" + ruta));
-        while (error.getCause() != null) {
-            error = error.getCause();
-        }
-        assertEquals(DirectorioInvalidoException.class, error.getClass());
     }
 
     private static String conServicios(String deA, String deB) {

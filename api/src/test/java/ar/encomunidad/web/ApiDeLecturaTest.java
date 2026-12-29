@@ -1,5 +1,6 @@
 package ar.encomunidad.web;
 
+import static ar.encomunidad.web.Numeros.id;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
@@ -87,19 +88,19 @@ class ApiDeLecturaTest {
     @Test
     @DisplayName("Los datos que faltan van como null, no se omiten")
     void camposSinDato() throws Exception {
-        JsonNode sede = leer("/api/v1/instituciones/8").get("institucion");
+        JsonNode sede = leer("/api/v1/instituciones/{id}", id("8")).get("institucion");
         assertEquals(Set.of("id", "nombre", "alias", "localidad", "tipo", "direccion", "gestion", "punto",
                 "funciones", "necesidades"), Set.copyOf(sede.propertyNames()));
         assertTrue(sede.get("punto").isNull());
         assertTrue(sede.get("funciones").isEmpty());
         // Tiene punto, pero la fuente no informa su precisión.
-        assertTrue(leer("/api/v1/instituciones/10").at("/institucion/punto/precision").isNull());
+        assertTrue(leer("/api/v1/instituciones/{id}", id("10")).at("/institucion/punto/precision").isNull());
     }
 
     @Test
     @DisplayName("Cada institución informa las funciones que cumple")
     void funciones() throws Exception {
-        mvc.perform(get("/api/v1/instituciones/1"))
+        mvc.perform(get("/api/v1/instituciones/{id}", id("1")))
                 .andExpect(jsonPath("$.institucion.funciones", hasSize(1)))
                 .andExpect(jsonPath("$.institucion.funciones[0].codigo").value("desarrollo-social"))
                 .andExpect(jsonPath("$.institucion.funciones[0].nombre").value("Desarrollo social"))
@@ -110,26 +111,26 @@ class ApiDeLecturaTest {
     @CsvSource({"3, sin informar", "2, pending", "7, club de barrio"})
     @DisplayName("RF-10: la gestión queda en null si la fuente no la informa")
     void gestionSinDeducir(String id, String motivo) throws Exception {
-        assertTrue(leer("/api/v1/instituciones/{id}", id).at("/institucion/gestion").isNull(), motivo);
+        assertTrue(leer("/api/v1/instituciones/{id}", id(id)).at("/institucion/gestion").isNull(), motivo);
     }
 
     @Test
     @DisplayName("La distancia es aproximada si uno de los puntos es una referencia, y null si falta uno")
     void distancias() throws Exception {
-        mvc.perform(get("/api/v1/instituciones/6/red"))
+        mvc.perform(get("/api/v1/instituciones/{id}/red", id("6")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.alcance.tipo").value("localidad"))
                 .andExpect(jsonPath("$.alcance.localidad").value("Norte"))
                 .andExpect(jsonPath("$.alcance.radioKm").value(nullValue()))
-                .andExpect(jsonPath("$.efectores[0].institucion.id").value("7"))
+                .andExpect(jsonPath("$.efectores[0].institucion.id").value(id("7")))
                 .andExpect(jsonPath("$.efectores[0].distanciaMetros").value(849))
                 .andExpect(jsonPath("$.efectores[0].distanciaAproximada").value(true))
-                .andExpect(jsonPath("$.efectores[1].institucion.id").value("8"))
+                .andExpect(jsonPath("$.efectores[1].institucion.id").value(id("8")))
                 .andExpect(jsonPath("$.efectores[1].distanciaMetros").value(nullValue()))
                 .andExpect(jsonPath("$.efectores[1].distanciaAproximada").value(false))
                 .andExpect(jsonPath("$.redEsencial.principales[0].distanciaAproximada").value(false));
         // Desde una referencia, todas las distancias medidas son aproximadas.
-        mvc.perform(get("/api/v1/instituciones/7/red?alcance=radio"))
+        mvc.perform(get("/api/v1/instituciones/{id}/red?alcance=radio", id("7")))
                 .andExpect(jsonPath("$.alcance.radioKm").value(5))
                 .andExpect(jsonPath("$.redEsencial.principales[0].distanciaAproximada").value(true));
     }
@@ -137,8 +138,8 @@ class ApiDeLecturaTest {
     @Test
     @DisplayName("RF-07: los filtros cambian los efectores, no la red esencial")
     void filtrosSoloEnEfectores() throws Exception {
-        mvc.perform(get("/api/v1/instituciones/6/red").param("tipo", "Comedores y merenderos"))
-                .andExpect(jsonPath("$.efectores[*].institucion.id", contains("8")))
+        mvc.perform(get("/api/v1/instituciones/{id}/red", id("6")).param("tipo", "Comedores y merenderos"))
+                .andExpect(jsonPath("$.efectores[*].institucion.id", contains(id("8"))))
                 .andExpect(jsonPath("$.redEsencial.principales", hasSize(3)))
                 .andExpect(jsonPath("$.redEsencial.otrasSedes", hasSize(1)));
     }
@@ -186,7 +187,7 @@ class ApiDeLecturaTest {
     @DisplayName("Fuera de la ficha, ninguna respuesta tiene un campo ni un valor de contacto")
     void sinContactos() throws Exception {
         List<String> rutas = new ArrayList<>(List.of("/api/v1/instituciones", "/api/v1/red", "/api/v1/catalogos",
-                "/api/v1/localidades", "/api/v1/instituciones/6/red?alcance=radio"));
+                "/api/v1/localidades", "/api/v1/instituciones/" + id("6") + "/red?alcance=radio"));
         List<String> valores = new ArrayList<>();
         for (Ficha ficha : directorio.fichas()) {
             rutas.add("/api/v1/instituciones/" + ficha.institucion().id() + "/red");
@@ -237,9 +238,9 @@ class ApiDeLecturaTest {
     @Test
     @DisplayName("RF-13 y RF-28: cada dato lleva su fuente, su fecha y su vigencia, y las fuentes que difieren se ven todas")
     void fichaCompleta() throws Exception {
-        mvc.perform(get("/api/v1/instituciones/9"))
+        mvc.perform(get("/api/v1/instituciones/{id}", id("9")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.institucion.id").value("9"))
+                .andExpect(jsonPath("$.institucion.id").value(id("9")))
                 .andExpect(jsonPath("$.revisada").value("2026-11-24"))
                 .andExpect(jsonPath("$.fuentes[*].nombre", contains("Fuente pública", "Zona Derqui")))
                 .andExpect(jsonPath("$.datos[*].campo",
@@ -255,8 +256,8 @@ class ApiDeLecturaTest {
                 .andExpect(jsonPath("$.datos[3].fuentesDifieren").value(true))
                 .andExpect(jsonPath("$.datos[4].valores[0].fuente").value(nullValue()));
         // «2024» sigue siendo un año.
-        assertEquals("2024", leer("/api/v1/instituciones/12").at("/datos/0/valores/0/fuente/fecha").asString());
-        assertTrue(leer("/api/v1/instituciones/10").get("datos").isEmpty());
+        assertEquals("2024", leer("/api/v1/instituciones/{id}", id("12")).at("/datos/0/valores/0/fuente/fecha").asString());
+        assertTrue(leer("/api/v1/instituciones/{id}", id("10")).get("datos").isEmpty());
     }
 
     @Test
@@ -294,9 +295,10 @@ class ApiDeLecturaTest {
                 .getContentAsString(StandardCharsets.UTF_8));
     }
 
+    /** Los números del MVP de cada institución: los identificadores no se leen. */
     private static List<String> ids(JsonNode listado) {
         List<String> ids = new ArrayList<>();
-        listado.get("instituciones").forEach(i -> ids.add(i.get("id").asString()));
+        listado.get("instituciones").forEach(i -> ids.add(Numeros.de(i.get("id").asString())));
         return ids;
     }
 }

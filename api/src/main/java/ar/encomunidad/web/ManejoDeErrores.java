@@ -2,11 +2,13 @@ package ar.encomunidad.web;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -23,6 +25,15 @@ class ManejoDeErrores extends ResponseEntityExceptionHandler {
         return problema(e.estado(), e.codigo(), e.titulo(), e.getMessage());
     }
 
+    /** La base no responde. No es un error del pedido: vale la pena reintentar. */
+    @ExceptionHandler({CannotCreateTransactionException.class, DataAccessResourceFailureException.class})
+    ProblemDetail sinBase(Exception e) {
+        LOG.error("La base de datos no responde", e);
+        return problema(HttpStatus.SERVICE_UNAVAILABLE, "directorio-no-disponible", "Directorio no disponible",
+                "El directorio no está disponible en este momento. Probá de nuevo más tarde.");
+    }
+
+    /** El registro omite el mensaje de la excepción, que puede citar un dato (ver ExcepcionSinMensaje). */
     @ExceptionHandler
     ProblemDetail errorInesperado(Exception e) {
         LOG.error("Error inesperado", e);
