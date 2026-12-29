@@ -4,6 +4,11 @@
 #                           vez, cuando la base está vacía
 #   ENCOMUNIDAD_ESCUCHA     0.0.0.0 para entrar desde otros equipos de la red local
 #   ENCOMUNIDAD_BASE_CLAVE  clave de la base. Se fija al crear el volumen
+#   ENCOMUNIDAD_ADMIN_CORREO y ENCOMUNIDAD_ADMIN_CLAVE
+#                           primera cuenta de administración. Se crea una sola vez, si no hay ninguna
+#   ENCOMUNIDAD_SESION      cuánto dura una sesión sin uso, por ejemplo 30m
+#   ENCOMUNIDAD_COOKIE_SEGURA
+#                           true con HTTPS: la cookie de la sesión deja de viajar sin cifrar
 name: en-comunidad
 
 services:
@@ -47,6 +52,11 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://base:5432/encomunidad
       SPRING_DATASOURCE_USERNAME: encomunidad
       SPRING_DATASOURCE_PASSWORD: ${ENCOMUNIDAD_BASE_CLAVE:-encomunidad}
+      ENCOMUNIDAD_ADMIN_CORREO: ${ENCOMUNIDAD_ADMIN_CORREO:-}
+      ENCOMUNIDAD_ADMIN_CLAVE: ${ENCOMUNIDAD_ADMIN_CLAVE:-}
+      ENCOMUNIDAD_SESION: ${ENCOMUNIDAD_SESION:-2h}
+      # Acá no hay HTTPS, y con «true» el navegador no guardaría la sesión fuera de localhost.
+      ENCOMUNIDAD_COOKIE_SEGURA: ${ENCOMUNIDAD_COOKIE_SEGURA:-false}
     volumes:
       - type: bind
         source: ${ENCOMUNIDAD_DIRECTORIO:-./api/src/main/resources/directorio-demo.json}

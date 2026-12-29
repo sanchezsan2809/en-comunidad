@@ -159,6 +159,13 @@ jobs:
       - name: Descargar la imagen de la base
         run: docker compose pull base
 
+      - name: Elegir la primera cuenta, con una clave al azar
+        run: |
+          clave=$(openssl rand -hex 16)
+          echo "::add-mask::$clave"
+          echo "ENCOMUNIDAD_ADMIN_CORREO=admin@example.com" >> "$GITHUB_ENV"
+          echo "ENCOMUNIDAD_ADMIN_CLAVE=$clave" >> "$GITHUB_ENV"
+
       - name: Levantar la aplicación con la demostración
         run: docker compose up --detach --wait --wait-timeout 90 --pull never
 

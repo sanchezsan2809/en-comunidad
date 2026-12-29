@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 const COMPUTADORA = { width: 1366, height: 768 }
 const CELULAR = { width: 390, height: 844 }
+const APARTE = ['sin-api.e2e.ts', 'primera-cuenta.e2e.ts']
 
 /** Prueba la aplicación ya levantada con `docker compose up`. */
 export default defineConfig({
@@ -16,8 +17,15 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'computadora', testIgnore: 'sin-api.e2e.ts', use: { viewport: COMPUTADORA } },
-    { name: 'celular', testIgnore: 'sin-api.e2e.ts', use: { viewport: CELULAR, isMobile: true, hasTouch: true } },
+    // La clave de la primera cuenta es temporal: se cambia una sola vez, antes de las demás.
+    { name: 'primera-cuenta', testMatch: 'primera-cuenta.e2e.ts' },
+    { name: 'computadora', testIgnore: APARTE, dependencies: ['primera-cuenta'], use: { viewport: COMPUTADORA } },
+    {
+      name: 'celular',
+      testIgnore: APARTE,
+      dependencies: ['primera-cuenta'],
+      use: { viewport: CELULAR, isMobile: true, hasTouch: true },
+    },
     // Detiene la API, así que espera a que terminen las demás.
     {
       name: 'sin-api',
