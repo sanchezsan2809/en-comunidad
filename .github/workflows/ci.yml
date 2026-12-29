@@ -27,7 +27,7 @@ jobs:
 
       - name: Comprobar que no haya datos reales versionados
         run: |
-          prohibidos='(^|/)data\.js$|(^|/)datos-reales/|\.(csv|kml|docx|xlsx|zip)$'
+          prohibidos='(^|/)data\.js$|(^|/)datos-reales/|\.(csv|kml|docx|xlsx|zip|dump)$'
           encontrados=$(git ls-files -z | grep -ziE "$prohibidos" | tr '\0' '\n' || true)
           if [ -n "$encontrados" ]; then
             echo "::error::Hay archivos que pueden contener datos reales. Quitalos del repositorio y de su historial."
@@ -154,6 +154,10 @@ jobs:
             docker build --pull --label "org.opencontainers.image.revision=$GITHUB_SHA" \
               --tag "ghcr.io/sanchezsan2809/en-comunidad-$parte:latest" "$parte"
           done
+
+      # Las imágenes propias no se descargan: tienen que ser las que se acaban de construir. La de la base, sí.
+      - name: Descargar la imagen de la base
+        run: docker compose pull base
 
       - name: Levantar la aplicación con la demostración
         run: docker compose up --detach --wait --wait-timeout 90 --pull never
