@@ -65,6 +65,21 @@ describe('Primera pantalla', () => {
   })
 })
 
+it('si la base deja de responder ofrece reintentar la misma búsqueda, sin culpar al enlace', async () => {
+  simularApi()
+  const responder = window.fetch.bind(window)
+  const problema = { codigo: 'directorio-no-disponible', detail: 'El directorio no está disponible en este momento.' }
+  vi.stubGlobal('fetch', (ruta: string) =>
+    ruta.includes('/red') ? Promise.resolve(Response.json(problema, { status: 503 })) : responder(ruta),
+  )
+  window.history.replaceState(null, '', '/?origen=6')
+  render(<App />)
+  const aviso = await screen.findByRole('alert')
+  expect(aviso).toHaveTextContent('El directorio no está disponible en este momento.')
+  expect(within(aviso).getByRole('button', { name: 'Volver a intentar' })).toBeInTheDocument()
+  comprobarEmergencias()
+})
+
 describe('Buscador', () => {
   it('se maneja con el teclado y sigue el patrón combobox', async () => {
     const { usuario, container } = abrir()
