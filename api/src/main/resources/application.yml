@@ -6,6 +6,9 @@ spring:
     hikari:
       # Con la base caída, avisa rápido en lugar de dejar esperando a quien consulta.
       connection-timeout: 3000
+      data-source-properties:
+        # Los errores de PostgreSQL llegan sin el detalle, que cita la fila completa.
+        logServerErrorDetail: false
   jpa:
     # El esquema lo crea Flyway. Hibernate solo comprueba que coincida.
     hibernate:
@@ -26,6 +29,15 @@ encomunidad:
     # Se carga solo si la base está vacía. Variable de entorno: ENCOMUNIDAD_DIRECTORIO_RUTA. Por defecto,
     # instituciones ficticias.
     ruta: classpath:directorio-demo.json
+
+logging:
+  # Los mensajes de las excepciones pueden citar datos (ver ExcepcionSinMensaje).
+  exception-conversion-word: "%sinMensaje"
+  level:
+    # Hibernate repite acá el mensaje de PostgreSQL. La excepción se registra igual, sin él.
+    org.hibernate.orm.jdbc.error: "off"
+    org.hibernate.orm.jdbc.warn: "off"
+    org.hibernate.orm.jdbc.batch: "off"
 
 management:
   endpoints:
