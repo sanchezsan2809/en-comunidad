@@ -75,6 +75,8 @@ export default function Mapa(props: PropsDelMapa) {
     mapa.current = nuevo
     return () => {
       mapa.current = null
+      // Leaflet deja programado el final del acercamiento y remove() no lo cancela: sin el mapa, fallaría.
+      Object.assign(nuevo, { _animatingZoom: false })
       nuevo.remove()
     }
   }, [])

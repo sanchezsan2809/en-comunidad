@@ -3,6 +3,26 @@ import type { Page } from '@playwright/test'
 import { esperarSinFaltas, expect, test } from './base'
 import { ADMIN, cambiarClave, completarIngreso, ingresar, POR_QUE, SIN_CUENTA } from './cuenta'
 
+test('salir del directorio mientras el mapa se acerca no produce errores', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.sector-marker').first()).toBeVisible()
+  await page.evaluate(async () => {
+    const cuadro = () => new Promise(requestAnimationFrame)
+    while (document.querySelector('.leaflet-zoom-anim')) {
+      await cuadro()
+    }
+    document.querySelector<HTMLElement>('.leaflet-control-zoom-in')?.click()
+    while (!document.querySelector('.leaflet-zoom-anim')) {
+      await cuadro()
+    }
+    window.history.pushState(null, '', '/?vista=cuentas')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(page.getByRole('heading', { name: 'Cuentas', exact: true })).toBeVisible()
+  // La animación dura 250 ms. Si algo falla después, lo detecta `vigilar`.
+  await page.waitForTimeout(600)
+})
+
 test.skip(SIN_CUENTA, POR_QUE)
 
 /** Cada prueba usa su propia cuenta: así no dependen del orden ni de lo que dejó otra. */
