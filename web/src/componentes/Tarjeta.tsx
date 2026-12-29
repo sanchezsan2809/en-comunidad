@@ -1,5 +1,5 @@
 import type { Efector, Institucion, Red } from '../api/cliente'
-import { textoDeDireccion, textoDeDistancia } from '../textos'
+import { textoDeDireccion, textoDeDistancia, textoDeFuncionesVisibles } from '../textos'
 import { Color } from './Color'
 
 interface Props {
@@ -22,7 +22,7 @@ export function Tarjeta({ efector, red, referente, alAbrir }: Props) {
         alAbrir(institucion)
       }}
     >
-      {referente && <span className="network-family">{institucion.servicioEsencial}</span>}
+      {referente && <span className="network-family">{textoDeFuncionesVisibles(institucion)}</span>}
       <span className="result-top">
         <strong>{institucion.nombre}</strong>
         {red?.origen && <span className="distance">{textoDeDistancia(efector)}</span>}

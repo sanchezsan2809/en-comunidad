@@ -15,6 +15,13 @@ export const textoDeTematicas = (i: Institucion, catalogos: Catalogos | null) =>
   i.necesidades.map((codigo) => catalogos?.necesidades.find((n) => n.codigo === codigo)?.nombre ?? codigo).join(' · ') ||
   'Por clasificar'
 
+/** Las funciones que forman la red esencial. Vacío si no cumple ninguna. */
+export const textoDeFuncionesVisibles = (i: Institucion) =>
+  i.funciones
+    .filter((f) => f.siempreVisible)
+    .map((f) => f.nombre)
+    .join(' · ')
+
 export function textoDeGestion(i: Institucion): string {
   switch (i.gestion) {
     case 'ESTATAL':

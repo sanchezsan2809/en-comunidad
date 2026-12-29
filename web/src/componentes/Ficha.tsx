@@ -1,7 +1,14 @@
 import { useEffect, useRef } from 'react'
 import type { Catalogos, Institucion } from '../api/cliente'
 import { llevarA } from '../desplazar'
-import { enlaceAlMapa, textoDeDireccion, textoDeGestion, textoDelPunto, textoDeTematicas } from '../textos'
+import {
+  enlaceAlMapa,
+  textoDeDireccion,
+  textoDeFuncionesVisibles,
+  textoDeGestion,
+  textoDelPunto,
+  textoDeTematicas,
+} from '../textos'
 import { useFicha } from '../useFicha'
 import { Color } from './Color'
 import { DatosDeLaFicha } from './DatosDeLaFicha'
@@ -25,6 +32,7 @@ export function Ficha(props: Props) {
   const seccion = useRef<HTMLElement>(null)
   const { ficha, cargando, reintentar } = useFicha(institucion.id)
   const mapa = enlaceAlMapa(institucion)
+  const funciones = textoDeFuncionesVisibles(institucion)
 
   useEffect(() => {
     llevarA(seccion.current)
@@ -44,9 +52,7 @@ export function Ficha(props: Props) {
       <dl className="facts">
         {institucion.alias.length > 0 && <Dato nombre="También conocida como" valor={institucion.alias.join(' · ')} />}
         <Dato nombre="Gestión" valor={textoDeGestion(institucion)} />
-        {institucion.servicioEsencial && (
-          <Dato nombre="Servicio de articulación" valor={institucion.servicioEsencial} />
-        )}
+        {funciones && <Dato nombre="Servicio de articulación" valor={funciones} />}
         <Dato nombre="Temáticas para explorar" valor={textoDeTematicas(institucion, catalogos)} />
         <Dato nombre="Estado del punto" valor={textoDelPunto(institucion)} />
       </dl>

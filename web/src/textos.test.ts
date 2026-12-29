@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { MERENDERO, TREBOL } from './api-simulada'
-import { textoDeDistancia, textoDeFecha, textoDeVigencia } from './textos'
+import { institucion, MERENDERO, TREBOL } from './api-simulada'
+import { textoDeDistancia, textoDeFecha, textoDeFuncionesVisibles, textoDeVigencia } from './textos'
 
 it.each([
   [849, false, '0,8 km'],
@@ -15,6 +15,16 @@ it('nunca inventa una distancia', () => {
   expect(textoDeDistancia({ institucion: MERENDERO, distanciaMetros: null, distanciaAproximada: false })).toBe(
     'Ubicación pendiente',
   )
+})
+
+it('muestra solo las funciones siempre visibles', () => {
+  const funciones = [
+    { codigo: 'cultura', nombre: 'Cultura', siempreVisible: true },
+    { codigo: 'mediacion', nombre: 'Mediación', siempreVisible: false },
+    { codigo: 'ninez', nombre: 'Niñez', siempreVisible: true },
+  ]
+  expect(textoDeFuncionesVisibles(institucion({ funciones }))).toBe('Cultura · Niñez')
+  expect(textoDeFuncionesVisibles(MERENDERO)).toBe('')
 })
 
 it('una fecha conserva la precisión de la fuente', () => {
