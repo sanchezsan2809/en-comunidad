@@ -39,7 +39,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -194,8 +193,8 @@ class CargaInicialTest {
     }
 
     private ConfigurableApplicationContext levantar(String ruta) {
-        return new SpringApplicationBuilder(EnComunidadApplication.class).web(WebApplicationType.NONE)
-                .run(conexion.argumentos("--encomunidad.directorio.ruta=" + ruta));
+        return new SpringApplicationBuilder(EnComunidadApplication.class)
+                .run(conexion.argumentos("--server.port=0", "--encomunidad.directorio.ruta=" + ruta));
     }
 
     private Throwable causaAlLevantar(String ruta) {

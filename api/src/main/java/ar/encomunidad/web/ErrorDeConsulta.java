@@ -1,5 +1,7 @@
 package ar.encomunidad.web;
 
+import ar.encomunidad.cuentas.Clave;
+import ar.encomunidad.cuentas.CuentaRechazada;
 import org.springframework.http.HttpStatus;
 
 /** Error que puede resolver quien consulta. El código es parte del contrato: la web lo usa para decidir qué mostrar. */
@@ -30,6 +32,32 @@ final class ErrorDeConsulta extends RuntimeException {
         return new ErrorDeConsulta(HttpStatus.UNPROCESSABLE_CONTENT, "sede-sin-coordenadas", "Sede sin coordenadas",
                 "No se puede medir un radio desde \"" + nombre + "\": su sede no tiene coordenadas confirmadas. "
                         + "Probá con el alcance por localidad.");
+    }
+
+    static ErrorDeConsulta ingresoIncorrecto() {
+        return new ErrorDeConsulta(HttpStatus.UNAUTHORIZED, "ingreso-incorrecto", "Ingreso incorrecto",
+                "El correo o la clave no son correctos, o la cuenta está desactivada.");
+    }
+
+    static ErrorDeConsulta datoInvalido(String detalle) {
+        return new ErrorDeConsulta(HttpStatus.BAD_REQUEST, "dato-invalido", "Dato inválido", detalle);
+    }
+
+    static ErrorDeConsulta de(CuentaRechazada e) {
+        return switch (e.motivo()) {
+            case CORREO_INVALIDO -> datoInvalido("Eso no parece un correo.");
+            case CLAVE_INVALIDA -> datoInvalido("La clave nueva tiene que tener al menos " + Clave.MINIMO
+                    + " caracteres, y no más de 72.");
+            case CLAVE_REPETIDA -> datoInvalido("La clave nueva tiene que ser distinta de la actual.");
+            case CLAVE_ACTUAL_INCORRECTA -> new ErrorDeConsulta(HttpStatus.BAD_REQUEST, "clave-actual-incorrecta",
+                    "Clave actual incorrecta", "La clave actual no es correcta.");
+            case CORREO_REPETIDO -> new ErrorDeConsulta(HttpStatus.CONFLICT, "correo-repetido", "Correo repetido",
+                    "Ya hay una cuenta con ese correo.");
+            case CUENTA_INEXISTENTE -> new ErrorDeConsulta(HttpStatus.NOT_FOUND, "cuenta-inexistente",
+                    "Cuenta inexistente", "Esa cuenta no existe.");
+            case ULTIMA_ADMINISTRACION -> new ErrorDeConsulta(HttpStatus.CONFLICT, "ultima-administracion",
+                    "Última administración", "Es la única cuenta de administración activa. Antes, dale ese rol a otra.");
+        };
     }
 
     HttpStatus estado() {

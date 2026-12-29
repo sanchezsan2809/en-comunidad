@@ -1,1 +1,3 @@
-org.springframework.boot.diagnostics.FailureAnalyzer=ar.encomunidad.directorio.archivo.AnalizadorDeDirectorioInvalido
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+ar.encomunidad.cuentas.postgres.AnalizadorDePrimeraCuenta,\
+ar.encomunidad.directorio.archivo.AnalizadorDeDirectorioInvalido

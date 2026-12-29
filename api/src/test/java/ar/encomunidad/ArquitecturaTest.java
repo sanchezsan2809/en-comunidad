@@ -23,6 +23,10 @@ class ArquitecturaTest {
             .resideInAnyPackage("ar.encomunidad.directorio", "ar.encomunidad.red", "java..");
 
     @ArchTest
+    static final ArchRule LAS_CUENTAS_NO_USAN_FRAMEWORKS = classes().that().resideInAPackage("ar.encomunidad.cuentas")
+            .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.cuentas", "java..");
+
+    @ArchTest
     static final ArchRule SIN_CICLOS_ENTRE_MODULOS =
             slices().matching("ar.encomunidad.(*)..").should().beFreeOfCycles();
 
@@ -32,5 +36,5 @@ class ArquitecturaTest {
 
     @ArchTest
     static final ArchRule LA_WEB_NO_CONOCE_LA_BASE = noClasses().that().resideInAPackage("ar.encomunidad.web..")
-            .should().dependOnClassesThat().resideInAnyPackage("ar.encomunidad.directorio.postgres..", "jakarta.persistence..");
+            .should().dependOnClassesThat().resideInAnyPackage("ar.encomunidad.*.postgres..", "jakarta.persistence..");
 }

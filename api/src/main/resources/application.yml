@@ -18,13 +18,36 @@ spring:
       hibernate:
         jdbc:
           batch_size: 50
+  session:
+    jdbc:
+      # Las tablas también las crea Flyway.
+      initialize-schema: never
 
 server:
+  servlet:
+    session:
+      # Vence después de este tiempo sin usar la cuenta.
+      timeout: ${ENCOMUNIDAD_SESION:2h}
+      cookie:
+        name: sesion
+        http-only: true
+        same-site: strict
+        # Sin HTTPS, el navegador no la guarda. Se desactiva solo para probar en una red local.
+        secure: ${ENCOMUNIDAD_COOKIE_SEGURA:true}
   compression:
     # El directorio completo pasa de cientos de KB a unas decenas. Importa con datos móviles.
     enabled: true
 
+springdoc:
+  swagger-ui:
+    csrf:
+      enabled: true
+
 encomunidad:
+  admin:
+    # La primera cuenta. Variables de entorno: ENCOMUNIDAD_ADMIN_CORREO y ENCOMUNIDAD_ADMIN_CLAVE.
+    correo: ""
+    clave: ""
   directorio:
     # Se carga solo si la base está vacía. Variable de entorno: ENCOMUNIDAD_DIRECTORIO_RUTA. Por defecto,
     # instituciones ficticias.
