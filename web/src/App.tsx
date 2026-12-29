@@ -22,6 +22,9 @@ import { type Resultado, useDirectorio } from './useDirectorio'
 import { useMiRed } from './useMiRed'
 import { usePerimetros } from './usePerimetros'
 
+/** No hay a quién consultar: cambiar la búsqueda no ayuda, reintentar sí. */
+const SIN_DIRECTORIO = ['sin-conexion', 'directorio-no-disponible']
+
 export function App() {
   const { busqueda, cambiar, limpiar } = useBusqueda()
   const { estado, reintentar: reintentarCatalogos } = useCatalogos()
@@ -41,7 +44,7 @@ export function App() {
   // La ficha pertenece al resultado en el que se abrió: con otra búsqueda se cierra sola.
   const ficha = abierta && abierta.en === resultado ? abierta.institucion : null
 
-  const sinConexion = estado.tipo === 'error' ? estado.mensaje : error?.codigo === 'sin-conexion' ? error.message : null
+  const sinConexion = estado.tipo === 'error' ? estado.mensaje : error && SIN_DIRECTORIO.includes(error.codigo) ? error.message : null
 
   useEffect(() => {
     if (origen && recienElegida.current === origen.id) {

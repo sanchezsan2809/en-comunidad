@@ -210,8 +210,8 @@ export interface components {
              */
             gestion: "ESTATAL" | "COMUNITARIA" | "PRIVADA" | null;
             /**
-             * @description Identificador opaco: no asumir que es un número
-             * @example 7
+             * @description Identificador opaco: no asumir su formato
+             * @example 3f1c5e0a-7f0b-3d52-9c0e-2b6a4d8e1f70
              */
             id: string;
             localidad: string;

@@ -17,9 +17,12 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -109,9 +112,10 @@ class InstitucionesController {
         Alcance hasta = esRadio
                 ? RadioEnKm.alrededorDe(institucion, RADIO_KM)
                 : new MismaLocalidad(institucion.localidad(), parametros.recursero(recursero));
+        Map<String, Ficha> fichas = fichas();
         return RedDto.de(Optional.of(origen),
                 esRadio ? AlcanceDto.radio(RADIO_KM) : AlcanceDto.localidad(institucion.localidad()),
-                consulta().desde(institucion, hasta, filtro), directorio);
+                consulta(fichas).desde(institucion, hasta, filtro), fichas);
     }
 
     @GetMapping("/red")
@@ -127,17 +131,23 @@ class InstitucionesController {
             @RequestParam(required = false) String recursero) {
         Optional<Localidad> territorio = parametros.localidad(localidad);
         Alcance alcance = enTerritorio(territorio, parametros.recursero(recursero));
+        Map<String, Ficha> fichas = fichas();
         return RedDto.de(Optional.empty(),
                 territorio.map(AlcanceDto::localidad).orElseGet(AlcanceDto::partido),
-                consulta().explorar(alcance, parametros.filtro(tipo, necesidad, recursero)), directorio);
+                consulta(fichas).explorar(alcance, parametros.filtro(tipo, necesidad, recursero)), fichas);
     }
 
     private static Alcance enTerritorio(Optional<Localidad> localidad, Optional<String> recursero) {
         return localidad.<Alcance>map(l -> new MismaLocalidad(l, recursero)).orElseGet(TodoElPartido::new);
     }
 
-    private ConsultaDeRed consulta() {
-        return new ConsultaDeRed(directorio.fichas().stream().map(Ficha::institucion).toList());
+    private Map<String, Ficha> fichas() {
+        return directorio.fichas().stream().collect(Collectors.toMap(f -> f.institucion().id(), f -> f,
+                (a, b) -> a, LinkedHashMap::new));
+    }
+
+    private static ConsultaDeRed consulta(Map<String, Ficha> fichas) {
+        return new ConsultaDeRed(fichas.values().stream().map(Ficha::institucion).toList());
     }
 
     private Ficha ficha(String id) {

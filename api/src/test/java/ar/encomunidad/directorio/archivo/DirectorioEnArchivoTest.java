@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ar.encomunidad.EnComunidadApplication;
 import ar.encomunidad.directorio.Campo;
 import ar.encomunidad.directorio.Dato;
 import ar.encomunidad.directorio.Fecha;
@@ -27,8 +26,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.boot.WebApplicationType;
-import org.springframework.boot.builder.SpringApplicationBuilder;
 
 class DirectorioEnArchivoTest {
 
@@ -112,14 +109,15 @@ class DirectorioEnArchivoTest {
         assertEquals(Optional.of(new Fecha("2026-11-24")), ficha.revisada());
         assertEquals(List.of(new Fuente("Fuente pública", Optional.of(URI.create("https://example.com/a")), Optional.empty())),
                 ficha.fuentes());
+        List<Dato> datos = ficha.datos();
         assertEquals(List.of(
-                new Dato(Campo.TELEFONO, "0230-400-0000",
+                new Dato(datos.getFirst().id(), Campo.TELEFONO, "0230-400-0000",
                         Optional.of(new Fuente("Zona Derqui", Optional.empty(), Optional.of(new Fecha("2024")))),
                         new Vigencia(Vigencia.Estado.CONFIRMADO, Optional.of(new Fecha("2026-12-01"))),
                         Optional.of("Solo de mañana")),
-                new Dato(Campo.CORREO, "sede@example.com", Optional.empty(),
+                new Dato(datos.getLast().id(), Campo.CORREO, "sede@example.com", Optional.empty(),
                         new Vigencia(Vigencia.Estado.POR_CONFIRMAR, Optional.empty()), Optional.empty())),
-                ficha.datos());
+                datos);
     }
 
     @ParameterizedTest
@@ -219,20 +217,6 @@ class DirectorioEnArchivoTest {
         String inexistente = carpeta.resolve("no-existe.json").toString();
         assertTrue(assertThrows(DirectorioInvalidoException.class, () -> DirectorioEnArchivo.leer(inexistente))
                 .getMessage().contains("no existe"));
-    }
-
-    @Test
-    @DisplayName("Con un directorio inválido la aplicación no arranca")
-    void noArranca() throws IOException {
-        String ruta = guardar(VALIDO.replace("\"id\": \"b\"", "\"id\": \"a\""));
-        SpringApplicationBuilder aplicacion = new SpringApplicationBuilder(EnComunidadApplication.class)
-                .web(WebApplicationType.NONE);
-        Throwable error = assertThrows(RuntimeException.class,
-                () -> aplicacion.run("--encomunidad.directorio.ruta=" + ruta));
-        while (error.getCause() != null) {
-            error = error.getCause();
-        }
-        assertEquals(DirectorioInvalidoException.class, error.getClass());
     }
 
     private static String conServicios(String deA, String deB) {

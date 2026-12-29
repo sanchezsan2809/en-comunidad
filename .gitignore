@@ -6,6 +6,8 @@ datos-reales/
 *.docx
 *.xlsx
 *.zip
+# Los respaldos de la base también tienen contactos.
+*.dump
 
 target/
 node_modules/

@@ -74,7 +74,7 @@ package "ar.encomunidad.directorio" {
     + descartarDato(dato : UUID, desde : Fecha)
     + cambiarAtributo(institucion : UUID, atributo : Atributo, valor : String)
   }
-  class Ficha <<E3>> {
+  class Ficha <<record>> {
     + institucion : Institucion
     + atenciones : List<Atencion>
     + fuentes : List<Fuente>
@@ -82,18 +82,19 @@ package "ar.encomunidad.directorio" {
     --
     + fuentesDifieren(campo : Campo) : boolean
   }
-  class Atencion <<E3>> {
+  class Atencion <<record>> {
     + id : UUID
     + principal : boolean
+    .. cuando una fuente lo informe ..
     + anfitriona : boolean
   }
-  class Sede <<E3>> {
+  class Sede <<record>> {
     + id : UUID
     + direccion : Optional<String>
     + punto : Optional<Coordenada>
     + precision : Optional<Precision>
   }
-  class Cobertura <<E3>> {
+  class Cobertura <<record>> {
     + id : UUID
     + atencion : Atencion
     + funcion : Funcion
@@ -104,7 +105,7 @@ package "ar.encomunidad.directorio" {
     + territorioInformado() : boolean
     + atiende(localidad : Localidad) : boolean
   }
-  class Dato <<E3>> {
+  class Dato <<record>> {
     + id : UUID
     + campo : Campo
     + valor : String

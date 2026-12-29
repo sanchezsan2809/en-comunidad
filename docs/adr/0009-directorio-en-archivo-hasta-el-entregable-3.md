@@ -1,6 +1,6 @@
 # ADR 9. Directorio en un archivo hasta el entregable 3
 
-**Estado:** aceptada (23/12/2026). El [ADR 11](0011-publicar-solo-contactos-institucionales.md) suma los contactos institucionales al archivo.
+**Estado:** reemplazada por el [ADR 4](0004-postgresql-sin-postgis.md) (29/12/2026). Aceptada el 23/12/2026. El [ADR 11](0011-publicar-solo-contactos-institucionales.md) suma los contactos institucionales al archivo.
 
 ## Contexto
 

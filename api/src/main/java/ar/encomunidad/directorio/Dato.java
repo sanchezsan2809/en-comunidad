@@ -2,17 +2,20 @@ package ar.encomunidad.directorio;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
- * Un valor informado sobre una institución, con su respaldo. Es un value object: mientras el directorio sea un archivo
- * no tiene identidad ni historial.
+ * Un valor informado sobre una institución, con su respaldo.
  *
+ * @param id         permite señalarlo aunque otro dato tenga el mismo valor
  * @param fuente     vacía si no se sabe. No se completa con la fuente general de la ficha
  * @param aclaracion lo que la fuente advierte sobre el valor
  */
-public record Dato(Campo campo, String valor, Optional<Fuente> fuente, Vigencia vigencia, Optional<String> aclaracion) {
+public record Dato(UUID id, Campo campo, String valor, Optional<Fuente> fuente, Vigencia vigencia,
+        Optional<String> aclaracion) {
 
     public Dato {
+        Objects.requireNonNull(id, "id");
         Objects.requireNonNull(campo, "campo");
         Objects.requireNonNull(valor, "valor");
         Objects.requireNonNull(fuente, "fuente");

@@ -106,6 +106,27 @@ test('«Mi red» se conserva al recargar y se maneja con el teclado', async ({ p
 /** El archivo con la librería que arma el Excel. */
 const LIBRERIA = /\/assets\/universal-single-thread-/
 
+test('«Mi red» reconoce lo guardado con el número anterior y actualiza su enlace', async ({ page }) => {
+  await page.goto('/')
+  const id = await page.evaluate(async () => {
+    const respuesta = await fetch('/api/v1/instituciones?q=trebol')
+    const { instituciones } = (await respuesta.json()) as {
+      instituciones: { id: string; nombre: string; localidad: string; tipo: string }[]
+    }
+    const [{ id, nombre, localidad, tipo }] = instituciones as [(typeof instituciones)[number]]
+    window.localStorage.setItem('en-comunidad:mi-red:v1', JSON.stringify([{ id: '7', nombre, localidad, tipo }]))
+    return id
+  })
+  expect(id).toMatch(/^[0-9a-f-]{36}$/)
+  await page.reload()
+  await page.getByRole('button', { name: /^Mi red/ }).click()
+  await expect(page.getByRole('dialog')).not.toContainText('No encontrada en el directorio')
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Club Social El Trébol' })).toBeVisible()
+  await expect
+    .poll(() => page.evaluate(() => window.localStorage.getItem('en-comunidad:mi-red:v1')))
+    .toContain(id)
+})
+
 test('recorrido completo: buscar, agregar, recargar y descargar todos los contactos', async ({ page }) => {
   const pedidos: string[] = []
   page.on('request', (pedido) => pedidos.push(pedido.url()))

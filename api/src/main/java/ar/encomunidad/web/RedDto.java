@@ -1,6 +1,5 @@
 package ar.encomunidad.web;
 
-import ar.encomunidad.directorio.Directorio;
 import ar.encomunidad.directorio.Ficha;
 import ar.encomunidad.directorio.Precision;
 import ar.encomunidad.red.Efector;
@@ -8,6 +7,7 @@ import ar.encomunidad.red.Localidad;
 import ar.encomunidad.red.RedCercana;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Schema(name = "Red")
@@ -53,17 +53,19 @@ record RedDto(
             boolean distanciaAproximada) {
     }
 
-    static RedDto de(Optional<Ficha> origen, AlcanceDto alcance, RedCercana red, Directorio directorio) {
+    /** @param fichas las que se usaron para armar la red, por id. Pedirlas de a una sería una consulta por efector */
+    static RedDto de(Optional<Ficha> origen, AlcanceDto alcance, RedCercana red, Map<String, Ficha> fichas) {
         boolean origenAproximado = origen.map(RedDto::esReferencia).orElse(false);
         return new RedDto(origen.map(InstitucionDto::de).orElse(null), alcance,
-                new RedEsencialDto(efectores(red.principales(), origenAproximado, directorio),
-                        efectores(red.otrasSedes(), origenAproximado, directorio)),
-                efectores(red.efectores(), origenAproximado, directorio));
+                new RedEsencialDto(efectores(red.principales(), origenAproximado, fichas),
+                        efectores(red.otrasSedes(), origenAproximado, fichas)),
+                efectores(red.efectores(), origenAproximado, fichas));
     }
 
-    private static List<EfectorDto> efectores(List<Efector> efectores, boolean origenAproximado, Directorio directorio) {
+    private static List<EfectorDto> efectores(List<Efector> efectores, boolean origenAproximado,
+            Map<String, Ficha> fichas) {
         return efectores.stream().map(e -> {
-            Ficha ficha = directorio.porId(e.institucion().id()).orElseThrow();
+            Ficha ficha = fichas.get(e.institucion().id());
             boolean medida = e.distanciaKm().isPresent();
             return new EfectorDto(InstitucionDto.de(ficha),
                     medida ? Math.round(e.distanciaKm().getAsDouble() * 1000) : null,

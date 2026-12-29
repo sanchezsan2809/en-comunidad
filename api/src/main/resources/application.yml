@@ -1,6 +1,23 @@
 spring:
   application:
     name: en-comunidad-api
+  # La dirección, el usuario y la clave llegan por variables: SPRING_DATASOURCE_URL, _USERNAME y _PASSWORD.
+  datasource:
+    hikari:
+      # Con la base caída, avisa rápido en lugar de dejar esperando a quien consulta.
+      connection-timeout: 3000
+      data-source-properties:
+        # Los errores de PostgreSQL llegan sin el detalle, que cita la fila completa.
+        logServerErrorDetail: false
+  jpa:
+    # El esquema lo crea Flyway. Hibernate solo comprueba que coincida.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
 
 server:
   compression:
@@ -9,8 +26,18 @@ server:
 
 encomunidad:
   directorio:
-    # Variable de entorno: ENCOMUNIDAD_DIRECTORIO_RUTA. Por defecto, instituciones ficticias.
+    # Se carga solo si la base está vacía. Variable de entorno: ENCOMUNIDAD_DIRECTORIO_RUTA. Por defecto,
+    # instituciones ficticias.
     ruta: classpath:directorio-demo.json
+
+logging:
+  # Los mensajes de las excepciones pueden citar datos (ver ExcepcionSinMensaje).
+  exception-conversion-word: "%sinMensaje"
+  level:
+    # Hibernate repite acá el mensaje de PostgreSQL. La excepción se registra igual, sin él.
+    org.hibernate.orm.jdbc.error: "off"
+    org.hibernate.orm.jdbc.warn: "off"
+    org.hibernate.orm.jdbc.batch: "off"
 
 management:
   endpoints:

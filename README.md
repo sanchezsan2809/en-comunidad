@@ -6,7 +6,7 @@ Directorio territorial de instituciones de Pilar. A partir de una escuela u orga
 
 ![Red cercana de una escuela ficticia, con el mapa y el radio de 5 km](docs/captura.png)
 
-**Estado:** entregables 1 y 2 completos: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. Todo listo para usar con Docker. Todavía no hay base de datos, cuentas ni un servidor público.
+**Estado:** entregables 1 y 2 completos: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. Todo listo para usar con Docker. El entregable 3 está en curso: el directorio ya está en PostgreSQL y faltan las cuentas, las propuestas y la revisión. Todavía no hay un servidor público.
 
 ## Usarlo
 
@@ -18,18 +18,53 @@ docker compose up
 
 Abre en <http://localhost:8080> con instituciones ficticias. Para traer la última versión publicada, `docker compose pull`.
 
-Dos variables cambian el comportamiento:
+El directorio se carga la primera vez y queda en un volumen de Docker: reiniciar conserva los datos.
+
+Tres variables cambian el comportamiento:
 
 | Variable | Para qué | Por defecto |
 | --- | --- | --- |
-| `ENCOMUNIDAD_DIRECTORIO` | Ruta de un [directorio propio](#usar-un-directorio-propio). Se monta en solo lectura | La demostración |
+| `ENCOMUNIDAD_DIRECTORIO` | Ruta de un [directorio propio](#usar-un-directorio-propio). Se lee una sola vez, con la base vacía | La demostración |
 | `ENCOMUNIDAD_ESCUCHA` | Dirección en la que escucha la web | `127.0.0.1`: solo la propia máquina |
+| `ENCOMUNIDAD_BASE_CLAVE` | Clave de PostgreSQL, que no publica ningún puerto. Se fija al crear el volumen: cambiarla después impide conectarse | `encomunidad` |
 
 Por ejemplo, con el directorio real:
 
 ```sh
 ENCOMUNIDAD_DIRECTORIO=./datos-reales/directorio.json docker compose up
 ```
+
+Si ya habías levantado la demostración, la base no está vacía y sigue mostrando la demostración: hay que [cargar de nuevo](#cargar-un-directorio-nuevo).
+
+### Cargar un directorio nuevo
+
+La API nunca pisa una base con datos. Para usar otro archivo hay que borrar el volumen y levantar otra vez:
+
+```sh
+docker compose down --volumes
+ENCOMUNIDAD_DIRECTORIO=./datos-reales/directorio.json docker compose up
+```
+
+**Se borra todo lo que hay en la base.** Cuando existan, también las cuentas, las propuestas y el historial: hacé antes un respaldo. Los identificadores de las instituciones se mantienen, así que los enlaces y «Mi red» siguen sirviendo, siempre que no haya cambiado el orden de las fichas en los datos del MVP.
+
+### Respaldar y restaurar
+
+El respaldo tiene los contactos del directorio: guardalo como los datos reales. Git ignora los `.dump`.
+
+```sh
+docker compose exec -T base pg_dump --username=encomunidad --format=custom encomunidad > respaldo.dump
+```
+
+Para restaurarlo, sobre una base nueva o sobre la que está en uso, que se reemplaza completa:
+
+```sh
+docker compose stop api
+docker compose up --detach --wait base
+docker compose exec -T base pg_restore --username=encomunidad --dbname=encomunidad --clean --if-exists --single-transaction < respaldo.dump
+docker compose up
+```
+
+En Windows, estos comandos van en WSL: PowerShell altera los archivos binarios al redirigirlos.
 
 ### Desde el celular
 
@@ -51,7 +86,7 @@ Desde el panel, la selección se imprime o se descarga en Excel (`.xlsx`) con to
 
 ## Compilar y probar la API
 
-Hace falta JDK 21. Maven lo descarga el wrapper la primera vez.
+Hace falta JDK 21 y Docker en marcha: las pruebas usan un PostgreSQL real, que se crea y se borra solo. Maven lo descarga el wrapper la primera vez.
 
 ```sh
 cd api
@@ -66,10 +101,10 @@ Las pruebas usan instituciones ficticias. El directorio real no está en este re
 
 ```sh
 cd api
-./mvnw spring-boot:run
+./mvnw spring-boot:test-run
 ```
 
-Arranca en <http://localhost:8080> con instituciones ficticias. La documentación interactiva está en <http://localhost:8080/swagger-ui.html>.
+Crea una base temporal en Docker, que se borra al terminar. Arranca en <http://localhost:8080> con instituciones ficticias. La documentación interactiva está en <http://localhost:8080/swagger-ui.html>.
 
 | Ruta | Respuesta | Filtros opcionales |
 | --- | --- | --- |
@@ -80,7 +115,9 @@ Arranca en <http://localhost:8080> con instituciones ficticias. La documentació
 | `GET /api/v1/catalogos` | Valores posibles de los filtros | |
 | `GET /api/v1/localidades` | Perímetros en GeoJSON, `null` si no se cargaron | |
 
-Solo la ficha incluye contactos, y son los institucionales: el listado, la red y la búsqueda por texto no los tienen en cuenta. Si dos fuentes informan distinto la dirección o el horario, la ficha trae los dos valores y lo avisa en `fuentesDifieren`. Los errores siguen el RFC 9457 y traen un `codigo` estable: `parametro-invalido` (400), `institucion-inexistente` (404) o `sede-sin-coordenadas` (422).
+Solo la ficha incluye contactos, y son los institucionales: el listado, la red y la búsqueda por texto no los tienen en cuenta. Si dos fuentes informan distinto la dirección o el horario, la ficha trae los dos valores y lo avisa en `fuentesDifieren`. Los errores siguen el RFC 9457 y traen un `codigo` estable: `parametro-invalido` (400), `institucion-inexistente` (404), `sede-sin-coordenadas` (422) o `directorio-no-disponible` (503), si la base no responde.
+
+Los registros no muestran datos: de cada excepción quedan el tipo, el SQLSTATE y la traza, sin el mensaje. Para verlo mientras desarrollás, con datos ficticios, agregá `LOGGING_EXCEPTIONCONVERSIONWORD=%wEx`.
 
 ### Usar un directorio propio
 
@@ -89,7 +126,7 @@ Con Node.js, desde la raíz y con `data.js` guardado en `datos-reales/` (Git lo 
 ```sh
 node herramientas/exportar-directorio.cjs datos-reales/data.js datos-reales/directorio.json --pendientes datos-reales/pendientes.json
 cd api
-ENCOMUNIDAD_DIRECTORIO_RUTA=../datos-reales/directorio.json ./mvnw spring-boot:run
+ENCOMUNIDAD_DIRECTORIO_RUTA=../datos-reales/directorio.json ./mvnw spring-boot:test-run
 ```
 
 El exportador copia una lista explícita de campos y se detiene ante uno que no conoce. En pantalla informa solo cantidades. Si un dato no es válido, la API no arranca y dice qué institución y qué campo corregir, sin mostrar el valor. También pasa si un mismo servicio esencial está escrito de dos formas: hay que unificarlo. Un archivo generado con una versión anterior hay que volver a exportarlo.
@@ -139,6 +176,7 @@ Las pruebas en navegador usan la aplicación empaquetada. Con el jar y el build 
 ```sh
 docker build -t ghcr.io/sanchezsan2809/en-comunidad-api:latest api
 docker build -t ghcr.io/sanchezsan2809/en-comunidad-web:latest web
+docker compose pull base
 docker compose up --detach --wait --pull never
 cd web
 npx playwright install --only-shell chromium
@@ -172,13 +210,15 @@ Dependabot propone cada semana las actualizaciones de Maven, de npm y de las acc
 | `herramientas/` | Datos ficticios, exportadores del directorio y de los casos de paridad, y sus pruebas |
 | `mvp/` | Código y diseño (`mvp/diseno/`) de la versión original, que se usan como referencia |
 
-Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `directorio` y `red`, y `directorio` usa `red`.
+Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `directorio` y `red`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
 
 | Paquete | Responsabilidad |
 | --- | --- |
 | `ar.encomunidad.red` | Dominio, sin dependencias externas |
-| `ar.encomunidad.directorio` | Fichas, datos con su fuente y vigencia, interfaz `Directorio` y búsqueda por texto |
+| `ar.encomunidad.directorio` | Fichas, sedes, coberturas, datos con su fuente y vigencia, interfaz `Directorio` y búsqueda por texto |
 | `ar.encomunidad.directorio.archivo` | Lee y valida el directorio desde un JSON |
+| `ar.encomunidad.directorio.postgres` | Directorio en PostgreSQL y carga inicial. El esquema está en `resources/db/migration` |
+| `ar.encomunidad.registro` | Escribe las excepciones sin su mensaje |
 | `ar.encomunidad.web` | Controladores, DTO y errores |
 
 ## Diseño del dominio
@@ -196,6 +236,8 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 - **Recursero:** guía de recursos que agrupa instituciones y les asigna las localidades que atienden, aunque su sede esté en otra.
 - **Función:** lo que una institución cumple en la red, por ejemplo Niñez. No es su tipo, y puede cumplir varias.
 - **Red esencial:** quienes cumplen una función marcada como siempre visible. Una sede es principal si es la primera en al menos una de esas funciones: la más cercana, cuando se puede medir.
+- **Atención:** una institución en una sede. La principal la ubica en la consulta. Una sede puede alojar a varias instituciones.
+- **Cobertura:** qué función se cumple en una atención y para qué localidades. Sin localidades, el territorio no está informado: no significa «todo Pilar».
 - **Alcance:** hasta dónde llega una consulta: la localidad, un radio en kilómetros o todo el partido.
 
 ### Reglas y pruebas
@@ -215,7 +257,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 
 `Necesidad` es un enum porque el conjunto es cerrado y conocido: son las ocho del MVP, y el compilador impide usar una que no exista. `Localidad`, `TipoInstitucion` y `Funcion` no tienen identidad ni ciclo de vida propios: dos con los mismos valores son la misma, así que son value objects inmutables que se comparan por valor. Pasarían a ser entidades solo si tuvieran datos propios que cambien con el tiempo, y hoy no los tienen.
 
-`Dato`, `Fuente`, `Vigencia` y `Fecha` también son value objects: mientras el directorio sea un archivo, un dato no tiene identidad ni historial. En el entregable 3, con propuestas y revisión, `Dato` pasa a ser una entidad.
+`Fuente`, `Vigencia` y `Fecha` también son value objects. `Dato`, `Sede`, `Atencion` y `Cobertura` son entidades: tienen un UUID, porque una propuesta tiene que poder señalar un dato aunque haya otro con el mismo valor.
 
 ### Decisiones de arquitectura
 
