@@ -1,0 +1,384 @@
+@startuml articulacion
+set separator none
+title En Comunidad: clases del entregable 3 y de la expansión del dominio
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam nodesep 45
+skinparam ranksep 55
+hide empty members
+
+skinparam class {
+  BackgroundColor White
+  BorderColor #5F6B6D
+  ArrowColor #5F6B6D
+  BackgroundColor<<E3>> #DDEFE6
+  BorderColor<<E3>> #2F6B4F
+  BackgroundColor<<E5>> #FBE9D0
+  BorderColor<<E5>> #9A5B13
+}
+
+legend top left
+  |= Color |= Significado |
+  |<#FFFFFF> | Ya está en master |
+  |<#DDEFE6> | E3: se crea o cambia en el entregable 3 |
+  |<#FBE9D0> | E5: acordado, no se construye todavía |
+  Las clases que ya existen muestran solo lo necesario para leer el cambio.
+endlegend
+
+package "ar.encomunidad.red" {
+  class Localidad <<value object>> {
+    + nombre : String
+  }
+  class Institucion <<record>> {
+    + id : String
+    + nombre : String
+    + localidad : Localidad
+    + tipo : TipoInstitucion
+    + punto : Optional<Coordenada>
+    + necesidades : Set<Necesidad>
+    + recurseros : Map<String, Set<Localidad>>
+    + funciones : Set<Funcion>
+    --
+    + esEsencial() : boolean
+    + distanciaKm(otra : Institucion) : OptionalDouble
+  }
+  class Funcion <<record>> {
+    + codigo : String
+    + nombre : String
+    + siempreVisible : boolean
+    .. entregable 5 ..
+    + criterio : CriterioTerritorial
+    + respaldo : Optional<Funcion>
+  }
+  enum CriterioTerritorial <<E5>> {
+    ESCUELA
+    DOMICILIO_DEL_ESTUDIANTE
+  }
+}
+
+package "ar.encomunidad.directorio" {
+  interface Directorio {
+    + fichas() : List<Ficha>
+    + porId(id : String) : Optional<Ficha>
+    + localidades() : List<Localidad>
+    + perimetro(localidad : Localidad) : Optional<Perimetro>
+    + recurseros() : List<Recursero>
+    .. entregable 4 ..
+    + coberturas(funcion : Funcion) : List<Cobertura>
+  }
+  interface EdicionDelDirectorio <<E3>> {
+    + agregarInstitucion(ficha : Ficha) : UUID
+    + agregarDato(institucion : UUID, dato : Dato)
+    + descartarDato(dato : UUID, desde : Fecha)
+    + cambiarAtributo(institucion : UUID, atributo : Atributo, valor : String)
+  }
+  class Ficha <<E3>> {
+    + institucion : Institucion
+    + atenciones : List<Atencion>
+    + fuentes : List<Fuente>
+    + datos : List<Dato>
+    --
+    + fuentesDifieren(campo : Campo) : boolean
+  }
+  class Atencion <<E3>> {
+    + id : UUID
+    + principal : boolean
+    + anfitriona : boolean
+  }
+  class Sede <<E3>> {
+    + id : UUID
+    + direccion : Optional<String>
+    + punto : Optional<Coordenada>
+    + precision : Optional<Precision>
+  }
+  class Cobertura <<E3>> {
+    + id : UUID
+    + atencion : Atencion
+    + funcion : Funcion
+    + localidades : Set<Localidad>
+    + fuente : Optional<Fuente>
+    + vigencia : Vigencia
+    --
+    + territorioInformado() : boolean
+    + atiende(localidad : Localidad) : boolean
+  }
+  class Dato <<E3>> {
+    + id : UUID
+    + campo : Campo
+    + valor : String
+    + fuente : Optional<Fuente>
+    + vigencia : Vigencia
+    + aclaracion : Optional<String>
+  }
+  class Fuente <<value object>> {
+    + nombre : String
+    + enlace : Optional<URI>
+    + fecha : Optional<Fecha>
+  }
+}
+
+package "ar.encomunidad.propuestas" {
+  class RevisionDePropuestas <<E3>> {
+    + aprobar(id : UUID, version : long, revisor : UUID, vigencia : Vigencia)
+    + rechazar(id : UUID, version : long, revisor : UUID, motivo : Motivo)
+    + pedirDatos(id : UUID, version : long, revisor : UUID, pedido : String)
+  }
+  class Propuesta <<E3>> {
+    + id : UUID
+    + institucion : Optional<UUID>
+    + contenido : Contenido
+    + fuente : Fuente
+    + estado : EstadoDePropuesta
+    + respuesta : Optional<String>
+    + autor : UUID
+    + creada : Instant
+    + resueltaPor : Optional<UUID>
+    + version : long
+    --
+    + pedirDatos(pedido : String)
+    + completar(contenido : Contenido, fuente : Fuente)
+    + aprobar(revisor : UUID)
+    + rechazar(revisor : UUID, motivo : Motivo)
+    + laPuedeAprobar(usuario : Usuario) : boolean
+  }
+  enum EstadoDePropuesta <<E3>> {
+    PENDIENTE
+    CON_DATOS_PEDIDOS
+    APROBADA
+    RECHAZADA
+    --
+    + puedePasarA(otro : EstadoDePropuesta) : boolean
+  }
+  interface Contenido <<E3>> {
+    sealed
+  }
+  class Alta <<E3>> {
+    + nombre : String
+    + localidad : Localidad
+    + tipo : TipoInstitucion
+    + direccion : Optional<String>
+    + datos : Map<Campo, String>
+  }
+  class CorreccionDeDato <<E3>> {
+    + campo : Campo
+    + valor : String
+    + reemplazaA : Optional<UUID>
+  }
+  class CorreccionDeAtributo <<E3>> {
+    + atributo : Atributo
+    + valor : String
+  }
+  class AvisoDeDato <<E3>> {
+    + dato : UUID
+  }
+}
+
+package "ar.encomunidad.auditoria" {
+  class Cambio <<E3>> {
+    + id : UUID
+    + institucion : UUID
+    + propuesta : UUID
+    + que : String
+    + valorAnterior : Optional<String>
+    + valorNuevo : Optional<String>
+    + fuente : Fuente
+    + autor : UUID
+    + revisor : UUID
+    + rolDelRevisor : Rol
+    + fecha : Instant
+  }
+}
+
+package "ar.encomunidad.cuentas" {
+  class Usuario <<E3>> {
+    + id : UUID
+    + correo : String
+    + rol : Rol
+    + activo : boolean
+    + debeCambiarClave : boolean
+    + institucion : Optional<UUID>
+    --
+    + puedeRevisar() : boolean
+    + representaA(institucion : UUID) : boolean
+  }
+  enum Rol <<E3>> {
+    CONSULTA
+    REVISION
+    ADMINISTRACION
+  }
+}
+
+package "ar.encomunidad.recorridos" {
+  class ConsultaDeRecorrido <<E5>> {
+    - recorridos : Recorridos
+    - organismos : ResolutorDeOrganismos
+    + para(situacion : Situacion, escuela : Institucion, contexto : Contexto) : Optional<RecorridoLocal>
+  }
+  interface Recorridos <<E5>> {
+    + publicado(situacion : Situacion) : Optional<Recorrido>
+    + situaciones() : List<Situacion>
+  }
+  class ResolutorDeOrganismos <<E5>> {
+    - directorio : Directorio
+    + quienCumple(funcion : Funcion, escuela : Institucion) : Resolucion
+  }
+  class RecorridoLocal <<E5>> {
+    + recorrido : Recorrido
+    + pasos : List<PasoLocal>
+  }
+  class PasoLocal <<E5>> {
+    + paso : Paso
+    + resolucion : Optional<Resolucion>
+  }
+  class Resolucion <<E5>> {
+    + organismos : List<Cobertura>
+    + porRespaldo : boolean
+    + criterio : CriterioTerritorial
+    + faltaCargar() : boolean
+  }
+  class Recorrido <<E5>> {
+    - situacion : Situacion
+    - version : int
+    - estado : EstadoDeRecorrido
+    - fuente : Fuente
+    - validadoPor : Optional<String>
+    - pasos : List<Paso>
+    + pasosPara(contexto : Contexto) : List<Paso>
+    + publicar(validadoPor : String) : void
+    + retirar() : void
+  }
+  enum EstadoDeRecorrido <<E5>> {
+    BORRADOR
+    PUBLICADO
+    RETIRADO
+  }
+  class Situacion <<E5>> {
+    + codigo : String
+    + nombre : String
+  }
+  class Paso <<E5>> {
+    + orden : int
+    + accion : String
+    + pagina : int
+    + condicion : Condicion
+    + destino : Optional<Funcion>
+    + tenerAMano : List<String>
+  }
+  class Condicion <<E5>> {
+    + edad : Optional<Edad>
+    + gestion : Optional<Gestion>
+    + conEquipoDeOrientacion : Optional<Boolean>
+    + admite(contexto : Contexto) : boolean
+  }
+  class Contexto <<E5>> {
+    + edad : Optional<Edad>
+    + gestion : Optional<Gestion>
+    + conEquipoDeOrientacion : Optional<Boolean>
+  }
+  enum Edad <<E5>> {
+    MENOR_DE_18
+    ADULTA
+  }
+}
+
+package "ar.encomunidad.acuerdos" {
+  class Acuerdo <<E5>> {
+    - entre : Institucion
+    - con : Institucion
+    - proposito : String
+    - cargosResponsables : List<String>
+    - via : String
+    - desde : LocalDate
+    - hasta : Optional<LocalDate>
+    + vigenteAl(fecha : LocalDate) : boolean
+  }
+}
+
+' --- Directorio ---
+Institucion "*" --> "1" Localidad
+Institucion "*" --> "*" Funcion : cumple (se deriva\nde Cobertura)
+Directorio ..> Ficha
+Ficha --> "1" Institucion
+Ficha *--> "1..*" Atencion
+Ficha *--> "*" Dato
+Atencion "*" --> "1" Sede
+Sede "*" --> "1" Localidad
+Cobertura "*" --> "1" Atencion
+Cobertura "*" --> "1" Funcion
+Cobertura "*" --> "0..*" Localidad : vacía: territorio\nsin informar
+Dato "*" --> "0..1" Fuente
+Cobertura "*" --> "0..1" Fuente
+
+' --- Propuestas ---
+RevisionDePropuestas ..> Propuesta : cambia el estado
+RevisionDePropuestas ..> EdicionDelDirectorio : publica
+RevisionDePropuestas ..> Cambio : registra
+Propuesta *--> "1" Contenido
+Propuesta --> "1" EstadoDePropuesta
+Contenido <|.. Alta
+Contenido <|.. CorreccionDeDato
+Contenido <|.. CorreccionDeAtributo
+Contenido <|.. AvisoDeDato
+Usuario --> "1" Rol
+Propuesta ..> Usuario : autor, por id
+Cambio ..> Usuario : autor y revisor, por id
+
+' --- Expansión ---
+Funcion --> "1" CriterioTerritorial
+Funcion --> "0..1" Funcion : respaldo
+ConsultaDeRecorrido --> Recorridos
+ConsultaDeRecorrido --> ResolutorDeOrganismos
+ConsultaDeRecorrido ..> RecorridoLocal : crea
+Recorridos ..> Recorrido
+ResolutorDeOrganismos --> Directorio
+ResolutorDeOrganismos ..> Resolucion : crea
+RecorridoLocal *--> "*" PasoLocal
+PasoLocal --> "1" Paso
+PasoLocal --> "0..1" Resolucion
+Resolucion --> "*" Cobertura
+Recorrido --> "1" Situacion
+Recorrido --> "1" EstadoDeRecorrido
+Recorrido *--> "1..*" Paso
+Paso *--> "1" Condicion
+Paso --> "0..1" Funcion : destino
+Condicion ..> Contexto : evalúa
+Contexto --> "0..1" Edad
+Acuerdo --> "2" Institucion : entre, con
+
+note bottom of RevisionDePropuestas
+  Publicar y registrar ocurren en
+  una sola transacción (ADR 2).
+  Una versión vieja responde 409.
+end note
+
+note bottom of Usuario
+  Quien revisa aprueba su propia propuesta
+  solo si representa a esa institución.
+end note
+
+note bottom of Acuerdo
+  Describe un vínculo entre instituciones.
+  No nombra personas ni la situación
+  que le dio origen.
+end note
+
+note right of ResolutorDeOrganismos
+  Busca quién cumple la función en la localidad de
+  la escuela. Si no hay nadie, prueba la de respaldo
+  (RN-01). Con DOMICILIO_DEL_ESTUDIANTE devuelve
+  todas las coberturas y no pregunta el domicilio (RN-05).
+end note
+
+note bottom of Condicion
+  Un campo vacío admite cualquier caso. Un paso se
+  oculta solo si el contexto lo contradice.
+end note
+
+note bottom of Cobertura
+  Sin localidades: territorio sin informar.
+  atiende() responde falso y
+  territorioInformado() permite avisarlo.
+end note
+@enduml
