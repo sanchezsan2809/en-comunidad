@@ -9,7 +9,7 @@ record CatalogosDto(
         List<String> tipos,
         List<NecesidadDto> necesidades,
         List<RecurseroDto> recurseros,
-        List<String> serviciosEsenciales) {
+        List<FuncionDto> funciones) {
 
     @Schema(name = "Necesidad")
     record NecesidadDto(String codigo, String nombre) {

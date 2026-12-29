@@ -9,9 +9,9 @@ import java.util.Set;
 /**
  * Institución tal como la necesita la consulta de red.
  *
- * @param punto            vacío cuando la sede no tiene coordenadas confirmadas
- * @param familiaEsencial  servicio de la red esencial al que pertenece, si corresponde
- * @param recurseros       recursero que la incluye y localidades que ese recursero le asigna
+ * @param punto       vacío cuando la sede no tiene coordenadas confirmadas
+ * @param funciones   las que cumple en la red
+ * @param recurseros  recursero que la incluye y localidades que ese recursero le asigna
  */
 public record Institucion(
         String id,
@@ -19,7 +19,7 @@ public record Institucion(
         Localidad localidad,
         TipoInstitucion tipo,
         Optional<Coordenada> punto,
-        Optional<ServicioEsencial> familiaEsencial,
+        Set<Funcion> funciones,
         Set<Necesidad> necesidades,
         Map<String, Set<Localidad>> recurseros) {
 
@@ -29,13 +29,14 @@ public record Institucion(
         Objects.requireNonNull(localidad, "localidad");
         Objects.requireNonNull(tipo, "tipo");
         Objects.requireNonNull(punto, "punto");
-        Objects.requireNonNull(familiaEsencial, "familiaEsencial");
+        funciones = Set.copyOf(funciones);
         necesidades = Set.copyOf(necesidades);
         recurseros = Map.copyOf(recurseros);
     }
 
+    /** Si alguna de sus funciones se muestra siempre. */
     public boolean esEsencial() {
-        return familiaEsencial.isPresent();
+        return funciones.stream().anyMatch(Funcion::siempreVisible);
     }
 
     /** Vacía si falta alguna de las dos sedes: nunca se inventa una distancia. */

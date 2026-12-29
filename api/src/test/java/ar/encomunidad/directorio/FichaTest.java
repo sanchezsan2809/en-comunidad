@@ -71,7 +71,7 @@ class FichaTest {
 
     private static Ficha ficha(String direccion, Dato... datos) {
         Institucion institucion = new Institucion("a", "Sede (ficticia)", new Localidad("Norte"),
-                new TipoInstitucion("Salud"), Optional.empty(), Optional.empty(), Set.of(), Map.of());
+                new TipoInstitucion("Salud"), Optional.empty(), Set.of(), Set.of(), Map.of());
         return new Ficha(institucion, Optional.ofNullable(direccion), List.of(), Optional.empty(), Optional.empty(),
                 List.of(), Optional.empty(), List.of(datos));
     }

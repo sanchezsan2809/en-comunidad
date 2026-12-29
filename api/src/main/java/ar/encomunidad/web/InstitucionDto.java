@@ -5,7 +5,6 @@ import ar.encomunidad.directorio.Gestion;
 import ar.encomunidad.directorio.Precision;
 import ar.encomunidad.red.Institucion;
 import ar.encomunidad.red.Necesidad;
-import ar.encomunidad.red.ServicioEsencial;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
@@ -20,7 +19,7 @@ record InstitucionDto(
         @Schema(nullable = true) String direccion,
         @Schema(nullable = true, description = "null si la fuente no la informa") Gestion gestion,
         @Schema(nullable = true, description = "null si la sede no tiene coordenadas confirmadas") PuntoDto punto,
-        @Schema(nullable = true, description = "Servicio de la red esencial al que pertenece") String servicioEsencial,
+        @Schema(description = "Las que cumple en la red, por nombre. Vacía si no se conoce ninguna") List<FuncionDto> funciones,
         List<Necesidad> necesidades) {
 
     @Schema(name = "Punto")
@@ -33,7 +32,7 @@ record InstitucionDto(
                 ficha.direccion().orElse(null),
                 ficha.gestion().orElse(null),
                 i.punto().map(p -> new PuntoDto(p.latitud(), p.longitud(), ficha.precision().orElse(null))).orElse(null),
-                i.familiaEsencial().map(ServicioEsencial::nombre).orElse(null),
+                FuncionDto.de(i.funciones().stream()),
                 i.necesidades().stream().sorted().toList());
     }
 }

@@ -39,10 +39,12 @@ public final class ConsultaDeRed {
     private RedCercana armar(Optional<Institucion> origen, Alcance alcance, Predicate<Institucion> filtro) {
         List<Efector> principales = new ArrayList<>();
         List<Efector> otrasSedes = new ArrayList<>();
-        Set<ServicioEsencial> familiasVistas = new HashSet<>();
+        Set<String> vistas = new HashSet<>();
         for (Efector e : ordenados(origen, Institucion::esEsencial)) {
-            ServicioEsencial familia = e.institucion().familiaEsencial().orElseThrow();
-            (familiasVistas.add(familia) ? principales : otrasSedes).add(e);
+            List<String> esenciales = e.institucion().funciones().stream()
+                    .filter(Funcion::siempreVisible).map(Funcion::codigo).toList();
+            // Basta con ser la primera en una función. addAll las anota todas y avisa si alguna era nueva.
+            (vistas.addAll(esenciales) ? principales : otrasSedes).add(e);
         }
 
         Predicate<Institucion> esOrigen = i -> origen.map(o -> o.id().equals(i.id())).orElse(false);

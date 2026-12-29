@@ -56,7 +56,7 @@ class ApiDeLecturaTest {
             "emergencias, ''",
             "desarrollo social, 1",
             "recreacion, 7"})
-    @DisplayName("La búsqueda ignora mayúsculas y tildes, y mira nombre, alias, necesidades y servicio esencial")
+    @DisplayName("La búsqueda ignora mayúsculas y tildes, y mira nombre, alias, necesidades y funciones")
     void busqueda(String q, String id) throws Exception {
         JsonNode r = leer("/api/v1/instituciones?q={q}", q);
         assertEquals(id.isEmpty() ? List.of() : List.of(id), ids(r));
@@ -89,11 +89,21 @@ class ApiDeLecturaTest {
     void camposSinDato() throws Exception {
         JsonNode sede = leer("/api/v1/instituciones/8").get("institucion");
         assertEquals(Set.of("id", "nombre", "alias", "localidad", "tipo", "direccion", "gestion", "punto",
-                "servicioEsencial", "necesidades"), Set.copyOf(sede.propertyNames()));
+                "funciones", "necesidades"), Set.copyOf(sede.propertyNames()));
         assertTrue(sede.get("punto").isNull());
-        assertTrue(sede.get("servicioEsencial").isNull());
+        assertTrue(sede.get("funciones").isEmpty());
         // Tiene punto, pero la fuente no informa su precisión.
         assertTrue(leer("/api/v1/instituciones/10").at("/institucion/punto/precision").isNull());
+    }
+
+    @Test
+    @DisplayName("Cada institución informa las funciones que cumple")
+    void funciones() throws Exception {
+        mvc.perform(get("/api/v1/instituciones/1"))
+                .andExpect(jsonPath("$.institucion.funciones", hasSize(1)))
+                .andExpect(jsonPath("$.institucion.funciones[0].codigo").value("desarrollo-social"))
+                .andExpect(jsonPath("$.institucion.funciones[0].nombre").value("Desarrollo social"))
+                .andExpect(jsonPath("$.institucion.funciones[0].siempreVisible").value(true));
     }
 
     @ParameterizedTest
@@ -155,7 +165,8 @@ class ApiDeLecturaTest {
                 .andExpect(jsonPath("$.necesidades[2].nombre").value("Salud"))
                 .andExpect(jsonPath("$.recurseros[*].clave", contains("delviso", "villarosa", "derqui")))
                 .andExpect(jsonPath("$.recurseros[2].anio").value(nullValue()))
-                .andExpect(jsonPath("$.serviciosEsenciales", contains("Cultura", "Desarrollo social", "Niñez")));
+                .andExpect(jsonPath("$.funciones[*].codigo", contains("cultura", "desarrollo-social", "ninez")))
+                .andExpect(jsonPath("$.funciones[*].nombre", contains("Cultura", "Desarrollo social", "Niñez")));
     }
 
     @Test

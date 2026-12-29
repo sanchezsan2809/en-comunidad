@@ -41,7 +41,8 @@ class ContratoTest {
     @DisplayName("El contrato marca como anulables los campos que pueden venir en null, y solo esos")
     void camposAnulables() throws Exception {
         JsonNode esquemas = JsonMapper.shared().readTree(leer()).at("/components/schemas");
-        assertEquals(Set.of("direccion", "gestion", "punto", "servicioEsencial"), anulables(esquemas.get("Institucion")));
+        assertEquals(Set.of("direccion", "gestion", "punto"), anulables(esquemas.get("Institucion")));
+        assertEquals(Set.of(), anulables(esquemas.get("Funcion")));
         assertEquals(Set.of("precision"), anulables(esquemas.get("Punto")));
         assertEquals(Set.of("origen"), anulables(esquemas.get("Red")));
         assertEquals(Set.of("localidad", "radioKm"), anulables(esquemas.get("Alcance")));

@@ -39,7 +39,8 @@ record RedDto(
 
     @Schema(name = "RedEsencial")
     record RedEsencialDto(
-            @Schema(description = "Una sede por servicio: la más cercana al origen") List<EfectorDto> principales,
+            @Schema(description = "Las sedes más cercanas al origen en al menos una de sus funciones siempre visibles")
+            List<EfectorDto> principales,
             List<EfectorDto> otrasSedes) {
     }
 

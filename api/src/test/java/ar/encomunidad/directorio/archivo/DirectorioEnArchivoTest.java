@@ -13,6 +13,7 @@ import ar.encomunidad.directorio.Ficha;
 import ar.encomunidad.directorio.Fuente;
 import ar.encomunidad.directorio.Vigencia;
 import ar.encomunidad.red.Coordenada;
+import ar.encomunidad.red.Funcion;
 import ar.encomunidad.red.Localidad;
 import java.io.IOException;
 import java.net.URI;
@@ -20,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -120,6 +122,27 @@ class DirectorioEnArchivoTest {
                 ficha.datos());
     }
 
+    @ParameterizedTest
+    @CsvSource({"Desarrollo social, desarrollo-social", "Niñez, ninez", "Niñez (0 a 3) y  familia, ninez-0-a-3-y-familia"})
+    @DisplayName("El servicio esencial pasa a ser una función siempre visible, con un código derivado del nombre")
+    void funciones(String nombre, String codigo) throws IOException {
+        DirectorioEnArchivo directorio = DirectorioEnArchivo.leer(guardar(conServicios(nombre, nombre)));
+        Set<Funcion> esperadas = Set.of(new Funcion(codigo, nombre, true));
+        assertEquals(esperadas, directorio.porId("a").orElseThrow().institucion().funciones());
+        assertEquals(esperadas, directorio.porId("b").orElseThrow().institucion().funciones());
+        assertTrue(DirectorioEnArchivo.leer(guardar(VALIDO)).porId("a").orElseThrow().institucion().funciones().isEmpty());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"Niñez, NIÑEZ, se escribe distinto", "Niñez, ¿?, no tiene letras ni números"})
+    @DisplayName("Dos servicios que darían el mismo código no se unen solos: se informa cuál corregir, sin citarlo")
+    void servicioAmbiguo(String deA, String deB, String detalle) throws IOException {
+        List<String> problemas = problemas(conServicios(deA, deB));
+        assertEquals(1, problemas.size(), problemas.toString());
+        assertTrue(problemas.getFirst().startsWith("institución b, campo servicioEsencial: " + detalle), problemas.toString());
+        assertFalse(problemas.toString().contains(deB), problemas.toString());
+    }
+
     @Test
     @DisplayName("Un archivo anterior, sin datos con fuente, se rechaza con un solo aviso")
     void versionAnterior() throws IOException {
@@ -210,6 +233,12 @@ class DirectorioEnArchivoTest {
             error = error.getCause();
         }
         assertEquals(DirectorioInvalidoException.class, error.getClass());
+    }
+
+    private static String conServicios(String deA, String deB) {
+        String vacio = "\"servicioEsencial\": null";
+        return VALIDO.replaceFirst(vacio, "\"servicioEsencial\": \"" + deA + "\"")
+                .replace(vacio, "\"servicioEsencial\": \"" + deB + "\"");
     }
 
     private static String conPerimetro(String localidad, String geometria) {

@@ -1,8 +1,8 @@
 package ar.encomunidad.directorio;
 
+import ar.encomunidad.red.Funcion;
 import ar.encomunidad.red.Institucion;
 import ar.encomunidad.red.Necesidad;
-import ar.encomunidad.red.ServicioEsencial;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.function.Predicate;
@@ -38,7 +38,7 @@ public final class BusquedaPorTexto implements Predicate<Ficha> {
                 i.localidad().nombre(),
                 i.necesidades().stream().sorted().map(Necesidad::etiqueta).collect(Collectors.joining(" ")),
                 String.join(" ", ficha.alias()),
-                i.familiaEsencial().map(ServicioEsencial::nombre).orElse(""));
+                i.funciones().stream().map(Funcion::nombre).sorted().collect(Collectors.joining(" ")));
         return normalizar(texto).contains(buscado);
     }
 
