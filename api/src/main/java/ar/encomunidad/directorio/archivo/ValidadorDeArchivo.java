@@ -1,5 +1,6 @@
 package ar.encomunidad.directorio.archivo;
 
+import ar.encomunidad.directorio.Atencion;
 import ar.encomunidad.directorio.Campo;
 import ar.encomunidad.directorio.Dato;
 import ar.encomunidad.directorio.Fecha;
@@ -9,6 +10,7 @@ import ar.encomunidad.directorio.Gestion;
 import ar.encomunidad.directorio.Perimetro;
 import ar.encomunidad.directorio.Precision;
 import ar.encomunidad.directorio.Recursero;
+import ar.encomunidad.directorio.Sede;
 import ar.encomunidad.directorio.Vigencia;
 import ar.encomunidad.directorio.archivo.ArchivoJson.DatoJson;
 import ar.encomunidad.directorio.archivo.ArchivoJson.FuenteJson;
@@ -36,6 +38,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -163,8 +166,9 @@ final class ValidadorDeArchivo {
         }
         Institucion institucion = new Institucion(i.id(), i.nombre(), localidad, new TipoInstitucion(i.tipo()), punto,
                 funcion.stream().collect(Collectors.toSet()), necesidades, asignadas);
-        return Optional.of(new Ficha(institucion, texto(i.direccion()), lista(i.alias()), gestion, precision,
-                fuentes, revisada, datos));
+        Sede sede = new Sede(UUID.randomUUID(), localidad, texto(i.direccion()), punto, precision);
+        return Optional.of(new Ficha(institucion, List.of(new Atencion(UUID.randomUUID(), sede, true)), lista(i.alias()),
+                gestion, fuentes, revisada, datos));
     }
 
     /**
@@ -220,7 +224,7 @@ final class ValidadorDeArchivo {
             Optional<Fuente> fuente = d.fuente() == null
                     ? Optional.empty() : fuente(i, donde + ".fuente", d.fuente());
             if (campo.isPresent() && estado.isPresent()) {
-                datos.add(new Dato(campo.get(), d.valor(), fuente, new Vigencia(estado.get(), desde),
+                datos.add(new Dato(UUID.randomUUID(), campo.get(), d.valor(), fuente, new Vigencia(estado.get(), desde),
                         texto(d.aclaracion())));
             }
         }

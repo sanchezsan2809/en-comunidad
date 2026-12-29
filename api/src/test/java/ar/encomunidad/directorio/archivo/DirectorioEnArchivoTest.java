@@ -112,14 +112,15 @@ class DirectorioEnArchivoTest {
         assertEquals(Optional.of(new Fecha("2026-11-24")), ficha.revisada());
         assertEquals(List.of(new Fuente("Fuente pública", Optional.of(URI.create("https://example.com/a")), Optional.empty())),
                 ficha.fuentes());
+        List<Dato> datos = ficha.datos();
         assertEquals(List.of(
-                new Dato(Campo.TELEFONO, "0230-400-0000",
+                new Dato(datos.getFirst().id(), Campo.TELEFONO, "0230-400-0000",
                         Optional.of(new Fuente("Zona Derqui", Optional.empty(), Optional.of(new Fecha("2024")))),
                         new Vigencia(Vigencia.Estado.CONFIRMADO, Optional.of(new Fecha("2026-12-01"))),
                         Optional.of("Solo de mañana")),
-                new Dato(Campo.CORREO, "sede@example.com", Optional.empty(),
+                new Dato(datos.getLast().id(), Campo.CORREO, "sede@example.com", Optional.empty(),
                         new Vigencia(Vigencia.Estado.POR_CONFIRMAR, Optional.empty()), Optional.empty())),
-                ficha.datos());
+                datos);
     }
 
     @ParameterizedTest
