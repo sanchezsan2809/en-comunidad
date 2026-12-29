@@ -6,6 +6,7 @@ const MAXIMO = 10
 const ESPERA_MS = 250
 
 interface Props {
+  etiqueta?: string
   inicial: string
   alElegir: (institucion: Institucion) => void
 }
@@ -13,7 +14,7 @@ interface Props {
 type Sugerencias = { tipo: 'cerradas' } | { tipo: 'error' } | { tipo: 'abiertas'; opciones: Institucion[] }
 
 /** Buscador con sugerencias. Sigue el patrón combobox de WAI-ARIA: el foco no sale del campo de texto. */
-export function Buscador({ inicial, alElegir }: Props) {
+export function Buscador({ etiqueta = 'Institución de partida', inicial, alElegir }: Props) {
   const [texto, setTexto] = useState(inicial)
   const [sugerencias, setSugerencias] = useState<Sugerencias>({ tipo: 'cerradas' })
   const [activa, setActiva] = useState(-1)
@@ -93,7 +94,7 @@ export function Buscador({ inicial, alElegir }: Props) {
 
   return (
     <>
-      <label htmlFor={`${id}-texto`}>Institución de partida</label>
+      <label htmlFor={`${id}-texto`}>{etiqueta}</label>
       <div className="search-wrap">
         <span aria-hidden="true">⌕</span>
         <input

@@ -4,11 +4,13 @@ import { useBusqueda } from './busqueda'
 import { AvisoSinDirectorio } from './componentes/AvisoSinDirectorio'
 import { BusquedaInvalida } from './componentes/BusquedaInvalida'
 import { Buscador } from './componentes/Buscador'
+import { ConSesion } from './componentes/ConSesion'
 import { Emergencias } from './componentes/Emergencias'
 import { Encabezado } from './componentes/Encabezado'
 import { Ficha } from './componentes/Ficha'
 import { Filtros } from './componentes/Filtros'
 import { SeccionDelMapa } from './componentes/mapa/SeccionDelMapa'
+import { PantallaDeCuentas } from './componentes/PantallaDeCuentas'
 import { Presentacion } from './componentes/Presentacion'
 import { MiRed } from './componentes/MiRed'
 import { PuntoDePartida } from './componentes/PuntoDePartida'
@@ -26,6 +28,14 @@ import { usePerimetros } from './usePerimetros'
 const SIN_DIRECTORIO = ['sin-conexion', 'directorio-no-disponible']
 
 export function App() {
+  return (
+    <ConSesion>
+      <Paginas />
+    </ConSesion>
+  )
+}
+
+function Paginas() {
   const { busqueda, cambiar, limpiar } = useBusqueda()
   const { estado, reintentar: reintentarCatalogos } = useCatalogos()
   const { resultado, error, cargando, reintentar } = useDirectorio(busqueda)
@@ -109,6 +119,9 @@ export function App() {
           setMiRedAbierta(true)
         }}
         alVerTodo={empezarDeNuevo}
+        alVerCuentas={() => {
+          cambiar({ vista: 'cuentas' })
+        }}
       />
       {/* Con el panel abierto, lo de afuera no se anuncia: el aviso va adentro. */}
       <p className="solo-lectores" role="status">
@@ -122,7 +135,7 @@ export function App() {
           fallo={miRed.fallo}
           persiste={miRed.persiste}
           aviso={avisoDeMiRed}
-          alVerFicha={resultado && !sinConexion ? abrirFicha : null}
+          alVerFicha={resultado && !sinConexion && !busqueda.vista ? abrirFicha : null}
           alQuitar={quitarDeMiRed}
           alReintentar={miRed.reintentar}
           alCerrar={() => {
@@ -131,74 +144,82 @@ export function App() {
           }}
         />
       )}
-      <main>
-        <aside aria-label="Buscador de instituciones">
-          <Presentacion />
-          {sinConexion && (
-            <AvisoSinDirectorio
-              mensaje={sinConexion}
-              alReintentar={() => {
-                reintentarCatalogos()
-                reintentar()
-                miRed.reintentar()
-              }}
-            />
-          )}
-          {!sinConexion && error && (
-            <BusquedaInvalida
-              error={error}
-              alVerSuLocalidad={() => {
-                cambiar({ alcance: undefined })
-              }}
-              alEmpezarDeNuevo={empezarDeNuevo}
-            />
-          )}
-          {estado.tipo !== 'error' && (
-            <section className="controls" aria-label="Búsqueda y filtros">
-              {/* La clave vuelve a escribir el nombre cuando cambia el origen, también al volver atrás. */}
-              <Buscador
-                key={`${String(reinicios)}-${origen?.id ?? ''}`}
-                inicial={origen?.nombre ?? ''}
-                alElegir={elegir}
-              />
-              {origen && <PuntoDePartida ref={tarjetaDeOrigen} institucion={origen} alVerFicha={abrirFicha} />}
-              <Filtros busqueda={busqueda} origen={origen} catalogos={catalogos} alCambiar={cambiar} />
-            </section>
-          )}
-          <Emergencias />
-          <p className="solo-lectores" role="status">
-            {resultado && !cargando && resumen(resultado)}
-          </p>
-          {!sinConexion && !error && !resultado && <p className="empty loading">Cargando instituciones…</p>}
-          {!sinConexion && resultado && (
-            <div className="answer" aria-busy={cargando}>
-              {resultado.red && <Referentes red={resultado.red} alAbrir={abrirFicha} />}
-              {ficha && (
-                <Ficha
-                  institucion={ficha}
-                  catalogos={catalogos}
-                  esOrigen={ficha.id === origen?.id}
-                  enMiRed={miRed.incluye(ficha)}
-                  persiste={miRed.persiste}
-                  alCambiarMiRed={cambiarMiRed}
-                  alCerrar={cerrarFicha}
-                  alUsarComoOrigen={elegir}
-                />
-              )}
-              <Resultados resultado={resultado} alAbrir={alTocar} />
-            </div>
-          )}
-        </aside>
-        <SeccionDelMapa
-          resultado={resultado}
-          perimetros={perimetros}
-          abierta={ficha}
-          alAbrir={alTocar}
-          alElegirLocalidad={(localidad) => {
-            cambiar({ localidad, origen: undefined, alcance: undefined })
+      {busqueda.vista === 'cuentas' ? (
+        <PantallaDeCuentas
+          alVolver={() => {
+            cambiar({ vista: undefined })
           }}
         />
-      </main>
+      ) : (
+        <main>
+          <aside aria-label="Buscador de instituciones">
+            <Presentacion />
+            {sinConexion && (
+              <AvisoSinDirectorio
+                mensaje={sinConexion}
+                alReintentar={() => {
+                  reintentarCatalogos()
+                  reintentar()
+                  miRed.reintentar()
+                }}
+              />
+            )}
+            {!sinConexion && error && (
+              <BusquedaInvalida
+                error={error}
+                alVerSuLocalidad={() => {
+                  cambiar({ alcance: undefined })
+                }}
+                alEmpezarDeNuevo={empezarDeNuevo}
+              />
+            )}
+            {estado.tipo !== 'error' && (
+              <section className="controls" aria-label="Búsqueda y filtros">
+                {/* La clave vuelve a escribir el nombre cuando cambia el origen, también al volver atrás. */}
+                <Buscador
+                  key={`${String(reinicios)}-${origen?.id ?? ''}`}
+                  inicial={origen?.nombre ?? ''}
+                  alElegir={elegir}
+                />
+                {origen && <PuntoDePartida ref={tarjetaDeOrigen} institucion={origen} alVerFicha={abrirFicha} />}
+                <Filtros busqueda={busqueda} origen={origen} catalogos={catalogos} alCambiar={cambiar} />
+              </section>
+            )}
+            <Emergencias />
+            <p className="solo-lectores" role="status">
+              {resultado && !cargando && resumen(resultado)}
+            </p>
+            {!sinConexion && !error && !resultado && <p className="empty loading">Cargando instituciones…</p>}
+            {!sinConexion && resultado && (
+              <div className="answer" aria-busy={cargando}>
+                {resultado.red && <Referentes red={resultado.red} alAbrir={abrirFicha} />}
+                {ficha && (
+                  <Ficha
+                    institucion={ficha}
+                    catalogos={catalogos}
+                    esOrigen={ficha.id === origen?.id}
+                    enMiRed={miRed.incluye(ficha)}
+                    persiste={miRed.persiste}
+                    alCambiarMiRed={cambiarMiRed}
+                    alCerrar={cerrarFicha}
+                    alUsarComoOrigen={elegir}
+                  />
+                )}
+                <Resultados resultado={resultado} alAbrir={alTocar} />
+              </div>
+            )}
+          </aside>
+          <SeccionDelMapa
+            resultado={resultado}
+            perimetros={perimetros}
+            abierta={ficha}
+            alAbrir={alTocar}
+            alElegirLocalidad={(localidad) => {
+              cambiar({ localidad, origen: undefined, alcance: undefined })
+            }}
+          />
+        </main>
+      )}
     </>
   )
 }

@@ -1,5 +1,5 @@
-import { vi } from 'vitest'
-import type { Catalogos, Dato, Efector, Ficha, Institucion, Perimetros, Red } from './api/cliente'
+import { expect, vi } from 'vitest'
+import type { Catalogos, Dato, Efector, Ficha, Institucion, Perimetros, Red, Usuario } from './api/cliente'
 
 /** Respuestas ficticias con la forma del contrato. Si la API cambia, dejan de compilar. */
 
@@ -157,8 +157,65 @@ function red(origen: Institucion | null, url: URL): Red {
   }
 }
 
+export const usuario = (cambios: Partial<Usuario> = {}): Usuario => ({
+  id: 'u1',
+  correo: 'admin@example.com',
+  rol: 'ADMINISTRACION',
+  activo: true,
+  debeCambiarClave: false,
+  institucion: null,
+  ...cambios,
+})
+
+export const CLAVE = 'clave correcta'
+
+/** Lo mínimo de las cuentas. Las pruebas cambian sus valores para simular lo que pasa en el servidor. */
+export interface Servidor {
+  /** Quién tiene la sesión abierta. */
+  sesion: Usuario | null
+  usuarios: Usuario[]
+  /** Lo que se mandó, en orden. */
+  enviados: { metodo: string; ruta: string; cuerpo: unknown }[]
+}
+
+function responderCuentas(servidor: Servidor, metodo: string, ruta: string, cuerpo: Record<string, unknown>): Response {
+  if (ruta === '/api/v1/sesion' && metodo === 'POST') {
+    const quien = servidor.usuarios.find((u) => u.correo === cuerpo.correo)
+    if (!quien || cuerpo.clave !== CLAVE) {
+      return Response.json({ codigo: 'ingreso-incorrecto', detail: 'El correo o la clave no son correctos.' }, { status: 401 })
+    }
+    servidor.sesion = quien
+  } else if (ruta === '/api/v1/sesion' && metodo === 'DELETE') {
+    servidor.sesion = null
+    return new Response(null, { status: 204 })
+  } else if (ruta === '/api/v1/sesion/clave' && servidor.sesion) {
+    servidor.sesion = { ...servidor.sesion, debeCambiarClave: false }
+  }
+  if (ruta.startsWith('/api/v1/sesion')) {
+    return Response.json({ usuario: servidor.sesion })
+  }
+  if (!servidor.sesion) {
+    return problema(401, 'sin-sesion')
+  }
+  if (metodo === 'GET') {
+    return Response.json({ usuarios: servidor.usuarios })
+  }
+  const { institucion: representada, generarClave, ...cambios } = cuerpo
+  const id = metodo === 'POST' ? `u${String(servidor.usuarios.length + 1)}` : ruta.split('/').at(-1)
+  const elegida = [CEIBOS, TREBOL].find((i) => i.id === representada)
+  const cambiado = {
+    ...(servidor.usuarios.find((u) => u.id === id) ?? usuario({ debeCambiarClave: true })),
+    ...cambios,
+    ...(representada !== undefined && { institucion: elegida ? { id: elegida.id, nombre: elegida.nombre } : null }),
+    id,
+  } as Usuario
+  servidor.usuarios = [...servidor.usuarios.filter((u) => u.id !== id), cambiado]
+  return Response.json({ usuario: cambiado, claveTemporal: metodo === 'POST' || generarClave ? 'abcd-efgh-jkmn-pqrs' : null })
+}
+
 /** Reemplaza `fetch` por una API mínima. Devuelve las rutas pedidas, en orden. */
-export function simularApi(): string[] {
+export function simularApi(servidor: Servidor = { sesion: null, usuarios: [], enviados: [] }): string[] {
+  document.cookie = 'XSRF-TOKEN=token-de-prueba'
   const todas = [CEIBOS, TREBOL, MERENDERO, CULTURA]
   const pedidas: string[] = []
   const responder = (url: URL): Response => {
@@ -198,7 +255,16 @@ export function simularApi(): string[] {
   }
   vi.stubGlobal(
     'fetch',
-    vi.fn((ruta: string) => {
+    vi.fn((ruta: string, pedido?: RequestInit) => {
+      if (/sesion|usuarios/.test(ruta)) {
+        const metodo = pedido?.method ?? 'GET'
+        const cuerpo = typeof pedido?.body === 'string' ? (JSON.parse(pedido.body) as Record<string, unknown>) : {}
+        if (metodo !== 'GET') {
+          servidor.enviados.push({ metodo, ruta, cuerpo })
+          expect(pedido?.headers).toMatchObject({ 'X-XSRF-TOKEN': 'token-de-prueba' })
+        }
+        return Promise.resolve(responderCuentas(servidor, metodo, ruta, cuerpo))
+      }
       pedidas.push(ruta)
       return Promise.resolve(responder(new URL(ruta, 'http://localhost')))
     }),

@@ -7,13 +7,28 @@ export type Ficha = components['schemas']['Ficha']
 export type Fuente = components['schemas']['Fuente']
 export type GrupoDeDatos = components['schemas']['GrupoDeDatos']
 export type Institucion = components['schemas']['Institucion']
+export type CuentaConClave = components['schemas']['CuentaConClave']
+export type Rol = Usuario['rol']
+export type Usuario = components['schemas']['Usuario']
 export type Perimetros = components['schemas']['Localidades']
 export type Red = components['schemas']['Red']
 export type Vigencia = components['schemas']['Vigencia']
 export type CodigoDeNecesidad = Institucion['necesidades'][number]
 
-type Rutas = keyof paths
+type Rutas = { [R in keyof paths]: paths[R] extends { get: { responses: { 200: unknown } } } ? R : never }[keyof paths]
 type Exito<R extends Rutas> = paths[R]['get']['responses'][200]['content']['application/json']
+type Metodo = 'post' | 'put' | 'patch' | 'delete'
+type RutasCon<M extends Metodo> = { [R in keyof paths]: paths[R] extends Record<M, object> ? R : never }[keyof paths]
+type Cuerpo<R extends keyof paths, M extends Metodo> = paths[R][M] extends {
+  requestBody: { content: { 'application/json': infer C } }
+}
+  ? C
+  : undefined
+type Resultado<R extends keyof paths, M extends Metodo> = paths[R][M] extends {
+  responses: Record<number, { content: Record<string, infer C> }>
+}
+  ? C
+  : undefined
 type Parametros<R extends Rutas> = paths[R]['get']['parameters'] extends { query?: infer Q extends object } ? Q : undefined
 type EnLaRuta<R extends Rutas> = paths[R]['get']['parameters'] extends { path: infer P extends object } ? P : undefined
 
@@ -39,11 +54,50 @@ const sinConexion = () => new ErrorDeApi('sin-conexion', 'No pudimos conectarnos
 
 /** Hace un GET. Las rutas, los parámetros y la respuesta salen del contrato de la API. */
 export async function pedir<R extends Rutas>(ruta: R, opciones: Opciones<R> = {}): Promise<Exito<R>> {
+  return (await responder(armarUrl(ruta, opciones.ruta, opciones.consulta), { signal: opciones.senal ?? null })) as Exito<R>
+}
+
+/**
+ * Pide un cambio. Repite en una cabecera el token que la API deja en una cookie: así comprueba que el pedido salió de esta
+ * página y no de otro sitio.
+ */
+export async function enviar<M extends Metodo, R extends RutasCon<M>>(
+  metodo: M,
+  ruta: R,
+  cuerpo: Cuerpo<R, M>,
+  enLaRuta?: { id: string },
+): Promise<Resultado<R, M>> {
+  const intentar = async () =>
+    (await responder(armarUrl(ruta, enLaRuta, undefined), {
+      method: metodo.toUpperCase(),
+      headers: { 'X-XSRF-TOKEN': token() ?? '', ...(cuerpo !== undefined && { 'Content-Type': 'application/json' }) },
+      ...(cuerpo !== undefined && { body: JSON.stringify(cuerpo) }),
+    })) as Resultado<R, M>
+  if (!token()) {
+    await pedir('/api/v1/sesion')
+  }
+  try {
+    return await intentar()
+  } catch (error) {
+    if (!(error instanceof ErrorDeApi && error.codigo === 'csrf-invalido')) {
+      throw error
+    }
+    // Otra pestaña pudo cambiar el token entre que se leyó y se mandó. El pedido no llegó a procesarse: se repite una vez.
+    await pedir('/api/v1/sesion')
+    return intentar()
+  }
+}
+
+function token(): string | undefined {
+  return /(?:^|; )XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1]
+}
+
+async function responder(url: string, pedido: RequestInit): Promise<unknown> {
   let respuesta: Response
   try {
-    respuesta = await fetch(armarUrl(ruta, opciones.ruta, opciones.consulta), {
-      headers: { Accept: 'application/json, application/problem+json' },
-      signal: opciones.senal ?? null,
+    respuesta = await fetch(url, {
+      ...pedido,
+      headers: { Accept: 'application/json, application/problem+json', ...(pedido.headers as Record<string, string>) },
     })
   } catch (error) {
     throw fueCancelada(error) ? error : sinConexion()
@@ -52,7 +106,7 @@ export async function pedir<R extends Rutas>(ruta: R, opciones: Opciones<R> = {}
     throw await leerError(respuesta)
   }
   try {
-    return (await respuesta.json()) as Exito<R>
+    return respuesta.status === 204 ? undefined : await respuesta.json()
   } catch (error) {
     throw fueCancelada(error) ? error : sinConexion()
   }

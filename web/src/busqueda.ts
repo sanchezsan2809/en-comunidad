@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 
-const CAMPOS = ['origen', 'alcance', 'localidad', 'tipo', 'necesidad', 'recursero', 'conPunto'] as const
+const CAMPOS = ['origen', 'alcance', 'localidad', 'tipo', 'necesidad', 'recursero', 'conPunto', 'vista'] as const
 
-/** Lo que la persona eligió, tal como está en la URL. Los valores se validan al consultar, no al leerlos. */
+/** Lo que la persona eligió, tal como está en la URL. `vista` es la pantalla, si no es la del directorio. Los valores se validan al consultar, no al leerlos. */
 export type Busqueda = Partial<Record<(typeof CAMPOS)[number], string>>
 
 export function leerBusqueda(search: string): Busqueda {

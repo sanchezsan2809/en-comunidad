@@ -1,10 +1,13 @@
+import { MenuDeCuenta } from './MenuDeCuenta'
+
 interface Props {
   guardadas: number
   alAbrirMiRed: () => void
   alVerTodo: () => void
+  alVerCuentas: () => void
 }
 
-export function Encabezado({ guardadas, alAbrirMiRed, alVerTodo }: Props) {
+export function Encabezado({ guardadas, alAbrirMiRed, alVerTodo, alVerCuentas }: Props) {
   return (
     <header>
       <a className="brand" href="/">
@@ -21,6 +24,7 @@ export function Encabezado({ guardadas, alAbrirMiRed, alVerTodo }: Props) {
       <button type="button" className="light-button" onClick={alVerTodo}>
         Ver todo Pilar
       </button>
+      <MenuDeCuenta alVerCuentas={alVerCuentas} />
     </header>
   )
 }
