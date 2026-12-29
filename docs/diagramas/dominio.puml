@@ -125,18 +125,41 @@ package "ar.encomunidad.directorio" {
 
   class Ficha <<record>> {
     + institucion : Institucion
-    + direccion : Optional<String>
+    + atenciones : List<Atencion>
     + alias : List<String>
     + gestion : Optional<Gestion>
-    + precision : Optional<Precision>
     + fuentes : List<Fuente>
     + revisada : Optional<Fecha>
     + datos : List<Dato>
     --
+    + direccion() : Optional<String>
+    + precision() : Optional<Precision>
     + fuentesDifieren(campo : Campo) : boolean
   }
 
-  class Dato <<record>> <<value object>> {
+  class Atencion <<record>> {
+    + id : UUID
+    + principal : boolean
+  }
+
+  class Sede <<record>> {
+    + id : UUID
+    + direccion : Optional<String>
+    + punto : Optional<Coordenada>
+    + precision : Optional<Precision>
+  }
+
+  class Cobertura <<record>> {
+    + id : UUID
+    + vigencia : Vigencia
+    --
+    + territorioInformado() : boolean
+    + atiende(localidad : Localidad) : boolean
+    + estaVigente() : boolean
+  }
+
+  class Dato <<record>> {
+    + id : UUID
     + campo : Campo
     + valor : String
     + fuente : Optional<Fuente>
@@ -204,6 +227,13 @@ RadioEnKm --> "centro\n1" Coordenada
 Directorio ..> Ficha
 Ficha --> "institucion\n1" Institucion
 Ficha *--> "datos\n*" Dato
+Ficha *--> "atenciones\n1..*" Atencion
+Atencion --> "sede\n1" Sede
+Sede --> "localidad\n1" Localidad
+Cobertura --> "atencion\n1" Atencion
+Cobertura --> "funcion\n1" Funcion
+Cobertura --> "localidades\n*" Localidad
+Cobertura --> "fuente\n0..1" Fuente
 Ficha --> "fuentes\n*" Fuente
 Ficha --> "revisada\n0..1" Fecha
 Dato --> "campo\n1" Campo
@@ -245,6 +275,12 @@ end note
 note right of Efector
   distanciaKm vacía cuando alguna de las
   sedes no tiene coordenadas confirmadas.
+end note
+
+note bottom of Cobertura
+  Sin localidades: territorio sin informar.
+  Las funciones de una institución salen de
+  sus coberturas no descartadas.
 end note
 
 note right of Ficha
