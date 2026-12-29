@@ -193,7 +193,7 @@ package "ar.encomunidad.auditoria" {
 }
 
 package "ar.encomunidad.cuentas" {
-  class Usuario <<E3>> {
+  class Usuario <<record>> {
     + id : UUID
     + correo : String
     + rol : Rol
@@ -201,10 +201,11 @@ package "ar.encomunidad.cuentas" {
     + debeCambiarClave : boolean
     + institucion : Optional<UUID>
     --
-    + puedeRevisar() : boolean
+    + puede(necesario : Rol) : boolean
+    .. con la revisión ..
     + representaA(institucion : UUID) : boolean
   }
-  enum Rol <<E3>> {
+  enum Rol {
     CONSULTA
     REVISION
     ADMINISTRACION
