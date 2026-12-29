@@ -60,6 +60,35 @@ class ConsultaDeRedTest {
     }
 
     @Test
+    @DisplayName("RF-07: con dos funciones siempre visibles aparece una sola vez, y es principal si es la primera en alguna")
+    void variasFunciones() {
+        Funcion ninez = new Funcion("ninez", "Niñez", true);
+        Funcion cultura = new Funcion("cultura", "Cultura", true);
+        Institucion cerca = conFunciones("cerca", NORTE, -34.41, Set.of(ninez));
+        Institucion ambas = conFunciones("ambas", NORTE, -34.42, Set.of(ninez, cultura));
+        Institucion lejos = conFunciones("lejos", NORTE, -34.43, Set.of(ninez, cultura));
+        RedCercana red = new ConsultaDeRed(List.of(escuela, lejos, ambas, cerca))
+                .desde(escuela, new MismaLocalidad(NORTE), Filtros.ninguno());
+        assertEquals(List.of("cerca", "ambas"), ids(red.principales()));
+        assertEquals(List.of("lejos"), ids(red.otrasSedes()));
+        assertTrue(red.efectores().isEmpty());
+    }
+
+    @Test
+    @DisplayName("RF-07: una función que no es siempre visible no suma a la red esencial")
+    void funcionNoVisible() {
+        Funcion mediacion = new Funcion("mediacion", "Mediación", false);
+        Institucion sede = conFunciones("sede", NORTE, -34.41, Set.of(mediacion));
+        Institucion vecina = conFunciones("vecina", SUR, -34.42, Set.of(mediacion));
+        Institucion mixta = conFunciones("mixta", SUR, -34.43, Set.of(mediacion, new Funcion("ninez", "Niñez", true)));
+        RedCercana red = new ConsultaDeRed(List.of(escuela, sede, vecina, mixta))
+                .desde(escuela, new MismaLocalidad(NORTE), Filtros.ninguno());
+        assertEquals(List.of("sede"), ids(red.efectores()), "respeta el alcance, como cualquier otra");
+        assertEquals(List.of("mixta"), ids(red.principales()));
+        assertTrue(red.otrasSedes().isEmpty());
+    }
+
+    @Test
     @DisplayName("RF-07: también con solo el filtro de recursero, caso que el MVP no cumple")
     void redEsencialSoloConRecursero() {
         RedCercana red = consulta.explorar(new TodoElPartido(), Filtros.porRecursero("zona-a"));
@@ -70,7 +99,7 @@ class ConsultaDeRedTest {
     @DisplayName("RF-12: un recursero suma sedes externas sin cambiar su localidad")
     void sedeExterna() {
         Institucion externa = new Institucion("externa", "externa", SUR, new TipoInstitucion("Salud"),
-                Optional.empty(), Optional.empty(), Set.of(Necesidad.SALUD), Map.of("zona-a", Set.of(NORTE)));
+                Optional.empty(), Set.of(), Set.of(Necesidad.SALUD), Map.of("zona-a", Set.of(NORTE)));
         ConsultaDeRed conExterna = new ConsultaDeRed(List.of(externa));
         assertEquals(0, conExterna.explorar(new MismaLocalidad(NORTE), Filtros.ninguno()).efectores().size());
         RedCercana red = conExterna.explorar(new MismaLocalidad(NORTE, Optional.of("zona-a")),
@@ -90,8 +119,13 @@ class ConsultaDeRedTest {
     }
 
     private static Institucion institucion(String id, Localidad localidad, Double latitud, String familia) {
+        return conFunciones(id, localidad, latitud,
+                familia == null ? Set.of() : Set.of(new Funcion(familia, familia, true)));
+    }
+
+    private static Institucion conFunciones(String id, Localidad localidad, Double latitud, Set<Funcion> funciones) {
         return new Institucion(id, id, localidad, new TipoInstitucion("General"),
                 Optional.ofNullable(latitud).map(l -> new Coordenada(l, -58.9)),
-                Optional.ofNullable(familia).map(ServicioEsencial::new), Set.of(), Map.of());
+                funciones, Set.of(), Map.of());
     }
 }

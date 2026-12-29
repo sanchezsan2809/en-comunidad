@@ -12,7 +12,7 @@ export const institucion = (cambios: Partial<Institucion>): Institucion => ({
   direccion: 'Calle Ficticia s/n',
   gestion: 'ESTATAL',
   punto: { latitud: -34.4, longitud: -58.8, precision: 'FUENTE' },
-  servicioEsencial: null,
+  funciones: [],
   necesidades: ['SALUD'],
   ...cambios,
 })
@@ -41,12 +41,13 @@ export const MERENDERO = institucion({
   punto: null,
   necesidades: ['ALIMENTACION_Y_APOYO_MATERIAL'],
 })
-export const CULTURA = institucion({ id: '4', nombre: 'Casa de Cultura Norte (ficticia)', servicioEsencial: 'Cultura' })
+const FUNCION_CULTURA = { codigo: 'cultura', nombre: 'Cultura', siempreVisible: true }
+export const CULTURA = institucion({ id: '4', nombre: 'Casa de Cultura Norte (ficticia)', funciones: [FUNCION_CULTURA] })
 export const CULTURA_SUR = institucion({
   id: '5',
   nombre: 'Casa de Cultura Sur (ficticia)',
   localidad: 'Sur',
-  servicioEsencial: 'Cultura',
+  funciones: [FUNCION_CULTURA],
 })
 
 const dato = (valor: string, cambios: Partial<Dato> = {}): Dato => ({
@@ -97,7 +98,7 @@ const CATALOGOS: Catalogos = {
     { clave: 'delviso', nombre: 'Consejo Territorial Del Viso', anio: 2026 },
     { clave: 'derqui', nombre: 'Zona Derqui', anio: null },
   ],
-  serviciosEsenciales: ['Cultura'],
+  funciones: [FUNCION_CULTURA],
 }
 
 const cuadrado = (lon: number, lat: number) => [

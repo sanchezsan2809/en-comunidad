@@ -133,10 +133,10 @@ export interface components {
             tipo: "localidad" | "radio" | "partido";
         };
         Catalogos: {
+            funciones: components["schemas"]["Funcion"][];
             localidades: string[];
             necesidades: components["schemas"]["Necesidad"][];
             recurseros: components["schemas"]["Recursero"][];
-            serviciosEsenciales: string[];
             tipos: string[];
         };
         Dato: {
@@ -179,6 +179,13 @@ export interface components {
             fecha: string | null;
             nombre: string;
         };
+        Funcion: {
+            /** @example desarrollo-social */
+            codigo: string;
+            nombre: string;
+            /** @description true si quienes la cumplen se muestran en todas las consultas */
+            siempreVisible: boolean;
+        };
         Geometria: {
             /** @description Polígonos, anillos y puntos [longitud, latitud] */
             coordinates: number[][][][];
@@ -195,6 +202,8 @@ export interface components {
         Institucion: {
             alias: string[];
             direccion: string | null;
+            /** @description Las que cumple en la red, por nombre. Vacía si no se conoce ninguna */
+            funciones: components["schemas"]["Funcion"][];
             /**
              * @description null si la fuente no la informa
              * @enum {string|null}
@@ -210,8 +219,6 @@ export interface components {
             nombre: string;
             /** @description null si la sede no tiene coordenadas confirmadas */
             punto: components["schemas"]["Punto"] | null;
-            /** @description Servicio de la red esencial al que pertenece */
-            servicioEsencial: string | null;
             tipo: string;
         };
         Instituciones: {
@@ -278,7 +285,7 @@ export interface components {
         };
         RedEsencial: {
             otrasSedes: components["schemas"]["Efector"][];
-            /** @description Una sede por servicio: la más cercana al origen */
+            /** @description Las sedes más cercanas al origen en al menos una de sus funciones siempre visibles */
             principales: components["schemas"]["Efector"][];
         };
         Vigencia: {

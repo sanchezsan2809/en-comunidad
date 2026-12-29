@@ -5,7 +5,6 @@ import ar.encomunidad.directorio.Ficha;
 import ar.encomunidad.red.Institucion;
 import ar.encomunidad.red.Localidad;
 import ar.encomunidad.red.Necesidad;
-import ar.encomunidad.red.ServicioEsencial;
 import ar.encomunidad.web.CatalogosDto.NecesidadDto;
 import ar.encomunidad.web.CatalogosDto.RecurseroDto;
 import ar.encomunidad.web.LocalidadesDto.LocalidadDto;
@@ -42,7 +41,7 @@ class CatalogosController {
                         .map(r -> new RecurseroDto(r.clave(), r.nombre(),
                                 r.anio().isPresent() ? r.anio().getAsInt() : null))
                         .toList(),
-                ordenados(instituciones().flatMap(i -> i.familiaEsencial().stream()).map(ServicioEsencial::nombre)));
+                FuncionDto.de(instituciones().flatMap(i -> i.funciones().stream())));
     }
 
     @GetMapping("/localidades")

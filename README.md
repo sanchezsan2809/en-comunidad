@@ -92,7 +92,7 @@ cd api
 ENCOMUNIDAD_DIRECTORIO_RUTA=../datos-reales/directorio.json ./mvnw spring-boot:run
 ```
 
-El exportador copia una lista explícita de campos y se detiene ante uno que no conoce. En pantalla informa solo cantidades. Si un dato no es válido, la API no arranca y dice qué institución y qué campo corregir, sin mostrar el valor. Un archivo generado con una versión anterior hay que volver a exportarlo.
+El exportador copia una lista explícita de campos y se detiene ante uno que no conoce. En pantalla informa solo cantidades. Si un dato no es válido, la API no arranca y dice qué institución y qué campo corregir, sin mostrar el valor. También pasa si un mismo servicio esencial está escrito de dos formas: hay que unificarlo. Un archivo generado con una versión anterior hay que volver a exportarlo.
 
 #### Revisar los contactos
 
@@ -185,16 +185,17 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `directorio
 
 - **Alcance** (Strategy): `MismaLocalidad`, `RadioEnKm` y `TodoElPartido` deciden qué entra en la consulta.
 - **Filtros** (Specification): tipo, necesidad y recursero se combinan con `and`, `or` y `negate`.
-- **ConsultaDeRed** arma el resultado. La red esencial se devuelve siempre, sin importar alcance ni filtros.
-- **Necesidad** (enum), **Localidad**, **TipoInstitucion**, **ServicioEsencial** y **Coordenada** (value objects) reemplazan los textos sueltos.
+- **ConsultaDeRed** arma el resultado. La red esencial se devuelve siempre, sin importar alcance ni filtros, y una institución aparece una sola vez aunque cumpla varias funciones.
+- **Necesidad** (enum), **Localidad**, **TipoInstitucion**, **Funcion** y **Coordenada** (value objects) reemplazan los textos sueltos.
 
-El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/dominio.puml).
+El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/dominio.puml), y lo que falta construir, en [`docs/diagramas/articulacion.puml`](docs/diagramas/articulacion.puml).
 
 ### Glosario
 
 - **Efector:** institución que aparece en el resultado de una consulta, con su distancia al origen cuando se puede medir.
 - **Recursero:** guía de recursos que agrupa instituciones y les asigna las localidades que atienden, aunque su sede esté en otra.
-- **Red esencial:** servicios (por ejemplo, Niñez) que se muestran siempre, con una sede principal por servicio.
+- **Función:** lo que una institución cumple en la red, por ejemplo Niñez. No es su tipo, y puede cumplir varias.
+- **Red esencial:** quienes cumplen una función marcada como siempre visible. Una sede es principal si es la primera en al menos una de esas funciones: la más cercana, cuando se puede medir.
 - **Alcance:** hasta dónde llega una consulta: la localidad, un radio en kilómetros o todo el partido.
 
 ### Reglas y pruebas
@@ -203,7 +204,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 | --- | --- | --- |
 | RF-03 | El alcance inicial es toda la localidad, sin imponer un radio. | `ConsultaDeRedTest.localidadCompleta` |
 | RF-04 | Se puede ampliar a 5 km en línea recta. Las sedes sin coordenadas quedan afuera y nunca se inventa una distancia. | `ConsultaDeRedTest.radio`, `ConsultaDeRedTest.sinDistanciaInventada` |
-| RF-07 | La red esencial se ve siempre, aunque exceda el alcance y los filtros. | `ConsultaDeRedTest.redEsencial`, `ConsultaDeRedTest.redEsencialSoloConRecursero` |
+| RF-07 | La red esencial se ve siempre, aunque exceda el alcance y los filtros. | `ConsultaDeRedTest.redEsencial`, `ConsultaDeRedTest.redEsencialSoloConRecursero`, `ConsultaDeRedTest.variasFunciones`, `ConsultaDeRedTest.funcionNoVisible` |
 | RF-12 | La consulta por recursero suma las sedes externas que ese recursero asigna a la localidad de origen, sin cambiar su localidad real. | `ConsultaDeRedTest.sedeExterna` |
 | RF-13 | Cada dato conserva su fuente. Si dos fuentes informan distinto la dirección o el horario, se conservan las dos y la ficha lo avisa. | `FichaTest.fuentesQueDifieren` |
 | RF-28 | Cada dato tiene una vigencia: confirmado, por confirmar o descartado. | `DirectorioEnArchivoTest.datosConFuente` |
@@ -212,7 +213,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 
 ### Enum y value objects, no entidades
 
-`Necesidad` es un enum porque el conjunto es cerrado y conocido: son las ocho del MVP, y el compilador impide usar una que no exista. `Localidad`, `TipoInstitucion` y `ServicioEsencial` no tienen identidad ni ciclo de vida propios: dos con el mismo nombre son la misma, así que son value objects inmutables que se comparan por valor. Pasarían a ser entidades solo si tuvieran datos propios que cambien con el tiempo, y hoy no los tienen.
+`Necesidad` es un enum porque el conjunto es cerrado y conocido: son las ocho del MVP, y el compilador impide usar una que no exista. `Localidad`, `TipoInstitucion` y `Funcion` no tienen identidad ni ciclo de vida propios: dos con los mismos valores son la misma, así que son value objects inmutables que se comparan por valor. Pasarían a ser entidades solo si tuvieran datos propios que cambien con el tiempo, y hoy no los tienen.
 
 `Dato`, `Fuente`, `Vigencia` y `Fecha` también son value objects: mientras el directorio sea un archivo, un dato no tiene identidad ni historial. En el entregable 3, con propuestas y revisión, `Dato` pasa a ser una entidad.
 

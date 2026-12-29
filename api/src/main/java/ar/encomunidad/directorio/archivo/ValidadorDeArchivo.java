@@ -16,24 +16,28 @@ import ar.encomunidad.directorio.archivo.ArchivoJson.GeometriaJson;
 import ar.encomunidad.directorio.archivo.ArchivoJson.InstitucionJson;
 import ar.encomunidad.directorio.archivo.ArchivoJson.RecurseroJson;
 import ar.encomunidad.red.Coordenada;
+import ar.encomunidad.red.Funcion;
 import ar.encomunidad.red.Institucion;
 import ar.encomunidad.red.Localidad;
 import ar.encomunidad.red.Necesidad;
-import ar.encomunidad.red.ServicioEsencial;
 import ar.encomunidad.red.TipoInstitucion;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Convierte el JSON en fichas y junta todos los problemas en una sola pasada.
@@ -45,6 +49,7 @@ final class ValidadorDeArchivo {
     private final List<String> problemas = new ArrayList<>();
     private final Map<String, Localidad> localidades = new LinkedHashMap<>();
     private final Map<String, Recursero> recurseros = new LinkedHashMap<>();
+    private final Map<String, Funcion> funciones = new HashMap<>();
 
     ValidadorDeArchivo(String ruta) {
         this.ruta = ruta;
@@ -136,6 +141,7 @@ final class ValidadorDeArchivo {
         if (precision.isPresent() && i.latitud() == null && i.longitud() == null) {
             problema(i, "precision", "está informada, pero faltan las coordenadas");
         }
+        Optional<Funcion> funcion = funcion(i);
         Optional<Gestion> gestion = opcion(i, "gestion", i.gestion(), Gestion::valueOf);
         Set<Necesidad> necesidades = new LinkedHashSet<>();
         for (String n : lista(i.necesidades())) {
@@ -156,9 +162,41 @@ final class ValidadorDeArchivo {
             return Optional.empty();
         }
         Institucion institucion = new Institucion(i.id(), i.nombre(), localidad, new TipoInstitucion(i.tipo()), punto,
-                texto(i.servicioEsencial()).map(ServicioEsencial::new), necesidades, asignadas);
+                funcion.stream().collect(Collectors.toSet()), necesidades, asignadas);
         return Optional.of(new Ficha(institucion, texto(i.direccion()), lista(i.alias()), gestion, precision,
                 fuentes, revisada, datos));
+    }
+
+    /**
+     * El archivo nombra un servicio esencial y acá pasa a ser una función siempre visible. Si dos nombres distintos dieran
+     * el mismo código, se unirían dos servicios sin que nadie lo decida: por eso se rechaza.
+     */
+    private Optional<Funcion> funcion(InstitucionJson i) {
+        String campo = "servicioEsencial";
+        Optional<String> nombre = texto(i.servicioEsencial());
+        if (nombre.isEmpty()) {
+            return Optional.empty();
+        }
+        String codigo = codigo(nombre.get());
+        if (codigo.isEmpty()) {
+            problema(i, campo, "no tiene letras ni números");
+            return Optional.empty();
+        }
+        Funcion nueva = new Funcion(codigo, nombre.get(), true);
+        Funcion anterior = funciones.putIfAbsent(codigo, nueva);
+        if (anterior != null && !anterior.equals(nueva)) {
+            problema(i, campo, "se escribe distinto que en otra institución: hay que unificar el nombre");
+            return Optional.empty();
+        }
+        return Optional.of(nueva);
+    }
+
+    /** «Desarrollo social» pasa a «desarrollo-social». */
+    private static String codigo(String nombre) {
+        return Normalizer.normalize(nombre, Normalizer.Form.NFD).toLowerCase(Locale.ROOT)
+                .replaceAll("\\p{M}", "")
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-|-$", "");
     }
 
     private List<Dato> datos(InstitucionJson i) {

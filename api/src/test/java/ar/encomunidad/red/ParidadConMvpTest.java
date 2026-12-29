@@ -83,7 +83,7 @@ class ParidadConMvpTest {
                 .map(t -> t.split("=", -1))
                 .collect(Collectors.toMap(p -> p[0], p -> conjunto(p[1], ",", Localidad::new)));
         return new Institucion(f[0], f[1], new Localidad(f[2]), new TipoInstitucion(f[3]), punto,
-                opcional(f[6]).map(ServicioEsencial::new), conjunto(f[7], ";", Necesidad::desdeEtiqueta), recurseros);
+                opcional(f[6]).map(s -> new Funcion(s, s, true)).stream().collect(Collectors.toSet()), conjunto(f[7], ";", Necesidad::desdeEtiqueta), recurseros);
     }
 
     private static <T> Set<T> conjunto(String texto, String separador, Function<String, T> convertir) {

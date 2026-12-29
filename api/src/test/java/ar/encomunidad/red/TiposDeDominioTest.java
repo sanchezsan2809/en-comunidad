@@ -49,17 +49,19 @@ class TiposDeDominioTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", " ", "\t", " \n "})
-    @DisplayName("ServicioEsencial, Localidad y TipoInstitucion rechazan texto en blanco")
+    @DisplayName("Funcion, Localidad y TipoInstitucion rechazan texto en blanco")
     void textoEnBlanco(String texto) {
-        assertThrows(IllegalArgumentException.class, () -> new ServicioEsencial(texto));
+        assertThrows(IllegalArgumentException.class, () -> new Funcion(texto, "Niñez", true));
+        assertThrows(IllegalArgumentException.class, () -> new Funcion("ninez", texto, true));
         assertThrows(IllegalArgumentException.class, () -> new Localidad(texto));
         assertThrows(IllegalArgumentException.class, () -> new TipoInstitucion(texto));
     }
 
     @Test
-    @DisplayName("ServicioEsencial, Localidad y TipoInstitucion rechazan null")
+    @DisplayName("Funcion, Localidad y TipoInstitucion rechazan null")
     void textoNulo() {
-        assertThrows(NullPointerException.class, () -> new ServicioEsencial(null));
+        assertThrows(NullPointerException.class, () -> new Funcion(null, "Niñez", true));
+        assertThrows(NullPointerException.class, () -> new Funcion("ninez", null, true));
         assertThrows(NullPointerException.class, () -> new Localidad(null));
         assertThrows(NullPointerException.class, () -> new TipoInstitucion(null));
     }
@@ -67,7 +69,7 @@ class TiposDeDominioTest {
     @Test
     @DisplayName("Los value objects comparan el texto exacto: no normalizan mayúsculas ni tildes")
     void sinNormalizar() {
-        List<Function<String, Object>> tipos = List.of(ServicioEsencial::new, Localidad::new, TipoInstitucion::new);
+        List<Function<String, Object>> tipos = List.of(Localidad::new, TipoInstitucion::new);
         for (Function<String, Object> crear : tipos) {
             assertEquals(crear.apply("Del Viso"), crear.apply("Del Viso"));
             assertNotEquals(crear.apply("Del Viso"), crear.apply("del viso"));
