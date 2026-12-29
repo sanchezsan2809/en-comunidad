@@ -4,10 +4,13 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.servlet.http.Cookie;
+import java.net.URI;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @PruebaHttp
 class ErroresTest {
@@ -65,8 +69,32 @@ class ErroresTest {
     @Test
     @DisplayName("Los errores que detecta Spring también salen en español y con código")
     void erroresDelFramework() throws Exception {
-        esProblema(get("/api/v1/nada"), 404, "ruta-inexistente", "no existe");
-        esProblema(post("/api/v1/red"), 405, "metodo-no-permitido", "solo lectura");
+        esProblema(put("/api/v1/sesion").with(csrf()), 405, "metodo-no-permitido", "no admite");
+        esProblema(post("/api/v1/sesion").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{"), 400,
+                "pedido-invalido", "interpretar");
+    }
+
+    @Test
+    @DisplayName("Lo que no se habilitó queda cerrado: sin sesión no se sabe si una ruta existe")
+    void cerradoPorDefecto() throws Exception {
+        esProblema(get("/api/v1/nada"), 401, "sin-sesion", "ingresar");
+        esProblema(post("/api/v1/red").with(csrf()), 401, "sin-sesion", "ingresar");
+        esProblema(get("/actuator"), 401, "sin-sesion", "ingresar");
+    }
+
+    @Test
+    @DisplayName("Una dirección mal formada se rechaza con el mismo formato")
+    void direccionMalFormada() throws Exception {
+        esProblema(get(URI.create("/api/v1//catalogos")), 400, "pedido-invalido", "interpretar");
+    }
+
+    /** Lo que hace la web: repetir en la cabecera el valor de la cookie. */
+    private static RequestPostProcessor csrf() {
+        return pedido -> {
+            pedido.setCookies(new Cookie("XSRF-TOKEN", "el-mismo"));
+            pedido.addHeader("X-XSRF-TOKEN", "el-mismo");
+            return pedido;
+        };
     }
 
     private void esProblema(RequestBuilder pedido, int estado, String codigo, String enElDetalle) throws Exception {

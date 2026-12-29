@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { crearConsulta, ErrorDeApi, fueCancelada, pedir } from './cliente'
+import { crearConsulta, enviar, ErrorDeApi, fueCancelada, pedir } from './cliente'
 
 function simularFetch(respuesta: Response) {
   const fetch = vi.fn(() => Promise.resolve(respuesta))
@@ -71,5 +71,37 @@ describe('crearConsulta', () => {
     const nueva = consultar('/api/v1/instituciones', { consulta: { q: 'nueva' } })
     expect(fueCancelada(await vieja)).toBe(true)
     await expect(nueva).resolves.toEqual({ total: 0, instituciones: [] })
+  })
+})
+
+describe('enviar', () => {
+  const rechazo = (codigo: string) => Response.json({ codigo, detail: 'No.' }, { status: 403 })
+  const simular = (...respuestas: Response[]) => {
+    document.cookie = 'XSRF-TOKEN=vigente'
+    const fetch = vi.fn<(url: string, pedido?: RequestInit) => Promise<Response>>(() => Promise.resolve(respuestas.shift() ?? Response.error()))
+    vi.stubGlobal('fetch', fetch)
+    return () => fetch.mock.calls.map(([url, pedido]) => `${pedido?.method ?? 'GET'} ${url}`)
+  }
+
+  it('repite el token de la cookie en la cabecera', async () => {
+    document.cookie = 'XSRF-TOKEN=vigente'
+    const fetch = simularFetch(new Response(null, { status: 204 }))
+    await enviar('delete', '/api/v1/sesion', undefined)
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/v1/sesion',
+      expect.objectContaining({ method: 'DELETE', headers: expect.objectContaining({ 'X-XSRF-TOKEN': 'vigente' }) as object }),
+    )
+  })
+
+  it('si el token ya no sirve, pide otro y prueba una sola vez más', async () => {
+    const pedidos = simular(rechazo('csrf-invalido'), Response.json({ usuario: null }), rechazo('csrf-invalido'))
+    expect(await errorDe(enviar('delete', '/api/v1/sesion', undefined))).toMatchObject({ codigo: 'csrf-invalido' })
+    expect(pedidos()).toEqual(['DELETE /api/v1/sesion', 'GET /api/v1/sesion', 'DELETE /api/v1/sesion'])
+  })
+
+  it('no repite un pedido rechazado por otro motivo', async () => {
+    const pedidos = simular(rechazo('sin-permiso'))
+    expect(await errorDe(enviar('delete', '/api/v1/sesion', undefined))).toMatchObject({ codigo: 'sin-permiso' })
+    expect(pedidos()).toHaveLength(1)
   })
 })

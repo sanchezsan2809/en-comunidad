@@ -121,6 +121,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sesion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quién ingresó
+         * @description Sin sesión también responde 200, con el usuario en null. Deja en la cookie `XSRF-TOKEN` lo que hay que repetir en
+         *     la cabecera `X-XSRF-TOKEN` de todo pedido que modifique algo.
+         */
+        get: operations["sesion"];
+        put?: never;
+        /**
+         * Ingresar
+         * @description 401 `ingreso-incorrecto` si el correo no existe, la clave no coincide o la cuenta está desactivada, sin decir cuál.
+         */
+        post: operations["ingresar"];
+        /** Cerrar la sesión */
+        delete: operations["salir"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sesion/clave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambiar la propia clave
+         * @description Cierra las demás sesiones de la cuenta.
+         */
+        put: operations["cambiarClave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usuarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todas las cuentas, por correo */
+        get: operations["listar"];
+        put?: never;
+        /**
+         * Crear una cuenta
+         * @description Genera una clave temporal, que se devuelve esta única vez.
+         */
+        post: operations["crear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/usuarios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cambiar el rol, la institución o el estado, o generar otra clave
+         * @description Cambia solo lo que se manda. Si cambian el rol, el estado o la clave, cierra las sesiones de la cuenta.
+         */
+        patch: operations["modificar"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -132,12 +219,46 @@ export interface components {
             /** @enum {string} */
             tipo: "localidad" | "radio" | "partido";
         };
+        CambioDeClave: {
+            actual: string;
+            nueva: string;
+        };
+        CambioDeCuenta: {
+            activo?: boolean;
+            /** @description true para reemplazar la clave por una temporal */
+            generarClave?: boolean;
+            /**
+             * Format: uuid
+             * @description null para quitarla
+             */
+            institucion?: string | null;
+            /** @enum {string} */
+            rol?: "CONSULTA" | "REVISION" | "ADMINISTRACION";
+        };
         Catalogos: {
             funciones: components["schemas"]["Funcion"][];
             localidades: string[];
             necesidades: components["schemas"]["Necesidad"][];
             recurseros: components["schemas"]["Recursero"][];
             tipos: string[];
+        };
+        CuentaConClave: {
+            /** @description Solo si se generó una. No se vuelve a mostrar */
+            claveTemporal: string | null;
+            usuario: components["schemas"]["Usuario"];
+        };
+        CuentaNueva: {
+            correo: string;
+            /**
+             * Format: uuid
+             * @description La que va a representar
+             */
+            institucion: string | null;
+            /** @enum {string} */
+            rol: "CONSULTA" | "REVISION" | "ADMINISTRACION";
+        };
+        Cuentas: {
+            usuarios: components["schemas"]["Usuario"][];
         };
         Dato: {
             /** @description Lo que la fuente advierte sobre el valor */
@@ -199,6 +320,10 @@ export interface components {
             fuentesDifieren: boolean;
             valores: components["schemas"]["Dato"][];
         };
+        Ingreso: {
+            clave: string;
+            correo: string;
+        };
         Institucion: {
             alias: string[];
             direccion: string | null;
@@ -220,6 +345,10 @@ export interface components {
             /** @description null si la sede no tiene coordenadas confirmadas */
             punto: components["schemas"]["Punto"] | null;
             tipo: string;
+        };
+        InstitucionRepresentada: {
+            id: string;
+            nombre: string;
         };
         Instituciones: {
             instituciones: components["schemas"]["Institucion"][];
@@ -287,6 +416,25 @@ export interface components {
             otrasSedes: components["schemas"]["Efector"][];
             /** @description Las sedes más cercanas al origen en al menos una de sus funciones siempre visibles */
             principales: components["schemas"]["Efector"][];
+        };
+        Sesion: {
+            /** @description null si nadie ingresó */
+            usuario: components["schemas"]["Usuario"] | null;
+        };
+        Usuario: {
+            activo: boolean;
+            correo: string;
+            /** @description true si todavía usa la clave temporal. Hasta cambiarla no puede hacer otra cosa */
+            debeCambiarClave: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @description La que representa, si administración le asignó una */
+            institucion: components["schemas"]["InstitucionRepresentada"] | null;
+            /**
+             * @description Cada rol puede lo de los anteriores
+             * @enum {string}
+             */
+            rol: "CONSULTA" | "REVISION" | "ADMINISTRACION";
         };
         Vigencia: {
             /**
@@ -500,6 +648,162 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    sesion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sesion"];
+                };
+            };
+        };
+    };
+    ingresar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ingreso"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sesion"];
+                };
+            };
+        };
+    };
+    salir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cambiarClave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambioDeClave"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sesion"];
+                };
+            };
+        };
+    };
+    listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cuentas"];
+                };
+            };
+        };
+    };
+    crear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CuentaNueva"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConClave"];
+                };
+            };
+        };
+    };
+    modificar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CambioDeCuenta"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConClave"];
                 };
             };
         };

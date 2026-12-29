@@ -1,4 +1,4 @@
-import type { Catalogos, Efector, GrupoDeDatos, Institucion, Vigencia } from './api/cliente'
+import type { Catalogos, Efector, GrupoDeDatos, Institucion, Rol, Vigencia } from './api/cliente'
 
 const KM = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
@@ -103,4 +103,10 @@ export function hoy(): string {
   const d = new Date()
   const dos = (n: number) => String(n).padStart(2, '0')
   return `${String(d.getFullYear())}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`
+}
+
+export const NOMBRE_DE_ROL: Record<Rol, string> = {
+  CONSULTA: 'Consulta',
+  REVISION: 'Revisión',
+  ADMINISTRACION: 'Administración',
 }

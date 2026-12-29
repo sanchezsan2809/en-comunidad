@@ -18,8 +18,12 @@ import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.annotation.Order;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -62,6 +66,13 @@ class SinValoresTest {
 
         Fallas(EntityManager base) {
             this.base = base;
+        }
+
+        /** Estas rutas no están en la lista de la aplicación. */
+        @Bean
+        @Order(0)
+        static SecurityFilterChain permisosDePrueba(HttpSecurity http) throws Exception {
+            return http.securityMatcher("/prueba/**").authorizeHttpRequests(r -> r.anyRequest().permitAll()).build();
         }
 
         @Transactional

@@ -1,5 +1,6 @@
 package ar.encomunidad.web;
 
+import ar.encomunidad.web.CuentasDto.CambioDeCuentaDto;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.models.media.JsonSchema;
@@ -16,7 +17,7 @@ import org.springframework.context.annotation.Configuration;
         title = "En Comunidad",
         version = "v1",
         description = """
-                Directorio territorial de instituciones de Pilar. API de solo lectura.
+                Directorio territorial de instituciones de Pilar. Consultarlo no pide cuenta.
 
                 - No hay paginación: el directorio tiene unos cientos de fichas y se devuelve completo.
                 - Los campos sin dato van como `null`, no se omiten.
@@ -25,8 +26,8 @@ import org.springframework.context.annotation.Configuration;
                 - Los errores son `application/problem+json` (RFC 9457), con un `codigo` estable."""))
 class ConfiguracionDeOpenApi {
 
-    /** ProblemDetail no es un DTO propio: sus campos sí pueden faltar. */
-    private static final String AJENO = "ProblemDetail";
+    /** Sus campos sí pueden faltar: uno no es un DTO propio, y en el otro lo que falta no cambia. */
+    private static final Set<String> INCOMPLETOS = Set.of("ProblemDetail", CambioDeCuentaDto.NOMBRE);
 
     /**
      * Hace que el contrato diga lo mismo que las respuestas, porque la web genera sus tipos a partir de él:
@@ -36,7 +37,7 @@ class ConfiguracionDeOpenApi {
     OpenApiCustomizer camposObligatoriosYAnulables() {
         return api -> api.getComponents().getSchemas().forEach((nombre, esquema) -> {
             Map<String, Schema> campos = esquema.getProperties();
-            if (nombre.equals(AJENO) || campos == null) {
+            if (INCOMPLETOS.contains(nombre) || campos == null) {
                 return;
             }
             campos.replaceAll((campo, tipo) -> anulable(tipo));

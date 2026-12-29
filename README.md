@@ -6,7 +6,7 @@ Directorio territorial de instituciones de Pilar. A partir de una escuela u orga
 
 ![Red cercana de una escuela ficticia, con el mapa y el radio de 5 km](docs/captura.png)
 
-**Estado:** entregables 1 y 2 completos: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. Todo listo para usar con Docker. El entregable 3 está en curso: el directorio ya está en PostgreSQL y faltan las cuentas, las propuestas y la revisión. Todavía no hay un servidor público.
+**Estado:** entregables 1 y 2 completos: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. Todo listo para usar con Docker. El entregable 3 está en curso: el directorio ya está en PostgreSQL y hay cuentas con roles; faltan las propuestas y la revisión. Todavía no hay un servidor público.
 
 ## Usarlo
 
@@ -20,13 +20,16 @@ Abre en <http://localhost:8080> con instituciones ficticias. Para traer la últi
 
 El directorio se carga la primera vez y queda en un volumen de Docker: reiniciar conserva los datos.
 
-Tres variables cambian el comportamiento:
+Estas variables cambian el comportamiento:
 
 | Variable | Para qué | Por defecto |
 | --- | --- | --- |
 | `ENCOMUNIDAD_DIRECTORIO` | Ruta de un [directorio propio](#usar-un-directorio-propio). Se lee una sola vez, con la base vacía | La demostración |
 | `ENCOMUNIDAD_ESCUCHA` | Dirección en la que escucha la web | `127.0.0.1`: solo la propia máquina |
 | `ENCOMUNIDAD_BASE_CLAVE` | Clave de PostgreSQL, que no publica ningún puerto. Se fija al crear el volumen: cambiarla después impide conectarse | `encomunidad` |
+| `ENCOMUNIDAD_ADMIN_CORREO` y `ENCOMUNIDAD_ADMIN_CLAVE` | La [primera cuenta](#cuentas). Se usan una sola vez, si no hay ninguna | Sin cuentas |
+| `ENCOMUNIDAD_SESION` | Cuánto dura una sesión sin uso | `2h` |
+| `ENCOMUNIDAD_COOKIE_SEGURA` | `true` si se entra por HTTPS | `false`. Fuera de Compose, `true` |
 
 Por ejemplo, con el directorio real:
 
@@ -35,6 +38,26 @@ ENCOMUNIDAD_DIRECTORIO=./datos-reales/directorio.json docker compose up
 ```
 
 Si ya habías levantado la demostración, la base no está vacía y sigue mostrando la demostración: hay que [cargar de nuevo](#cargar-un-directorio-nuevo).
+
+### Cuentas
+
+Consultar no pide cuenta. Para crear la primera, de administración, levantá una vez con:
+
+```sh
+ENCOMUNIDAD_ADMIN_CORREO=vos@example.com ENCOMUNIDAD_ADMIN_CLAVE='una frase bien larga' docker compose up
+```
+
+No hay credenciales por defecto. La clave tiene que tener al menos 12 caracteres, y hay que cambiarla al ingresar. Después las variables no hacen falta.
+
+Desde «Mi cuenta», administración crea las demás. Cada una recibe una clave temporal que se ve una sola vez: el sistema no envía correos. Si alguien se la olvida, administración genera otra.
+
+| Rol | Qué puede |
+| --- | --- |
+| Consulta | Lo mismo que sin cuenta. Va a poder proponer correcciones |
+| Revisión | Además, va a poder revisarlas |
+| Administración | Además, gestionar las cuentas |
+
+**En una red local, sin HTTPS, la clave viaja sin cifrar:** usá solo cuentas de prueba. Antes de publicar en internet son obligatorios el HTTPS, con `ENCOMUNIDAD_COOKIE_SEGURA=true`, y un límite de intentos de ingreso, que todavía no existe.
 
 ### Cargar un directorio nuevo
 
@@ -45,11 +68,11 @@ docker compose down --volumes
 ENCOMUNIDAD_DIRECTORIO=./datos-reales/directorio.json docker compose up
 ```
 
-**Se borra todo lo que hay en la base.** Cuando existan, también las cuentas, las propuestas y el historial: hacé antes un respaldo. Los identificadores de las instituciones se mantienen, así que los enlaces y «Mi red» siguen sirviendo, siempre que no haya cambiado el orden de las fichas en los datos del MVP.
+**Se borra todo lo que hay en la base.** También las cuentas y, cuando existan, las propuestas y el historial: hacé antes un respaldo. Los identificadores de las instituciones se mantienen, así que los enlaces y «Mi red» siguen sirviendo, siempre que no haya cambiado el orden de las fichas en los datos del MVP.
 
 ### Respaldar y restaurar
 
-El respaldo tiene los contactos del directorio: guardalo como los datos reales. Git ignora los `.dump`.
+El respaldo tiene los contactos del directorio y las cuentas, con el hash de sus claves: guardalo como los datos reales. Git ignora los `.dump`.
 
 ```sh
 docker compose exec -T base pg_dump --username=encomunidad --format=custom encomunidad > respaldo.dump
@@ -115,6 +138,19 @@ Crea una base temporal en Docker, que se borra al terminar. Arranca en <http://l
 | `GET /api/v1/catalogos` | Valores posibles de los filtros | |
 | `GET /api/v1/localidades` | Perímetros en GeoJSON, `null` si no se cargaron | |
 
+Las de cuentas:
+
+| Ruta | Quién | Para qué |
+| --- | --- | --- |
+| `GET`, `POST` y `DELETE /api/v1/sesion` | Todos | Saber quién ingresó, ingresar y salir |
+| `PUT /api/v1/sesion/clave` | Con cuenta | Cambiar la propia clave |
+| `GET` y `POST /api/v1/usuarios` | Administración | Listar y crear cuentas |
+| `PATCH /api/v1/usuarios/{id}` | Administración | Cambiar rol, institución o estado, o generar otra clave |
+
+Una ruta que no está en la lista de `Seguridad` se rechaza: 401 `sin-sesion` o 403 `sin-permiso`. Los pedidos que modifican algo repiten en la cabecera `X-XSRF-TOKEN` el valor de la cookie `XSRF-TOKEN`, que entrega `GET /api/v1/sesion`. Las decisiones están en el [ADR 5](docs/adr/0005-sesion-en-el-servidor.md).
+
+Para tener una cuenta mientras desarrollás, pasá las mismas dos variables a `./mvnw spring-boot:test-run`. En Safari hace falta además `ENCOMUNIDAD_COOKIE_SEGURA=false`.
+
 Solo la ficha incluye contactos, y son los institucionales: el listado, la red y la búsqueda por texto no los tienen en cuenta. Si dos fuentes informan distinto la dirección o el horario, la ficha trae los dos valores y lo avisa en `fuentesDifieren`. Los errores siguen el RFC 9457 y traen un `codigo` estable: `parametro-invalido` (400), `institucion-inexistente` (404), `sede-sin-coordenadas` (422) o `directorio-no-disponible` (503), si la base no responde.
 
 Los registros no muestran datos: de cada excepción quedan el tipo, el SQLSTATE y la traza, sin el mensaje. Para verlo mientras desarrollás, con datos ficticios, agregá `LOGGING_EXCEPTIONCONVERSIONWORD=%wEx`.
@@ -177,11 +213,14 @@ Las pruebas en navegador usan la aplicación empaquetada. Con el jar y el build 
 docker build -t ghcr.io/sanchezsan2809/en-comunidad-api:latest api
 docker build -t ghcr.io/sanchezsan2809/en-comunidad-web:latest web
 docker compose pull base
+export ENCOMUNIDAD_ADMIN_CORREO=admin@example.com ENCOMUNIDAD_ADMIN_CLAVE=clave-de-prueba
 docker compose up --detach --wait --pull never
 cd web
 npx playwright install --only-shell chromium
 npm run e2e
 ```
+
+Sin las dos variables, las pruebas con cuenta se saltean. Si la base ya tenía cuentas, tienen que ser las de esa base.
 
 Los tipos de la API se generan desde su contrato. Si cambia la API:
 
@@ -210,7 +249,7 @@ Dependabot propone cada semana las actualizaciones de Maven, de npm y de las acc
 | `herramientas/` | Datos ficticios, exportadores del directorio y de los casos de paridad, y sus pruebas |
 | `mvp/` | Código y diseño (`mvp/diseno/`) de la versión original, que se usan como referencia |
 
-Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `directorio` y `red`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
+Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `cuentas`, `directorio` y `red`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
 
 | Paquete | Responsabilidad |
 | --- | --- |
@@ -218,8 +257,10 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `directorio
 | `ar.encomunidad.directorio` | Fichas, sedes, coberturas, datos con su fuente y vigencia, interfaz `Directorio` y búsqueda por texto |
 | `ar.encomunidad.directorio.archivo` | Lee y valida el directorio desde un JSON |
 | `ar.encomunidad.directorio.postgres` | Directorio en PostgreSQL y carga inicial. El esquema está en `resources/db/migration` |
+| `ar.encomunidad.cuentas` | Cuentas, roles y reglas de las claves |
+| `ar.encomunidad.cuentas.postgres` | Cuentas en PostgreSQL y primera cuenta |
 | `ar.encomunidad.registro` | Escribe las excepciones sin su mensaje |
-| `ar.encomunidad.web` | Controladores, DTO y errores |
+| `ar.encomunidad.web` | Controladores, DTO, errores, sesión y permisos |
 
 ## Diseño del dominio
 
