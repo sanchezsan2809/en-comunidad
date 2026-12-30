@@ -221,7 +221,7 @@ class ApiDeLecturaTest {
             for (JsonNode grupo : ficha.get("datos")) {
                 campos(grupo, "campo", "fuentesDifieren", "valores");
                 for (JsonNode dato : grupo.get("valores")) {
-                    campos(dato, "valor", "fuente", "vigencia", "aclaracion");
+                    campos(dato, "id", "valor", "fuente", "vigencia", "aclaracion");
                     campos(dato.get("vigencia"), "estado", "desde");
                     if (!dato.get("fuente").isNull()) {
                         campos(dato.get("fuente"), "nombre", "enlace", "fecha");
@@ -268,7 +268,8 @@ class ApiDeLecturaTest {
                 .andExpect(jsonPath("$.paths.keys()", containsInAnyOrder("/api/v1/instituciones",
                         "/api/v1/instituciones/{id}", "/api/v1/instituciones/{id}/red", "/api/v1/red",
                         "/api/v1/catalogos", "/api/v1/localidades",
-                        "/api/v1/sesion", "/api/v1/sesion/clave", "/api/v1/usuarios", "/api/v1/usuarios/{id}")));
+                        "/api/v1/propuestas", "/api/v1/propuestas/mias", "/api/v1/propuestas/{id}",
+                        "/api/v1/propuestas/{id}/respuesta", "/api/v1/sesion", "/api/v1/sesion/clave", "/api/v1/usuarios", "/api/v1/usuarios/{id}")));
     }
 
     @Test

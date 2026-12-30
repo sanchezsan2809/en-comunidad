@@ -47,6 +47,10 @@ class Seguridad {
                         // También con la clave temporal: es lo único que se puede hacer con ella.
                         .requestMatchers(HttpMethod.PUT, "/api/v1/sesion/clave").authenticated()
                         .requestMatchers("/api/v1/usuarios", "/api/v1/usuarios/{id}").hasRole(Rol.ADMINISTRACION.name())
+                        .requestMatchers(HttpMethod.POST, "/api/v1/propuestas", "/api/v1/propuestas/{id}/respuesta")
+                        .hasRole(Rol.CONSULTA.name())
+                        .requestMatchers(HttpMethod.GET, "/api/v1/propuestas/mias", "/api/v1/propuestas/{id}")
+                        .hasRole(Rol.CONSULTA.name())
                         .anyRequest().denyAll())
                 .securityContext(c -> c.securityContextRepository(new UsuarioDeLaSesion(cuentas)))
                 // La web lee el token de una cookie y lo repite en una cabecera. Otro sitio no puede hacerlo.

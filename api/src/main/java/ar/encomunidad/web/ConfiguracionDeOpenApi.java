@@ -1,6 +1,7 @@
 package ar.encomunidad.web;
 
 import ar.encomunidad.web.CuentasDto.CambioDeCuentaDto;
+import ar.encomunidad.web.PropuestaNuevaDto.FuentePropuestaDto;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.models.media.JsonSchema;
@@ -26,8 +27,9 @@ import org.springframework.context.annotation.Configuration;
                 - Los errores son `application/problem+json` (RFC 9457), con un `codigo` estable."""))
 class ConfiguracionDeOpenApi {
 
-    /** Sus campos sí pueden faltar: uno no es un DTO propio, y en el otro lo que falta no cambia. */
-    private static final Set<String> INCOMPLETOS = Set.of("ProblemDetail", CambioDeCuentaDto.NOMBRE);
+    /** Sus campos sí pueden faltar: ProblemDetail no es un DTO propio, y en los otros se manda solo lo que corresponde. */
+    private static final Set<String> INCOMPLETOS = Set.of("ProblemDetail", CambioDeCuentaDto.NOMBRE,
+            PropuestaNuevaDto.NOMBRE, FuentePropuestaDto.NOMBRE);
 
     /**
      * Hace que el contrato diga lo mismo que las respuestas, porque la web genera sus tipos a partir de él:

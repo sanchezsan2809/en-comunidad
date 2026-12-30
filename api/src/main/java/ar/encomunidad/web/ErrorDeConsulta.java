@@ -2,6 +2,7 @@ package ar.encomunidad.web;
 
 import ar.encomunidad.cuentas.Clave;
 import ar.encomunidad.cuentas.CuentaRechazada;
+import ar.encomunidad.propuestas.PropuestaRechazada;
 import org.springframework.http.HttpStatus;
 
 /** Error que puede resolver quien consulta. El código es parte del contrato: la web lo usa para decidir qué mostrar. */
@@ -57,6 +58,19 @@ final class ErrorDeConsulta extends RuntimeException {
                     "Cuenta inexistente", "Esa cuenta no existe.");
             case ULTIMA_ADMINISTRACION -> new ErrorDeConsulta(HttpStatus.CONFLICT, "ultima-administracion",
                     "Última administración", "Es la única cuenta de administración activa. Antes, dale ese rol a otra.");
+        };
+    }
+
+    static ErrorDeConsulta de(PropuestaRechazada e) {
+        String detalle = e.getMessage();
+        return switch (e.motivo()) {
+            case INVALIDA -> datoInvalido(detalle);
+            case INEXISTENTE -> new ErrorDeConsulta(HttpStatus.NOT_FOUND, "propuesta-inexistente", "Propuesta inexistente",
+                    detalle);
+            case SIN_PEDIDO -> new ErrorDeConsulta(HttpStatus.CONFLICT, "sin-datos-pedidos", "Sin datos pedidos", detalle);
+            case MODIFICADA -> new ErrorDeConsulta(HttpStatus.CONFLICT, "propuesta-modificada", "Propuesta modificada", detalle);
+            case DATO_MODIFICADO -> new ErrorDeConsulta(HttpStatus.CONFLICT, "dato-modificado", "Dato modificado", detalle);
+            case AVISO_REPETIDO -> new ErrorDeConsulta(HttpStatus.CONFLICT, "aviso-repetido", "Aviso repetido", detalle);
         };
     }
 

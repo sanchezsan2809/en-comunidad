@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.net.URI;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 /** Todo lo publicable de una institución. Es la única respuesta que incluye contactos. */
 @Schema(name = "Ficha")
@@ -30,13 +31,14 @@ record FichaDto(
 
     @Schema(name = "Dato")
     record DatoDto(
+            @Schema(description = "Para señalarlo en una propuesta") UUID id,
             String valor,
             @Schema(nullable = true, description = "null si no se sabe de dónde sale") FuenteDto fuente,
             VigenciaDto vigencia,
             @Schema(nullable = true, description = "Lo que la fuente advierte sobre el valor") String aclaracion) {
 
         static DatoDto de(Dato dato) {
-            return new DatoDto(dato.valor(), dato.fuente().map(FuenteDto::de).orElse(null),
+            return new DatoDto(dato.id(), dato.valor(), dato.fuente().map(FuenteDto::de).orElse(null),
                     VigenciaDto.de(dato.vigencia()), dato.aclaracion().orElse(null));
         }
     }
