@@ -149,3 +149,35 @@ export const NOMBRE_DE_ROL: Record<Rol, string> = {
   REVISION: 'Revisión',
   ADMINISTRACION: 'Administración',
 }
+
+export const NOMBRE_DE_MOTIVO: Record<NonNullable<Propuesta['motivo']>, string> = {
+  NO_SE_PUDO_COMPROBAR: 'No se pudo comprobar',
+  YA_FIGURA: 'Ya figura en el directorio',
+  NO_CORRESPONDE: 'No corresponde a este directorio',
+  DATOS_DE_UNA_PERSONA: 'Contiene datos de una persona',
+}
+
+export function tituloDePropuesta({ clase, campo, atributo }: Propuesta): string {
+  switch (clase) {
+    case 'ALTA':
+      return 'Institución nueva'
+    case 'ATRIBUTO':
+      return `Corrección: ${atributo ? NOMBRE_DE_ATRIBUTO[atributo] : 'dato'}`
+    case 'DATO':
+      return `Corrección: ${campo ? NOMBRE_DE_CAMPO[campo] : 'dato'}`
+    case 'AVISO':
+      return `Aviso: ${campo ? NOMBRE_DE_CAMPO[campo] : 'dato'}`
+    case 'BORRADA':
+      return 'Propuesta borrada'
+  }
+}
+
+/** La gestión viaja con su código. Lo demás se muestra como está. */
+export const textoDeValor = ({ atributo }: { atributo: string | null }, valor: string) =>
+  atributo === 'GESTION' && valor in NOMBRE_DE_GESTION ? NOMBRE_DE_GESTION[valor as keyof typeof NOMBRE_DE_GESTION] : valor
+
+/** Lo que dice el historial: un alta, un atributo o un campo. */
+export const nombreDeLoQueCambio = (que: string) =>
+  que === 'ALTA'
+    ? 'Alta de la institución'
+    : (({ ...NOMBRE_DE_CAMPO, ...NOMBRE_DE_ATRIBUTO }) as Record<string, string>)[que] ?? que

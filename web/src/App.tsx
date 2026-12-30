@@ -14,6 +14,7 @@ import type { Tema } from './componentes/FormularioDePropuesta'
 import { SeccionDelMapa } from './componentes/mapa/SeccionDelMapa'
 import { PantallaDeCuentas } from './componentes/PantallaDeCuentas'
 import { PantallaDePropuestas } from './componentes/PantallaDePropuestas'
+import { PantallaDeRevision } from './componentes/PantallaDeRevision'
 import { Presentacion } from './componentes/Presentacion'
 import { MiRed } from './componentes/MiRed'
 import { PuntoDePartida } from './componentes/PuntoDePartida'
@@ -134,6 +135,9 @@ function Paginas() {
         alVerPropuestas={() => {
           cambiar({ vista: 'propuestas' })
         }}
+        alRevisar={() => {
+          cambiar({ vista: 'revision' })
+        }}
       />
       {/* Con el panel abierto, lo de afuera no se anuncia: el aviso va adentro. */}
       <p className="solo-lectores" role="status">
@@ -172,7 +176,18 @@ function Paginas() {
           }}
         />
       )}
-      {busqueda.vista === 'propuestas' ? (
+      {busqueda.vista === 'revision' ? (
+        <PantallaDeRevision
+          alPublicar={() => {
+            reintentar()
+            reintentarCatalogos()
+            miRed.reintentar()
+          }}
+          alVolver={() => {
+            cambiar({ vista: undefined })
+          }}
+        />
+      ) : busqueda.vista === 'propuestas' ? (
         <PantallaDePropuestas
           catalogos={catalogos}
           envios={envios}

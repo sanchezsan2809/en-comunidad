@@ -137,3 +137,26 @@ export function Opciones({ etiqueta, valor, opciones, alElegir }: OpcionesProps)
     </label>
   )
 }
+
+interface CasillaProps {
+  etiqueta: string
+  marcada: boolean
+  alMarcar: (marcada: boolean) => void
+}
+
+/** Casilla que hay que marcar para poder enviar. */
+export function Casilla({ etiqueta, marcada, alMarcar }: CasillaProps) {
+  return (
+    <label className="casilla">
+      <input
+        type="checkbox"
+        required
+        checked={marcada}
+        onChange={(e) => {
+          alMarcar(e.target.checked)
+        }}
+      />
+      {etiqueta}
+    </label>
+  )
+}

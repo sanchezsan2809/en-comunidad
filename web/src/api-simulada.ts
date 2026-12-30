@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest'
-import type { Catalogos, Dato, Efector, Ficha, Institucion, Perimetros, Propuesta, Red, Usuario } from './api/cliente'
+import type { Catalogos, Dato, Efector, Ficha, Historial, Institucion, Perimetros, PorRevisar, Propuesta, Red, Usuario } from './api/cliente'
 
 /** Respuestas ficticias con la forma del contrato. Si la API cambia, dejan de compilar. */
 
@@ -183,8 +183,25 @@ export const propuesta = (cambios: Partial<Propuesta> = {}): Propuesta => ({
   fuente: GUIA,
   pedido: null,
   respuesta: null,
+  motivo: null,
+  resuelta: null,
+  version: 0,
   ...cambios,
 })
+
+export const porRevisar = (p: Partial<Propuesta> = {}, cambios: Partial<PorRevisar> = {}): PorRevisar => ({
+  propuesta: propuesta(p),
+  autor: 'ana@example.com',
+  propia: false,
+  puedeAprobar: true,
+  tieneContactos: false,
+  actuales: [],
+  valorActual: null,
+  mismoNombre: [],
+  ...cambios,
+})
+
+export { dato }
 
 export const CLAVE = 'clave correcta'
 
@@ -195,6 +212,10 @@ export interface Servidor {
   usuarios: Usuario[]
   /** Las que ve «Mis propuestas». */
   propuestas?: Propuesta[]
+  /** Las que ve quien revisa. */
+  bandeja?: PorRevisar[]
+  /** Respuesta de error para el próximo envío de quien revisa. */
+  conflicto?: string
   /** Lo que se mandó, en orden. */
   enviados: { metodo: string; ruta: string; cuerpo: unknown }[]
 }
@@ -217,6 +238,36 @@ function responderCuentas(servidor: Servidor, metodo: string, ruta: string, cuer
   }
   if (!servidor.sesion) {
     return problema(401, 'sin-sesion')
+  }
+  if (/\/(aprobacion|rechazo|pedido-de-datos)$/.test(ruta)) {
+    if (servidor.conflicto) {
+      return Response.json({ codigo: servidor.conflicto, detail: 'Otra persona ya cambió esta propuesta.' }, { status: 409 })
+    }
+    servidor.bandeja = []
+    return Response.json(propuesta())
+  }
+  if (ruta.startsWith('/api/v1/propuestas?estado=')) {
+    const estado = ruta.split('=')[1]
+    return Response.json({ propuestas: (servidor.bandeja ?? []).filter((p) => p.propuesta.estado === estado) })
+  }
+  if (ruta.endsWith('/historial')) {
+    return Response.json({
+      cargaInicial: true,
+      cambios: [
+        {
+          id: 'c1',
+          fecha: '2026-12-30T15:00:00Z',
+          que: 'GESTION',
+          valorAnterior: 'PRIVADA',
+          valorNuevo: 'COMUNITARIA',
+          vigencia: 'CONFIRMADO',
+          fuente: GUIA,
+          autor: 'ana@example.com',
+          revisor: 'ana@example.com',
+          rolDelRevisor: 'REVISION',
+        },
+      ],
+    } satisfies Historial)
   }
   if (ruta.startsWith('/api/v1/propuestas')) {
     // No imita las reglas del servidor: las pruebas miran lo que se mandó.
@@ -284,7 +335,7 @@ export function simularApi(servidor: Servidor = { sesion: null, usuarios: [], en
   vi.stubGlobal(
     'fetch',
     vi.fn((ruta: string, pedido?: RequestInit) => {
-      if (/sesion|usuarios|propuestas/.test(ruta)) {
+      if (/sesion|usuarios|propuestas|historial/.test(ruta)) {
         const metodo = pedido?.method ?? 'GET'
         const cuerpo = typeof pedido?.body === 'string' ? (JSON.parse(pedido.body) as Record<string, unknown>) : {}
         if (metodo !== 'GET') {

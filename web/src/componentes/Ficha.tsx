@@ -9,10 +9,12 @@ import {
   textoDelPunto,
   textoDeTematicas,
 } from '../textos'
+import { useSesion } from '../sesion'
 import { useFicha } from '../useFicha'
 import { Color } from './Color'
 import { DatosDeLaFicha } from './DatosDeLaFicha'
 import type { Tema } from './FormularioDePropuesta'
+import { HistorialDeLaFicha } from './HistorialDeLaFicha'
 import { SinGuardar } from './MiRed'
 
 interface Props {
@@ -33,6 +35,8 @@ export function Ficha(props: Props) {
   const { institucion, catalogos, esOrigen, enMiRed, persiste, alCambiarMiRed, alCerrar, alUsarComoOrigen, alProponer } = props
   const seccion = useRef<HTMLElement>(null)
   const { ficha, cargando, reintentar } = useFicha(institucion.id)
+  const { usuario } = useSesion()
+  const revisa = usuario && usuario.rol !== 'CONSULTA' && !usuario.debeCambiarClave
   const mapa = enlaceAlMapa(institucion)
   const funciones = textoDeFuncionesVisibles(institucion)
 
@@ -112,6 +116,7 @@ export function Ficha(props: Props) {
               Proponer una corrección
             </button>
           </div>
+          {revisa && <HistorialDeLaFicha key={institucion.id} institucion={institucion.id} />}
         </>
       )}
       {!cargando && !ficha && (

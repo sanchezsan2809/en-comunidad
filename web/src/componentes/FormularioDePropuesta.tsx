@@ -332,7 +332,7 @@ function fuenteInicial(previa: Propuesta | undefined): Fuente {
   if (!previa) {
     return { ...vacia, clase: '' }
   }
-  const { nombre, enlace, fecha } = previa.fuente
+  const { nombre, enlace, fecha } = previa.fuente ?? { nombre: '', enlace: null, fecha: null }
   return nombre === CONFIRMACION
     ? { ...vacia, clase: 'CONFIRMACION', dia: fecha ?? '' }
     : { ...vacia, clase: 'DOCUMENTO', nombre, enlace: enlace ?? '', fecha: fecha ? textoDeFecha(fecha) : '' }

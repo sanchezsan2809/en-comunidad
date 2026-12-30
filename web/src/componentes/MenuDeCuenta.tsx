@@ -3,8 +3,14 @@ import { mensajeDe, useSesion } from '../sesion'
 import { NOMBRE_DE_ROL } from '../textos'
 import { Dialogo } from './Dialogo'
 
+interface Props {
+  alVerCuentas: () => void
+  alVerPropuestas: () => void
+  alRevisar: () => void
+}
+
 /** «Ingresar» o, con la sesión abierta, lo que se puede hacer con la cuenta. */
-export function MenuDeCuenta({ alVerCuentas, alVerPropuestas }: { alVerCuentas: () => void; alVerPropuestas: () => void }) {
+export function MenuDeCuenta({ alVerCuentas, alVerPropuestas, alRevisar }: Props) {
   const { usuario, pedirIngreso, pedirCambioDeClave, salir } = useSesion()
   const [abierto, setAbierto] = useState(false)
   const [error, setError] = useState('')
@@ -63,6 +69,18 @@ export function MenuDeCuenta({ alVerCuentas, alVerPropuestas }: { alVerCuentas: 
                 }}
               >
                 Mis propuestas
+              </button>
+            )}
+            {usuario.rol !== 'CONSULTA' && !usuario.debeCambiarClave && (
+              <button
+                type="button"
+                className="save-effector"
+                onClick={() => {
+                  cerrar()
+                  alRevisar()
+                }}
+              >
+                Revisar propuestas
               </button>
             )}
             {usuario.rol === 'ADMINISTRACION' && !usuario.debeCambiarClave && (
