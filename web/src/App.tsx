@@ -5,12 +5,15 @@ import { AvisoSinDirectorio } from './componentes/AvisoSinDirectorio'
 import { BusquedaInvalida } from './componentes/BusquedaInvalida'
 import { Buscador } from './componentes/Buscador'
 import { ConSesion } from './componentes/ConSesion'
+import { DialogoDePropuesta } from './componentes/DialogoDePropuesta'
 import { Emergencias } from './componentes/Emergencias'
 import { Encabezado } from './componentes/Encabezado'
 import { Ficha } from './componentes/Ficha'
 import { Filtros } from './componentes/Filtros'
+import type { Tema } from './componentes/FormularioDePropuesta'
 import { SeccionDelMapa } from './componentes/mapa/SeccionDelMapa'
 import { PantallaDeCuentas } from './componentes/PantallaDeCuentas'
+import { PantallaDePropuestas } from './componentes/PantallaDePropuestas'
 import { Presentacion } from './componentes/Presentacion'
 import { MiRed } from './componentes/MiRed'
 import { PuntoDePartida } from './componentes/PuntoDePartida'
@@ -45,6 +48,8 @@ function Paginas() {
   const [miRedAbierta, setMiRedAbierta] = useState(false)
   const [avisoDeMiRed, setAvisoDeMiRed] = useState('')
   const [reinicios, setReinicios] = useState(0)
+  const [propuesta, setPropuesta] = useState<Tema | null>(null)
+  const [envios, setEnvios] = useState(0)
   const tarjetaDeOrigen = useRef<HTMLDivElement>(null)
   const recienElegida = useRef<string | null>(null)
   const quienAbrio = useRef<Element | null>(null)
@@ -104,6 +109,10 @@ function Paginas() {
     }
   }
 
+  const proponerAlta = () => {
+    setPropuesta({ clase: 'ALTA' })
+  }
+
   const empezarDeNuevo = () => {
     setAbierta(null)
     setReinicios((n) => n + 1)
@@ -121,6 +130,9 @@ function Paginas() {
         alVerTodo={empezarDeNuevo}
         alVerCuentas={() => {
           cambiar({ vista: 'cuentas' })
+        }}
+        alVerPropuestas={() => {
+          cambiar({ vista: 'propuestas' })
         }}
       />
       {/* Con el panel abierto, lo de afuera no se anuncia: el aviso va adentro. */}
@@ -144,7 +156,32 @@ function Paginas() {
           }}
         />
       )}
-      {busqueda.vista === 'cuentas' ? (
+      {propuesta && (
+        <DialogoDePropuesta
+          tema={propuesta}
+          catalogos={catalogos}
+          alEnviar={() => {
+            setEnvios((n) => n + 1)
+          }}
+          alVerPropuestas={() => {
+            setPropuesta(null)
+            cambiar({ vista: 'propuestas' })
+          }}
+          alCerrar={() => {
+            setPropuesta(null)
+          }}
+        />
+      )}
+      {busqueda.vista === 'propuestas' ? (
+        <PantallaDePropuestas
+          catalogos={catalogos}
+          envios={envios}
+          alProponer={proponerAlta}
+          alVolver={() => {
+            cambiar({ vista: undefined })
+          }}
+        />
+      ) : busqueda.vista === 'cuentas' ? (
         <PantallaDeCuentas
           alVolver={() => {
             cambiar({ vista: undefined })
@@ -203,9 +240,10 @@ function Paginas() {
                     alCambiarMiRed={cambiarMiRed}
                     alCerrar={cerrarFicha}
                     alUsarComoOrigen={elegir}
+                    alProponer={setPropuesta}
                   />
                 )}
-                <Resultados resultado={resultado} alAbrir={alTocar} />
+                <Resultados resultado={resultado} alAbrir={alTocar} alProponer={proponerAlta} />
               </div>
             )}
           </aside>

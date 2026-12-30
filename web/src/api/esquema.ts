@@ -52,7 +52,7 @@ export interface paths {
          * Ver la ficha completa de una institución
          * @description Única ruta con contactos. Cada dato lleva su fuente, su fecha y su vigencia.
          */
-        get: operations["ver"];
+        get: operations["ver_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -95,6 +95,83 @@ export interface paths {
         get: operations["localidades"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/propuestas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proponer un alta, una corrección o un aviso
+         * @description Queda pendiente. No se publica hasta que alguien la revise.
+         */
+        post: operations["enviar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/propuestas/mias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las propias, de la más nueva a la más vieja */
+        get: operations["mias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/propuestas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver una propuesta
+         * @description Solo quien la envió y quienes revisan. Para los demás responde 404, igual que si no existiera.
+         */
+        get: operations["ver"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/propuestas/{id}/respuesta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Completar los datos pedidos
+         * @description Solo quien la envió. Se manda la propuesta entera, corregida, y vuelve a quedar pendiente.
+         */
+        post: operations["responder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -219,6 +296,13 @@ export interface components {
             /** @enum {string} */
             tipo: "localidad" | "radio" | "partido";
         };
+        AltaPropuesta: {
+            datos: components["schemas"]["DatoPropuesto"][];
+            direccion: string | null;
+            localidad: string;
+            nombre: string;
+            tipo: string;
+        };
         CambioDeClave: {
             actual: string;
             nueva: string;
@@ -265,8 +349,18 @@ export interface components {
             aclaracion: string | null;
             /** @description null si no se sabe de dónde sale */
             fuente: components["schemas"]["Fuente"] | null;
+            /**
+             * Format: uuid
+             * @description Para señalarlo en una propuesta
+             */
+            id: string;
             valor: string;
             vigencia: components["schemas"]["Vigencia"];
+        };
+        DatoPropuesto: {
+            /** @enum {string} */
+            campo: "TELEFONO" | "CORREO" | "INSTAGRAM" | "CONTACTO" | "HORARIO" | "DIRECCION" | "DIRECCION_ANTERIOR" | "ACLARACION_DE_SEDE" | "FUNCION" | "POBLACION" | "ACTIVIDADES" | "OBSERVACIONES" | "REVISION";
+            valor: string;
         };
         Efector: {
             /** @description true si alguno de los dos puntos es una referencia cercana */
@@ -299,6 +393,16 @@ export interface components {
              */
             fecha: string | null;
             nombre: string;
+        };
+        FuentePropuesta: {
+            /** @enum {string} */
+            clase: "DOCUMENTO" | "CONFIRMACION";
+            /** @description Opcional, en DOCUMENTO */
+            enlace?: string;
+            /** @description AAAA o AAAA-MM-DD. Obligatoria, y con el día, en CONFIRMACION */
+            fecha?: string;
+            /** @description En DOCUMENTO */
+            nombre?: string;
         };
         Funcion: {
             /** @example desarrollo-social */
@@ -386,6 +490,80 @@ export interface components {
         };
         PropiedadesDeLocalidad: {
             nombre: string;
+        };
+        Propuesta: {
+            /** @description Solo en ALTA */
+            alta: components["schemas"]["AltaPropuesta"] | null;
+            /** @description Lo que se propone corregir, como estaba al enviarla */
+            anterior: string | null;
+            /**
+             * @description Solo en ATRIBUTO
+             * @enum {string|null}
+             */
+            atributo: "NOMBRE" | "TIPO" | "LOCALIDAD" | "GESTION" | null;
+            /**
+             * @description Solo en DATO y AVISO
+             * @enum {string|null}
+             */
+            campo: "TELEFONO" | "CORREO" | "INSTAGRAM" | "CONTACTO" | "HORARIO" | "DIRECCION" | "DIRECCION_ANTERIOR" | "ACLARACION_DE_SEDE" | "FUNCION" | "POBLACION" | "ACTIVIDADES" | "OBSERVACIONES" | "REVISION" | null;
+            /** @enum {string} */
+            clase: "ALTA" | "DATO" | "ATRIBUTO" | "AVISO";
+            /** Format: date-time */
+            creada: string;
+            /**
+             * Format: uuid
+             * @description El dato que se reemplaza o que no funciona
+             */
+            dato: string | null;
+            /** @enum {string} */
+            estado: "PENDIENTE" | "CON_DATOS_PEDIDOS" | "APROBADA" | "RECHAZADA";
+            fuente: components["schemas"]["Fuente"];
+            /** Format: uuid */
+            id: string;
+            /** @description null en un alta */
+            institucion: components["schemas"]["InstitucionRepresentada"] | null;
+            /** @description Lo que pidió quien revisa */
+            pedido: string | null;
+            /** @description Lo que contestó quien la envió */
+            respuesta: string | null;
+            /** @description Solo en DATO y ATRIBUTO */
+            valor: string | null;
+        };
+        /** @description Se completa lo que corresponde a la clase */
+        PropuestaNueva: {
+            /** @description En ALTA */
+            alta?: components["schemas"]["AltaPropuesta"];
+            /**
+             * @description En ATRIBUTO
+             * @enum {string}
+             */
+            atributo?: "NOMBRE" | "TIPO" | "LOCALIDAD" | "GESTION";
+            /**
+             * @description En DATO
+             * @enum {string}
+             */
+            campo?: "TELEFONO" | "CORREO" | "INSTAGRAM" | "CONTACTO" | "HORARIO" | "DIRECCION" | "DIRECCION_ANTERIOR" | "ACLARACION_DE_SEDE" | "FUNCION" | "POBLACION" | "ACTIVIDADES" | "OBSERVACIONES" | "REVISION";
+            /** @enum {string} */
+            clase: "ALTA" | "DATO" | "ATRIBUTO" | "AVISO";
+            /**
+             * Format: uuid
+             * @description En AVISO, el que no funciona. En DATO, el que se reemplaza, si reemplaza a uno
+             */
+            dato?: string;
+            /** @description Obligatoria salvo en AVISO */
+            fuente?: components["schemas"]["FuentePropuesta"];
+            /**
+             * Format: uuid
+             * @description Obligatoria salvo en ALTA. Al responder no se puede cambiar
+             */
+            institucion?: string;
+            /** @description Solo al responder */
+            respuesta?: string;
+            /** @description En DATO y ATRIBUTO */
+            valor?: string;
+        };
+        Propuestas: {
+            propuestas: components["schemas"]["Propuesta"][];
         };
         Punto: {
             /** Format: double */
@@ -512,7 +690,7 @@ export interface operations {
             };
         };
     };
-    ver: {
+    ver_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -614,6 +792,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Localidades"];
+                };
+            };
+        };
+    };
+    enviar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropuestaNueva"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Propuesta"];
+                };
+            };
+        };
+    };
+    mias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Propuestas"];
+                };
+            };
+        };
+    };
+    ver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Propuesta"];
+                };
+            };
+        };
+    };
+    responder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropuestaNueva"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Propuesta"];
                 };
             };
         };

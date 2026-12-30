@@ -267,8 +267,8 @@ describe('Datos de la ficha', () => {
     expect(await within(ficha).findByText('Contactos y fuentes cargados')).toHaveAttribute('role', 'status')
     expect(ficha).toHaveFocus()
     expect(grupo(ficha, 'Teléfono')).toEqual([
-      '0230-400-0002 Confirmado desde el 1/12/2026Fuente: Sitio ficticio ↗ · sin fecha',
-      '0230-400-0003 Por confirmarFuente sin informarSolo por la mañana.',
+      '0230-400-0002 Confirmado desde el 1/12/2026Fuente: Sitio ficticio ↗ · sin fechaNo funciona',
+      '0230-400-0003 Por confirmarFuente sin informarSolo por la mañana.No funciona',
       '0230-400-0001 Descartado · sin fechaFuente: Guía ficticia · 2024',
     ])
     expect(ficha).toHaveTextContent('Revisión documental: 24/11/2026. No confirma los datos')

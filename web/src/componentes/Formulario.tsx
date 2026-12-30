@@ -61,6 +61,7 @@ export function Campo({ etiqueta, ayuda, alEscribir, ...input }: CampoProps) {
     <div>
       <label htmlFor={id}>{etiqueta}</label>
       <input
+        type="text"
         {...input}
         id={id}
         aria-describedby={ayuda && `${id}-ayuda`}
@@ -74,5 +75,65 @@ export function Campo({ etiqueta, ayuda, alEscribir, ...input }: CampoProps) {
         </p>
       )}
     </div>
+  )
+}
+
+interface AreaProps extends Omit<ComponentProps<'textarea'>, 'id' | 'onChange'> {
+  etiqueta: string
+  ayuda?: string
+  alEscribir: (valor: string) => void
+}
+
+export function AreaDeTexto({ etiqueta, ayuda, alEscribir, ...area }: AreaProps) {
+  const id = useId()
+  return (
+    <div>
+      <label htmlFor={id}>{etiqueta}</label>
+      <textarea
+        rows={2}
+        {...area}
+        id={id}
+        aria-describedby={ayuda && `${id}-ayuda`}
+        onChange={(e) => {
+          alEscribir(e.target.value)
+        }}
+      />
+      {ayuda && (
+        <p className="small" id={`${id}-ayuda`}>
+          {ayuda}
+        </p>
+      )}
+    </div>
+  )
+}
+
+interface OpcionesProps {
+  etiqueta: string
+  valor: string
+  /** Pares de código y nombre. */
+  opciones: string[][]
+  alElegir: (valor: string) => void
+}
+
+/** Lista en la que hay que elegir: arranca vacía, para no decidir por quien completa el formulario. */
+export function Opciones({ etiqueta, valor, opciones, alElegir }: OpcionesProps) {
+  return (
+    <label>
+      {etiqueta}
+      <select
+        required
+        value={valor}
+        onChange={(e) => {
+          alElegir(e.target.value)
+        }}
+      >
+        <option value="">Elegí una opción</option>
+        {opciones.map(([codigo, nombre]) => (
+          <option key={codigo} value={codigo}>
+            {nombre}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }

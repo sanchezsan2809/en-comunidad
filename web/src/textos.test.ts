@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { institucion, MERENDERO, TREBOL } from './api-simulada'
-import { textoDeDistancia, textoDeFecha, textoDeFuncionesVisibles, textoDeVigencia } from './textos'
+import { aIso, textoDeDistancia, textoDeFecha, textoDeFuncionesVisibles, textoDeVigencia } from './textos'
 
 it.each([
   [849, false, '0,8 km'],
@@ -39,4 +39,14 @@ it.each([
   ['POR_CONFIRMAR', null, 'Por confirmar'],
 ] as const)('%s con fecha %s se lee «%s»', (estado, desde, texto) => {
   expect(textoDeVigencia({ estado, desde })).toBe(texto)
+})
+
+it.each([
+  ['30/12/2026', '2026-12-30'],
+  ['5/2/2026', '2026-02-05'],
+  ['2026', '2026'],
+  ['', ''],
+  ['ayer', 'ayer'],
+])('manda la fecha «%s» como «%s»', (escrita, iso) => {
+  expect(aIso(escrita)).toBe(iso)
 })

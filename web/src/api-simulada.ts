@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest'
-import type { Catalogos, Dato, Efector, Ficha, Institucion, Perimetros, Red, Usuario } from './api/cliente'
+import type { Catalogos, Dato, Efector, Ficha, Institucion, Perimetros, Propuesta, Red, Usuario } from './api/cliente'
 
 /** Respuestas ficticias con la forma del contrato. Si la API cambia, dejan de compilar. */
 
@@ -51,6 +51,7 @@ export const CULTURA_SUR = institucion({
 })
 
 const dato = (valor: string, cambios: Partial<Dato> = {}): Dato => ({
+  id: `dato-${valor}`,
   valor,
   fuente: null,
   vigencia: { estado: 'POR_CONFIRMAR', desde: null },
@@ -167,6 +168,24 @@ export const usuario = (cambios: Partial<Usuario> = {}): Usuario => ({
   ...cambios,
 })
 
+export const propuesta = (cambios: Partial<Propuesta> = {}): Propuesta => ({
+  id: 'p1',
+  clase: 'DATO',
+  estado: 'PENDIENTE',
+  creada: '2026-12-29T15:00:00Z',
+  institucion: { id: TREBOL.id, nombre: TREBOL.nombre },
+  campo: 'HORARIO',
+  atributo: null,
+  dato: null,
+  anterior: null,
+  valor: 'Sábados de 9 a 12',
+  alta: null,
+  fuente: GUIA,
+  pedido: null,
+  respuesta: null,
+  ...cambios,
+})
+
 export const CLAVE = 'clave correcta'
 
 /** Lo mínimo de las cuentas. Las pruebas cambian sus valores para simular lo que pasa en el servidor. */
@@ -174,6 +193,8 @@ export interface Servidor {
   /** Quién tiene la sesión abierta. */
   sesion: Usuario | null
   usuarios: Usuario[]
+  /** Las que ve «Mis propuestas». */
+  propuestas?: Propuesta[]
   /** Lo que se mandó, en orden. */
   enviados: { metodo: string; ruta: string; cuerpo: unknown }[]
 }
@@ -196,6 +217,13 @@ function responderCuentas(servidor: Servidor, metodo: string, ruta: string, cuer
   }
   if (!servidor.sesion) {
     return problema(401, 'sin-sesion')
+  }
+  if (ruta.startsWith('/api/v1/propuestas')) {
+    // No imita las reglas del servidor: las pruebas miran lo que se mandó.
+    if (metodo === 'POST') {
+      servidor.propuestas = [propuesta(), ...(servidor.propuestas ?? []).filter((p) => p.id !== 'p1')]
+    }
+    return Response.json(metodo === 'GET' ? { propuestas: servidor.propuestas ?? [] } : propuesta())
   }
   if (metodo === 'GET') {
     return Response.json({ usuarios: servidor.usuarios })
@@ -256,7 +284,7 @@ export function simularApi(servidor: Servidor = { sesion: null, usuarios: [], en
   vi.stubGlobal(
     'fetch',
     vi.fn((ruta: string, pedido?: RequestInit) => {
-      if (/sesion|usuarios/.test(ruta)) {
+      if (/sesion|usuarios|propuestas/.test(ruta)) {
         const metodo = pedido?.method ?? 'GET'
         const cuerpo = typeof pedido?.body === 'string' ? (JSON.parse(pedido.body) as Record<string, unknown>) : {}
         if (metodo !== 'GET') {

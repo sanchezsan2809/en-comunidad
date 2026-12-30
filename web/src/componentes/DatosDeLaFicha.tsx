@@ -1,14 +1,16 @@
 import type { Dato, Ficha, Fuente, GrupoDeDatos } from '../api/cliente'
-import { esDeContacto, NOMBRE_DE_CAMPO, SIN_CONTACTOS, textoDeFecha, textoDeVigencia } from '../textos'
+import { type Campo, esDeContacto, NOMBRE_DE_CAMPO, SIN_CONTACTOS, textoDeFecha, textoDeVigencia } from '../textos'
 
 interface Props {
   ficha: Ficha
   /** Solo contactos, horarios y direcciones: lo que hace falta para articular. */
   resumida?: boolean
+  /** Si está, cada contacto vigente tiene un botón para avisar que no funciona. */
+  alAvisar?: (campo: Campo, dato: Dato) => void
 }
 
 /** Todos los datos con su fuente, su fecha y su vigencia. Lo que falta se dice, no se omite. */
-export function DatosDeLaFicha({ ficha, resumida = false }: Props) {
+export function DatosDeLaFicha({ ficha, resumida = false, alAvisar }: Props) {
   const { datos, fuentes, revisada, institucion } = ficha
   const contactos = datos.filter(esDeContacto)
   const otros = datos.filter((g) => !esDeContacto(g) && (!resumida || g.campo === 'HORARIO' || g.campo === 'DIRECCION'))
@@ -16,7 +18,7 @@ export function DatosDeLaFicha({ ficha, resumida = false }: Props) {
   return (
     <div className="datos">
       {contactos.map((g) => (
-        <Grupo key={g.campo} grupo={g} />
+        <Grupo key={g.campo} grupo={g} {...(alAvisar && { alAvisar })} />
       ))}
       {contactos.length === 0 && <Faltante titulo="Contactos" texto={SIN_CONTACTOS} />}
       {!otros.some((g) => g.campo === 'HORARIO') && <Faltante titulo="Horarios" texto="Horario sin informar" />}
@@ -51,8 +53,14 @@ function FuentesDeLaFicha({ fuentes }: { fuentes: Fuente[] }) {
   )
 }
 
+interface GrupoProps {
+  grupo: GrupoDeDatos
+  direccion?: string | null
+  alAvisar?: (campo: Campo, dato: Dato) => void
+}
+
 /** `direccion` es la principal de la ficha: también se muestra si no coincide con la de las fuentes. */
-function Grupo({ grupo, direccion = null }: { grupo: GrupoDeDatos; direccion?: string | null }) {
+function Grupo({ grupo, direccion = null, alAvisar }: GrupoProps) {
   const descartado = (d: Dato) => d.vigencia.estado === 'DESCARTADO'
   const valores = [...grupo.valores.filter((d) => !descartado(d)), ...grupo.valores.filter(descartado)]
   return (
@@ -65,8 +73,8 @@ function Grupo({ grupo, direccion = null }: { grupo: GrupoDeDatos; direccion?: s
         </p>
       )}
       <ul>
-        {valores.map((d, n) => (
-          <li key={n}>
+        {valores.map((d) => (
+          <li key={d.id}>
             <span className="valor">{d.valor}</span>{' '}
             <span className={`vigencia ${d.vigencia.estado.toLowerCase()}`}>{textoDeVigencia(d.vigencia)}</span>
             <span className="respaldo">
@@ -81,6 +89,18 @@ function Grupo({ grupo, direccion = null }: { grupo: GrupoDeDatos; direccion?: s
               )}
             </span>
             {d.aclaracion && <span className="respaldo">{d.aclaracion}</span>}
+            {alAvisar && !descartado(d) && (
+              <button
+                type="button"
+                className="no-funciona"
+                aria-label={`No funciona: ${d.valor}`}
+                onClick={() => {
+                  alAvisar(grupo.campo, d)
+                }}
+              >
+                No funciona
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -88,7 +108,7 @@ function Grupo({ grupo, direccion = null }: { grupo: GrupoDeDatos; direccion?: s
   )
 }
 
-function TextoDeFuente({ fuente }: { fuente: Fuente }) {
+export function TextoDeFuente({ fuente }: { fuente: Fuente }) {
   return (
     <>
       {fuente.enlace ? (

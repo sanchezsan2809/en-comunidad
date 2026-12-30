@@ -12,6 +12,7 @@ import {
 import { useFicha } from '../useFicha'
 import { Color } from './Color'
 import { DatosDeLaFicha } from './DatosDeLaFicha'
+import type { Tema } from './FormularioDePropuesta'
 import { SinGuardar } from './MiRed'
 
 interface Props {
@@ -24,11 +25,12 @@ interface Props {
   alCambiarMiRed: (institucion: Institucion) => void
   alCerrar: () => void
   alUsarComoOrigen: (institucion: Institucion) => void
+  alProponer: (tema: Tema) => void
 }
 
 /** Abre con los datos que ya trajo el listado y completa el resto con otra consulta. */
 export function Ficha(props: Props) {
-  const { institucion, catalogos, esOrigen, enMiRed, persiste, alCambiarMiRed, alCerrar, alUsarComoOrigen } = props
+  const { institucion, catalogos, esOrigen, enMiRed, persiste, alCambiarMiRed, alCerrar, alUsarComoOrigen, alProponer } = props
   const seccion = useRef<HTMLElement>(null)
   const { ficha, cargando, reintentar } = useFicha(institucion.id)
   const mapa = enlaceAlMapa(institucion)
@@ -91,7 +93,27 @@ export function Ficha(props: Props) {
         {ficha && 'Contactos y fuentes cargados'}
       </p>
       {cargando && <p>Cargando contactos y fuentes…</p>}
-      {ficha && <DatosDeLaFicha ficha={ficha} />}
+      {ficha && (
+        <>
+          <DatosDeLaFicha
+            ficha={ficha}
+            alAvisar={(campo, { id, valor }) => {
+              alProponer({ clase: 'AVISO', ficha, campo, dato: id, valor })
+            }}
+          />
+          <div className="popup-actions">
+            <button
+              type="button"
+              className="save-effector"
+              onClick={() => {
+                alProponer({ clase: 'CORRECCION', ficha })
+              }}
+            >
+              Proponer una corrección
+            </button>
+          </div>
+        </>
+      )}
       {!cargando && !ficha && (
         <div className="aviso" role="alert">
           <p>

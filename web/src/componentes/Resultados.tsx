@@ -5,9 +5,10 @@ import { Tarjeta } from './Tarjeta'
 interface Props {
   resultado: Resultado
   alAbrir: (institucion: Institucion) => void
+  alProponer: () => void
 }
 
-export function Resultados({ resultado: { red, efectores }, alAbrir }: Props) {
+export function Resultados({ resultado: { red, efectores }, alAbrir, alProponer }: Props) {
   const titulo = red ? 'Otros efectores' : 'Instituciones'
   return (
     <section className="results-section" aria-label={titulo}>
@@ -26,6 +27,12 @@ export function Resultados({ resultado: { red, efectores }, alAbrir }: Props) {
             : 'No hay instituciones cargadas para estos filtros. Probá quitar alguno o tocá «Ver todo Pilar».'}
         </div>
       )}
+      <div className="falta-una">
+        ¿Falta una institución?{' '}
+        <button type="button" className="save-effector" onClick={alProponer}>
+          Proponer una institución
+        </button>
+      </div>
     </section>
   )
 }

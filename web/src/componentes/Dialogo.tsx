@@ -16,7 +16,7 @@ export function Dialogo({ titulo, children, alCerrar }: Props) {
     if (!abierto?.open) {
       abierto?.showModal()
       // Si no, el foco va a «Cerrar», que está primero.
-      abierto?.querySelector<HTMLElement>('input:not([type=hidden])')?.focus()
+      abierto?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus()
     }
     // Se cierra antes de sacarlo de la página: si no, el navegador no devuelve el foco.
     return () => {

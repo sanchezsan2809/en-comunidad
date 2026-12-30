@@ -1,4 +1,4 @@
-import type { Catalogos, Efector, GrupoDeDatos, Institucion, Rol, Vigencia } from './api/cliente'
+import type { Catalogos, Efector, GrupoDeDatos, Institucion, Propuesta, Rol, Vigencia } from './api/cliente'
 
 const KM = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
@@ -22,18 +22,13 @@ export const textoDeFuncionesVisibles = (i: Institucion) =>
     .map((f) => f.nombre)
     .join(' · ')
 
-export function textoDeGestion(i: Institucion): string {
-  switch (i.gestion) {
-    case 'ESTATAL':
-      return 'Estatal'
-    case 'COMUNITARIA':
-      return 'Comunitaria'
-    case 'PRIVADA':
-      return 'Fundación o privada'
-    case null:
-      return 'Por confirmar'
-  }
+export const NOMBRE_DE_GESTION: Record<NonNullable<Institucion['gestion']>, string> = {
+  ESTATAL: 'Estatal',
+  COMUNITARIA: 'Comunitaria',
+  PRIVADA: 'Fundación o privada',
 }
+
+export const textoDeGestion = ({ gestion }: Institucion) => (gestion ? NOMBRE_DE_GESTION[gestion] : 'Por confirmar')
 
 export function textoDelPunto({ punto }: Institucion): string {
   if (punto === null) {
@@ -51,7 +46,9 @@ export function textoDelPunto({ punto }: Institucion): string {
   }
 }
 
-export const NOMBRE_DE_CAMPO: Record<GrupoDeDatos['campo'], string> = {
+export type Campo = GrupoDeDatos['campo']
+
+export const NOMBRE_DE_CAMPO: Record<Campo, string> = {
   TELEFONO: 'Teléfono',
   CORREO: 'Correo',
   INSTAGRAM: 'Instagram',
@@ -67,7 +64,39 @@ export const NOMBRE_DE_CAMPO: Record<GrupoDeDatos['campo'], string> = {
   REVISION: 'Notas de la revisión',
 }
 
-const DE_CONTACTO: GrupoDeDatos['campo'][] = ['TELEFONO', 'CORREO', 'INSTAGRAM', 'CONTACTO']
+/** Los que se pueden proponer. La API rechaza los demás. */
+export const CAMPOS_PROPONIBLES: Campo[] = [
+  'TELEFONO',
+  'CORREO',
+  'INSTAGRAM',
+  'CONTACTO',
+  'HORARIO',
+  'DIRECCION',
+  'ACLARACION_DE_SEDE',
+  'POBLACION',
+  'ACTIVIDADES',
+]
+
+export type Atributo = NonNullable<Propuesta['atributo']>
+
+export const NOMBRE_DE_ATRIBUTO: Record<Atributo, string> = {
+  NOMBRE: 'Nombre',
+  TIPO: 'Tipo',
+  LOCALIDAD: 'Localidad',
+  GESTION: 'Gestión',
+}
+
+export const NOMBRE_DE_ESTADO_DE_PROPUESTA: Record<Propuesta['estado'], string> = {
+  PENDIENTE: 'Pendiente de revisión',
+  CON_DATOS_PEDIDOS: 'Te pidieron datos',
+  APROBADA: 'Aprobada',
+  RECHAZADA: 'Rechazada',
+}
+
+/** Así llama la API a la fuente que es la propia institución. */
+export const CONFIRMACION = 'Confirmación de la institución'
+
+const DE_CONTACTO: Campo[] = ['TELEFONO', 'CORREO', 'INSTAGRAM', 'CONTACTO']
 export const SIN_CONTACTOS = 'Sin contactos publicados'
 
 export const esDeContacto = ({ campo }: GrupoDeDatos) => DE_CONTACTO.includes(campo)
@@ -85,6 +114,15 @@ export function textoDeFecha(iso: string): string {
   return mes && dia ? `${String(Number(dia))}/${String(Number(mes))}/${String(anio)}` : iso
 }
 
+/** «30/12/2026» pasa a «2026-12-30». Lo demás queda igual, y la API decide si vale. */
+export function aIso(escrita: string): string {
+  const partes = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(escrita.trim())
+  return partes ? `${partes[3] ?? ''}-${(partes[2] ?? '').padStart(2, '0')}-${(partes[1] ?? '').padStart(2, '0')}` : escrita.trim()
+}
+
+/** El día de un instante, en el horario de quien usa la página. */
+export const textoDeDia = (instante: string) => textoDeFecha(diaDe(new Date(instante)))
+
 export function textoDeVigencia({ estado, desde }: Vigencia): string {
   const cuando = desde ? ` desde ${/^\d{4}$/.test(desde) ? '' : 'el '}${textoDeFecha(desde)}` : ''
   return NOMBRE_DE_ESTADO[estado] + (cuando || (estado === 'POR_CONFIRMAR' ? '' : ' · sin fecha'))
@@ -99,8 +137,9 @@ export function enlaceAlMapa({ punto }: Institucion): string | null {
 export const plural = (n: number, uno: string, varios: string) => `${String(n)} ${n === 1 ? uno : varios}`
 
 /** El día de hoy como AAAA-MM-DD, en el horario de quien usa la página. */
-export function hoy(): string {
-  const d = new Date()
+export const hoy = () => diaDe(new Date())
+
+function diaDe(d: Date): string {
   const dos = (n: number) => String(n).padStart(2, '0')
   return `${String(d.getFullYear())}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`
 }
