@@ -27,6 +27,11 @@ class ArquitecturaTest {
             .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.cuentas", "java..");
 
     @ArchTest
+    static final ArchRule LAS_PROPUESTAS_NO_USAN_FRAMEWORKS = classes().that().resideInAPackage("ar.encomunidad.propuestas")
+            .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.propuestas", "ar.encomunidad.cuentas",
+                    "ar.encomunidad.directorio", "ar.encomunidad.red", "java..");
+
+    @ArchTest
     static final ArchRule SIN_CICLOS_ENTRE_MODULOS =
             slices().matching("ar.encomunidad.(*)..").should().beFreeOfCycles();
 
