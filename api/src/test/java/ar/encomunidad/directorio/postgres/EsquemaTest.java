@@ -44,6 +44,11 @@ class EsquemaTest {
         ejecutar("insert into sede (id, localidad) values (" + id(1) + ", 'Norte'), (" + id(2) + ", 'Norte')");
         ejecutar("insert into atencion values (" + id(1) + ", " + id(1) + ", " + id(1) + ", true)");
         ejecutar("insert into fuente (id, nombre) values (" + id(1) + ", 'Guía ficticia')");
+        ejecutar("insert into institucion (id, nombre, tipo) values (" + id(2) + ", 'Otra (ficticia)', 'Salud')");
+        ejecutar("insert into dato (id, institucion, campo, valor, vigencia) values (" + id(1) + ", " + id(1)
+                + ", 'TELEFONO', '107', 'CONFIRMADO')");
+        ejecutar("insert into usuario (id, correo, clave, rol, clave_temporal, activo) values (" + id(1)
+                + ", 'prueba@example.com', '{noop}x', 'CONSULTA', false, true)");
     }
 
     @AfterEach
@@ -69,6 +74,21 @@ class EsquemaTest {
             "campo desconocido           | 23514 | insert into dato (id, institucion, campo, valor, vigencia) values (@3, @1, 'CELULAR', '0', 'CONFIRMADO')",
             "asignación sin recursero    | 23503 | insert into institucion_recursero_localidad values (@1, 'derqui', 'Norte')",
             "perímetro que no es JSON    | 23514 | insert into localidad values ('Sur', 'hola')",
+            "propuesta sin autor         | 23502 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, null, now(), 'PENDIENTE', 0, 'Guía', 'DATO', @1, 'TELEFONO', '107')",
+            "propuesta sin fecha         | 23502 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, null, 'PENDIENTE', 0, 'Guía', 'DATO', @1, 'TELEFONO', '107')",
+            "propuesta sin fuente        | 23502 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, now(), 'PENDIENTE', 0, null, 'DATO', @1, 'TELEFONO', '107')",
+            "propuesta con fuente vacía  | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, now(), 'PENDIENTE', 0, ' ', 'DATO', @1, 'TELEFONO', '107')",
+            "estado desconocido          | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, now(), 'PUBLICADA', 0, 'Guía', 'DATO', @1, 'TELEFONO', '107')",
+            "datos pedidos sin pedido    | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, now(), 'CON_DATOS_PEDIDOS', 0, 'Guía', 'DATO', @1, 'TELEFONO', '107')",
+            "corrección sin valor        | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'DATO', @1, 'TELEFONO')",
+            "corrección sin institución  | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, campo, valor) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'DATO', 'TELEFONO', '107')",
+            "campo que no se propone     | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'DATO', @1, 'FUNCION', 'x')",
+            "atributo con campo          | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor, atributo) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'ATRIBUTO', @1, 'TELEFONO', '107', 'NOMBRE')",
+            "alta con institución        | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, nombre, localidad, tipo) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'ALTA', @1, 'X', 'Norte', 'Salud')",
+            "alta sin tipo               | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, nombre, localidad) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'ALTA', 'X', 'Norte')",
+            "aviso sin dato              | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'AVISO', @1)",
+            "aviso con valor             | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, dato, valor) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'AVISO', @1, @1, 'x')",
+            "dato de otra institución    | 23503 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, dato) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'AVISO', @2, @1)",
             "institución con sedes       | 23503 | delete from institucion"})
     @DisplayName("La base rechaza")
     void rechaza(String motivo, String estado, String sentencia) {
@@ -97,6 +117,15 @@ class EsquemaTest {
                 ejecutar("update sede set latitud = 0, longitud = 0, precision_del_punto = '" + precision + "'");
             }
         });
+    }
+
+    @Test
+    @DisplayName("Al rechazar una propuesta se puede borrar lo propuesto, y solo entonces (ADR 14)")
+    void borrarLoPropuesto() throws SQLException {
+        ejecutar("insert into propuesta (id, autor, creada, estado, version, clase, institucion, campo, valor, fuente_nombre)"
+                + " values (" + id(3) + ", " + id(1) + ", now(), 'PENDIENTE', 0, 'DATO', " + id(1) + ", 'TELEFONO', '107', 'Guía')");
+        assertDoesNotThrow(() -> ejecutar("update propuesta set estado = 'RECHAZADA', valor = null"));
+        assertThrows(SQLException.class, () -> ejecutar("update propuesta set estado = 'PENDIENTE'"));
     }
 
     private void ejecutar(String sentencia) throws SQLException {
