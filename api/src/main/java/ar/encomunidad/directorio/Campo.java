@@ -28,6 +28,14 @@ public enum Campo {
         this.unico = unico;
     }
 
+    /** Los que podrían ser de una persona: se publican solo si son institucionales (ADR 11). */
+    public boolean esDeContacto() {
+        return switch (this) {
+            case TELEFONO, CORREO, INSTAGRAM, CONTACTO -> true;
+            default -> false;
+        };
+    }
+
     /**
      * Si se espera un solo valor por institución. Dos horarios distintos son una diferencia entre fuentes;
      * dos teléfonos, no.

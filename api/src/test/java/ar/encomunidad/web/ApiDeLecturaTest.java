@@ -269,7 +269,9 @@ class ApiDeLecturaTest {
                         "/api/v1/instituciones/{id}", "/api/v1/instituciones/{id}/red", "/api/v1/red",
                         "/api/v1/catalogos", "/api/v1/localidades",
                         "/api/v1/propuestas", "/api/v1/propuestas/mias", "/api/v1/propuestas/{id}",
-                        "/api/v1/propuestas/{id}/respuesta", "/api/v1/sesion", "/api/v1/sesion/clave", "/api/v1/usuarios", "/api/v1/usuarios/{id}")));
+                        "/api/v1/propuestas/{id}/respuesta", "/api/v1/propuestas/{id}/aprobacion",
+                        "/api/v1/propuestas/{id}/rechazo", "/api/v1/propuestas/{id}/pedido-de-datos",
+                        "/api/v1/instituciones/{id}/historial", "/api/v1/sesion", "/api/v1/sesion/clave", "/api/v1/usuarios", "/api/v1/usuarios/{id}")));
     }
 
     @Test

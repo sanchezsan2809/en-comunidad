@@ -1,6 +1,6 @@
 @startuml articulacion
 set separator none
-title En Comunidad: clases del entregable 3 y de la expansión del dominio
+title En Comunidad: clases de la expansión del dominio
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
@@ -13,8 +13,6 @@ skinparam class {
   BackgroundColor White
   BorderColor #5F6B6D
   ArrowColor #5F6B6D
-  BackgroundColor<<E3>> #DDEFE6
-  BorderColor<<E3>> #2F6B4F
   BackgroundColor<<E5>> #FBE9D0
   BorderColor<<E5>> #9A5B13
 }
@@ -22,7 +20,6 @@ skinparam class {
 legend top left
   |= Color |= Significado |
   |<#FFFFFF> | Ya está en master |
-  |<#DDEFE6> | E3: se crea o cambia en el entregable 3 |
   |<#FBE9D0> | E5: acordado, no se construye todavía |
   Las clases que ya existen muestran solo lo necesario para leer el cambio.
 endlegend
@@ -68,8 +65,8 @@ package "ar.encomunidad.directorio" {
     .. entregable 4 ..
     + coberturas(funcion : Funcion) : List<Cobertura>
   }
-  interface EdicionDelDirectorio <<E3>> {
-    + agregarInstitucion(ficha : Ficha) : UUID
+  interface EdicionDelDirectorio {
+    + agregarInstitucion(ficha : Ficha)
     + agregarDato(institucion : UUID, dato : Dato)
     + descartarDato(dato : UUID, desde : Fecha)
     + cambiarAtributo(institucion : UUID, atributo : Atributo, valor : String)
@@ -121,23 +118,23 @@ package "ar.encomunidad.directorio" {
 }
 
 package "ar.encomunidad.propuestas" {
-  class RevisionDePropuestas <<E3>> {
-    + aprobar(id : UUID, version : long, revisor : UUID, vigencia : Vigencia)
-    + rechazar(id : UUID, version : long, revisor : UUID, motivo : Motivo)
-    + pedirDatos(id : UUID, version : long, revisor : UUID, pedido : String)
+  class RevisionDePropuestas {
+    + aprobar(id : UUID, version : long, revisor : Usuario, decision : Decision)
+    + rechazar(id : UUID, version : long, revisor : Usuario, motivo : MotivoDeRechazo)
+    + pedirDatos(id : UUID, version : long, pedido : String)
   }
   class Propuesta <<record>> {
     + institucion : Optional<UUID>
     + contenido : Contenido
-    + fuente : Fuente
+    + fuente : Optional<Fuente>
     + estado : EstadoDePropuesta
     + autor : UUID
     + version : long
-    .. entregable 3, revisión ..
-    + resueltaPor : Optional<UUID>
+    + resolucion : Optional<Resolucion>
+    --
     + pedirDatos(pedido : String)
-    + aprobar(revisor : UUID)
-    + rechazar(revisor : UUID, motivo : Motivo)
+    + aprobar(revisor : UUID, cuando : Instant)
+    + rechazar(revisor : UUID, motivo : MotivoDeRechazo, cuando : Instant)
     + laPuedeAprobar(usuario : Usuario) : boolean
   }
   enum EstadoDePropuesta {
@@ -145,14 +142,14 @@ package "ar.encomunidad.propuestas" {
     CON_DATOS_PEDIDOS
     APROBADA
     RECHAZADA
-    .. entregable 3, revisión ..
+    --
     + puedePasarA(otro : EstadoDePropuesta) : boolean
   }
   interface Contenido <<sealed>>
 }
 
 package "ar.encomunidad.auditoria" {
-  class Cambio <<E3>> {
+  class Cambio {
     + id : UUID
     + institucion : UUID
     + propuesta : UUID
@@ -177,7 +174,6 @@ package "ar.encomunidad.cuentas" {
     + institucion : Optional<UUID>
     --
     + puede(necesario : Rol) : boolean
-    .. con la revisión ..
     + representaA(institucion : UUID) : boolean
   }
   enum Rol {

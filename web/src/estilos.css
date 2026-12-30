@@ -837,6 +837,83 @@ header > .light-button + .light-button {
   padding-left: 10px;
 }
 
+.formulario .casilla {
+  display: flex;
+  gap: 10px;
+  align-items: start;
+  margin: 0;
+}
+
+.casilla input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.filtro-de-estado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-top: 14px;
+}
+
+.filtro-de-estado label {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+.filtro-de-estado select {
+  margin-top: 6px;
+}
+
+/* Lado a lado si entran; en el celular, uno debajo del otro. */
+.comparacion {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.comparacion > div {
+  padding: 12px;
+  border: 1px solid #dce6e0;
+  border-radius: 8px;
+  background: var(--blanco);
+  overflow-wrap: anywhere;
+}
+
+.comparacion h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.comparacion p {
+  margin: 0;
+}
+
+.historial {
+  margin-top: 14px;
+}
+
+.historial ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+/* La ficha tiene un fondo más oscuro que las tarjetas. */
+.historial .result-meta {
+  color: #566f61;
+}
+
+.historial li {
+  padding: 10px 0;
+  border-top: 1px solid #d5e2d8;
+  overflow-wrap: anywhere;
+}
+
 .falta-una {
   margin-top: 18px;
 }

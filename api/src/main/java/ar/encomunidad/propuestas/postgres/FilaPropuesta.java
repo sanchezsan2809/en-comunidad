@@ -3,6 +3,7 @@ package ar.encomunidad.propuestas.postgres;
 import ar.encomunidad.directorio.Atributo;
 import ar.encomunidad.directorio.Campo;
 import ar.encomunidad.propuestas.EstadoDePropuesta;
+import ar.encomunidad.propuestas.MotivoDeRechazo;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -59,6 +60,11 @@ class FilaPropuesta {
     String fuenteFecha;
     String pedido;
     String respuesta;
+    @Column(name = "resuelta_por")
+    UUID resueltaPor;
+    Instant resuelta;
+    @Enumerated(EnumType.STRING)
+    MotivoDeRechazo motivo;
 
     /** Los de un alta. Se leen con una consulta para todas las propuestas, no una por cada una. */
     @ElementCollection(fetch = FetchType.EAGER)

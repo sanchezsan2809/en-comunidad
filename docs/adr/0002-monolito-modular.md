@@ -8,7 +8,7 @@ El entregable 3 suma propuestas, cuentas e historial al directorio. Aprobar una 
 
 ## Decisión
 
-Una sola aplicación, dividida en módulos por paquete: `red`, `directorio` y `web` hoy; `propuestas`, `cuentas` y `auditoria` después. Los límites los comprueba ArchUnit en cada compilación:
+Una sola aplicación, dividida en módulos por paquete: `red`, `directorio`, `cuentas`, `propuestas`, `auditoria` y `web`. Los límites los comprueba ArchUnit en cada compilación:
 
 - `red` no depende de nada, y el dominio del directorio, solo de `red`. Ninguno usa Spring ni JPA.
 - No hay ciclos entre módulos.

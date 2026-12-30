@@ -61,6 +61,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/instituciones/{id}/historial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cambios de una ficha, del más nuevo al más viejo */
+        get: operations["historial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instituciones/{id}/red": {
         parameters: {
             query?: never;
@@ -108,7 +125,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Propuestas en un estado, de la más vieja a la más nueva */
+        get: operations["bandeja"];
         put?: never;
         /**
          * Proponer un alta, una corrección o un aviso
@@ -152,6 +170,63 @@ export interface paths {
         get: operations["ver"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/propuestas/{id}/aprobacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprobar y publicar
+         * @description Cambia el directorio y registra el cambio, o no hace nada. 409 si la propuesta o el dato cambiaron.
+         */
+        post: operations["aprobar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/propuestas/{id}/pedido-de-datos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pedir a quien la envió que la complete */
+        post: operations["pedirDatos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/propuestas/{id}/rechazo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rechazar
+         * @description Con DATOS_DE_UNA_PERSONA se borra lo propuesto.
+         */
+        post: operations["rechazar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -303,6 +378,39 @@ export interface components {
             nombre: string;
             tipo: string;
         };
+        Aprobacion: {
+            /** @description Obligatorio si tiene contactos */
+            contactoInstitucional?: boolean;
+            /** Format: int64 */
+            version: number;
+            /**
+             * @description CONFIRMADO solo si se comprobó con la institución. Obligatoria salvo en AVISO
+             * @enum {string}
+             */
+            vigencia?: "CONFIRMADO" | "POR_CONFIRMAR";
+        };
+        Bandeja: {
+            propuestas: components["schemas"]["PropuestaPorRevisar"][];
+        };
+        Cambio: {
+            autor: string;
+            /** Format: date-time */
+            fecha: string;
+            fuente: components["schemas"]["Fuente"];
+            /** Format: uuid */
+            id: string;
+            /** @description ALTA, un campo o un atributo */
+            que: string;
+            /** @description Puede ser la misma persona, si representa a la institución */
+            revisor: string;
+            /** @enum {string} */
+            rolDelRevisor: "CONSULTA" | "REVISION" | "ADMINISTRACION";
+            valorAnterior: string | null;
+            /** @description null si solo se descartó */
+            valorNuevo: string | null;
+            /** @enum {string} */
+            vigencia: "CONFIRMADO" | "POR_CONFIRMAR" | "DESCARTADO";
+        };
         CambioDeClave: {
             actual: string;
             nueva: string;
@@ -424,6 +532,11 @@ export interface components {
             fuentesDifieren: boolean;
             valores: components["schemas"]["Dato"][];
         };
+        Historial: {
+            cambios: components["schemas"]["Cambio"][];
+            /** @description true si la ficha viene de la carga inicial, que no tiene autor */
+            cargaInicial: boolean;
+        };
         Ingreso: {
             clave: string;
             correo: string;
@@ -475,6 +588,11 @@ export interface components {
             codigo: string;
             nombre: string;
         };
+        PedidoDeDatos: {
+            pedido: string;
+            /** Format: int64 */
+            version: number;
+        };
         ProblemDetail: {
             detail?: string;
             /** Format: uri */
@@ -507,7 +625,7 @@ export interface components {
              */
             campo: "TELEFONO" | "CORREO" | "INSTAGRAM" | "CONTACTO" | "HORARIO" | "DIRECCION" | "DIRECCION_ANTERIOR" | "ACLARACION_DE_SEDE" | "FUNCION" | "POBLACION" | "ACTIVIDADES" | "OBSERVACIONES" | "REVISION" | null;
             /** @enum {string} */
-            clase: "ALTA" | "DATO" | "ATRIBUTO" | "AVISO";
+            clase: "ALTA" | "DATO" | "ATRIBUTO" | "AVISO" | "BORRADA";
             /** Format: date-time */
             creada: string;
             /**
@@ -517,17 +635,33 @@ export interface components {
             dato: string | null;
             /** @enum {string} */
             estado: "PENDIENTE" | "CON_DATOS_PEDIDOS" | "APROBADA" | "RECHAZADA";
-            fuente: components["schemas"]["Fuente"];
+            /** @description null solo en BORRADA */
+            fuente: components["schemas"]["Fuente"] | null;
             /** Format: uuid */
             id: string;
             /** @description null en un alta */
             institucion: components["schemas"]["InstitucionRepresentada"] | null;
+            /**
+             * @description Solo si se rechazó
+             * @enum {string|null}
+             */
+            motivo: "NO_SE_PUDO_COMPROBAR" | "YA_FIGURA" | "NO_CORRESPONDE" | "DATOS_DE_UNA_PERSONA" | null;
             /** @description Lo que pidió quien revisa */
             pedido: string | null;
             /** @description Lo que contestó quien la envió */
             respuesta: string | null;
+            /**
+             * Format: date-time
+             * @description Cuándo se aprobó o se rechazó
+             */
+            resuelta: string | null;
             /** @description Solo en DATO y ATRIBUTO */
             valor: string | null;
+            /**
+             * Format: int64
+             * @description Se manda al resolverla, para no pisar lo que hizo otra persona
+             */
+            version: number;
         };
         /** @description Se completa lo que corresponde a la clase */
         PropuestaNueva: {
@@ -544,7 +678,7 @@ export interface components {
              */
             campo?: "TELEFONO" | "CORREO" | "INSTAGRAM" | "CONTACTO" | "HORARIO" | "DIRECCION" | "DIRECCION_ANTERIOR" | "ACLARACION_DE_SEDE" | "FUNCION" | "POBLACION" | "ACTIVIDADES" | "OBSERVACIONES" | "REVISION";
             /** @enum {string} */
-            clase: "ALTA" | "DATO" | "ATRIBUTO" | "AVISO";
+            clase: "ALTA" | "DATO" | "ATRIBUTO" | "AVISO" | "BORRADA";
             /**
              * Format: uuid
              * @description En AVISO, el que no funciona. En DATO, el que se reemplaza, si reemplaza a uno
@@ -562,6 +696,22 @@ export interface components {
             /** @description En DATO y ATRIBUTO */
             valor?: string;
         };
+        PropuestaPorRevisar: {
+            /** @description En DATO, el que se reemplaza o, si no reemplaza a ninguno, los vigentes del mismo campo. En AVISO, el que no funciona */
+            actuales: components["schemas"]["Dato"][];
+            /** @description Correo de quien la envió */
+            autor: string;
+            /** @description En ALTA, las que ya están y se llaman igual */
+            mismoNombre: components["schemas"]["InstitucionRepresentada"][];
+            propia: boolean;
+            propuesta: components["schemas"]["Propuesta"];
+            /** @description false si es propia y no representa a esa institución */
+            puedeAprobar: boolean;
+            /** @description Al aprobarla hay que confirmar que el contacto es institucional */
+            tieneContactos: boolean;
+            /** @description En ATRIBUTO, lo que dice la ficha ahora */
+            valorActual: string | null;
+        };
         Propuestas: {
             propuestas: components["schemas"]["Propuesta"][];
         };
@@ -572,6 +722,12 @@ export interface components {
             longitud: number;
             /** @enum {string|null} */
             precision: "MUNICIPAL" | "FUENTE" | "REFERENCIA" | null;
+        };
+        Rechazo: {
+            /** @enum {string} */
+            motivo: "NO_SE_PUDO_COMPROBAR" | "YA_FIGURA" | "NO_CORRESPONDE" | "DATOS_DE_UNA_PERSONA";
+            /** Format: int64 */
+            version: number;
         };
         Recursero: {
             /**
@@ -721,6 +877,28 @@ export interface operations {
             };
         };
     };
+    historial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Historial"];
+                };
+            };
+        };
+    };
     redDeUnaInstitucion: {
         parameters: {
             query?: {
@@ -796,6 +974,28 @@ export interface operations {
             };
         };
     };
+    bandeja: {
+        parameters: {
+            query?: {
+                estado?: "PENDIENTE" | "CON_DATOS_PEDIDOS" | "APROBADA" | "RECHAZADA";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bandeja"];
+                };
+            };
+        };
+    };
     enviar: {
         parameters: {
             query?: never;
@@ -850,6 +1050,84 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Propuesta"];
+                };
+            };
+        };
+    };
+    aprobar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Aprobacion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Propuesta"];
+                };
+            };
+        };
+    };
+    pedirDatos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeDatos"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Propuesta"];
+                };
+            };
+        };
+    };
+    rechazar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Rechazo"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

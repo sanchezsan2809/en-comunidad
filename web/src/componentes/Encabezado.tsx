@@ -6,9 +6,10 @@ interface Props {
   alVerTodo: () => void
   alVerCuentas: () => void
   alVerPropuestas: () => void
+  alRevisar: () => void
 }
 
-export function Encabezado({ guardadas, alAbrirMiRed, alVerTodo, alVerCuentas, alVerPropuestas }: Props) {
+export function Encabezado({ guardadas, alAbrirMiRed, alVerTodo, alVerCuentas, alVerPropuestas, alRevisar }: Props) {
   return (
     <header>
       <a className="brand" href="/">
@@ -25,7 +26,7 @@ export function Encabezado({ guardadas, alAbrirMiRed, alVerTodo, alVerCuentas, a
       <button type="button" className="light-button" onClick={alVerTodo}>
         Ver todo Pilar
       </button>
-      <MenuDeCuenta alVerCuentas={alVerCuentas} alVerPropuestas={alVerPropuestas} />
+      <MenuDeCuenta alVerCuentas={alVerCuentas} alVerPropuestas={alVerPropuestas} alRevisar={alRevisar} />
     </header>
   )
 }

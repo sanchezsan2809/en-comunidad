@@ -2,15 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { type Catalogos, pedir, type Propuesta } from '../api/cliente'
 import { mensajeDe, useSesion } from '../sesion'
 import {
-  NOMBRE_DE_ATRIBUTO,
   NOMBRE_DE_CAMPO,
   NOMBRE_DE_ESTADO_DE_PROPUESTA,
-  NOMBRE_DE_GESTION,
+  NOMBRE_DE_MOTIVO,
   plural,
   textoDeDia,
+  textoDeValor,
+  tituloDePropuesta,
 } from '../textos'
 import { TextoDeFuente } from './DatosDeLaFicha'
 import { FormularioDeRespuesta } from './FormularioDePropuesta'
+import { Renglon } from './Renglon'
 
 interface Props {
   catalogos: Catalogos | null
@@ -113,18 +115,18 @@ export function PantallaDePropuestas({ catalogos, envios, alProponer, alVolver }
 function Enviada(props: { propuesta: Propuesta; catalogos: Catalogos | null; alResponder: () => void }) {
   const { propuesta: p, catalogos, alResponder } = props
   const [respondiendo, setRespondiendo] = useState(false)
-  const titulo = tituloDe(p)
+  const titulo = tituloDePropuesta(p)
 
   return (
     <li>
       <h3>{titulo}</h3>
       <span className="result-meta">
-        {p.institucion?.nombre ?? p.alta?.nombre} · Enviada el {textoDeDia(p.creada)}
+        {[p.institucion?.nombre ?? p.alta?.nombre, 'Enviada'].filter(Boolean).join(' · ')} el {textoDeDia(p.creada)}
       </span>
       <span className={`pending-badge propuesta-${p.estado.toLowerCase()}`}>{NOMBRE_DE_ESTADO_DE_PROPUESTA[p.estado]}</span>
       <dl className="facts">
-        {p.anterior && <Renglon nombre={p.clase === 'AVISO' ? 'No funciona' : 'Decía'} valor={texto(p, p.anterior)} />}
-        {p.valor && <Renglon nombre="Propusiste" valor={texto(p, p.valor)} />}
+        {p.anterior && <Renglon nombre={p.clase === 'AVISO' ? 'No funciona' : 'Decía'} valor={textoDeValor(p, p.anterior)} />}
+        {p.valor && <Renglon nombre="Propusiste" valor={textoDeValor(p, p.valor)} />}
         {p.alta && (
           <>
             <Renglon nombre="Localidad" valor={p.alta.localidad} />
@@ -135,14 +137,18 @@ function Enviada(props: { propuesta: Propuesta; catalogos: Catalogos | null; alR
             ))}
           </>
         )}
-        <div>
-          <dt>Fuente:</dt>{' '}
-          <dd>
-            <TextoDeFuente fuente={p.fuente} />
-          </dd>
-        </div>
+        {p.fuente && (
+          <div>
+            <dt>Fuente:</dt>{' '}
+            <dd>
+              <TextoDeFuente fuente={p.fuente} />
+            </dd>
+          </div>
+        )}
         {p.pedido && <Renglon nombre="Te pidieron" valor={p.pedido} />}
         {p.respuesta && <Renglon nombre="Respondiste" valor={p.respuesta} />}
+        {p.motivo && <Renglon nombre="Motivo del rechazo" valor={NOMBRE_DE_MOTIVO[p.motivo]} />}
+        {p.clase === 'BORRADA' && <Renglon nombre="Lo que decía" valor="se borró" />}
       </dl>
       {p.estado === 'CON_DATOS_PEDIDOS' && (
         <>
@@ -163,29 +169,5 @@ function Enviada(props: { propuesta: Propuesta; catalogos: Catalogos | null; alR
         </>
       )}
     </li>
-  )
-}
-
-function tituloDe({ clase, campo, atributo }: Propuesta): string {
-  switch (clase) {
-    case 'ALTA':
-      return 'Institución nueva'
-    case 'ATRIBUTO':
-      return `Corrección: ${atributo ? NOMBRE_DE_ATRIBUTO[atributo] : 'dato'}`
-    case 'DATO':
-      return `Corrección: ${campo ? NOMBRE_DE_CAMPO[campo] : 'dato'}`
-    case 'AVISO':
-      return `Aviso: ${campo ? NOMBRE_DE_CAMPO[campo] : 'dato'}`
-  }
-}
-
-const texto = ({ atributo }: Propuesta, valor: string) =>
-  atributo === 'GESTION' && valor in NOMBRE_DE_GESTION ? NOMBRE_DE_GESTION[valor as keyof typeof NOMBRE_DE_GESTION] : valor
-
-function Renglon({ nombre, valor }: { nombre: string; valor: string }) {
-  return (
-    <div>
-      <dt>{nombre}:</dt> <dd>{valor}</dd>
-    </div>
   )
 }

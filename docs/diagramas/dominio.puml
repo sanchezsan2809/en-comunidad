@@ -1,5 +1,5 @@
 @startuml dominio
-title Dominio — red, directorio y propuestas
+title Dominio — red, directorio, propuestas e historial
 
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
@@ -123,6 +123,14 @@ package "ar.encomunidad.directorio" {
     + recurseros() : List<Recursero>
   }
 
+  interface EdicionDelDirectorio {
+    + paraEditar(institucion : UUID) : Optional<Ficha>
+    + agregarInstitucion(ficha : Ficha)
+    + agregarDato(institucion : UUID, dato : Dato)
+    + descartarDato(dato : UUID, desde : Fecha)
+    + cambiarAtributo(institucion : UUID, atributo : Atributo, valor : String)
+  }
+
   class Ficha <<record>> {
     + institucion : Institucion
     + atenciones : List<Atencion>
@@ -135,6 +143,7 @@ package "ar.encomunidad.directorio" {
     + direccion() : Optional<String>
     + precision() : Optional<Precision>
     + fuentesDifieren(campo : Campo) : boolean
+    + seLlama(nombre : String) : boolean
   }
 
   class Atencion <<record>> {
@@ -183,6 +192,7 @@ package "ar.encomunidad.directorio" {
     REVISION
     --
     + esUnico() : boolean
+    + esDeContacto() : boolean
   }
 
   enum Atributo {
@@ -223,9 +233,21 @@ package "ar.encomunidad.propuestas" {
     + responder(id : UUID, autor : UUID, contenido : Contenido, fuente : Optional<Fuente>, respuesta : Optional<String>) : Propuesta
   }
 
+  class RevisionDePropuestas <<final>> {
+    + aprobar(id : UUID, version : long, revisor : Usuario, decision : Decision) : Propuesta
+    + rechazar(id : UUID, version : long, revisor : Usuario, motivo : MotivoDeRechazo) : Propuesta
+    + pedirDatos(id : UUID, version : long, pedido : String) : Propuesta
+  }
+
+  interface Transaccion <<FunctionalInterface>> {
+    + ejecutar(pasos : Supplier<T>) : T
+  }
+
   interface Propuestas {
     + de(autor : UUID) : List<Propuesta>
+    + en(estado : EstadoDePropuesta) : List<Propuesta>
     + porId(id : UUID) : Optional<Propuesta>
+    + paraResolver(id : UUID) : Optional<Propuesta>
     + agregar(propuesta : Propuesta)
     + actualizar(propuesta : Propuesta)
   }
@@ -241,6 +263,10 @@ package "ar.encomunidad.propuestas" {
     + respuesta : Optional<String>
     --
     + completar(corregido : Contenido, fuente : Fuente, respuesta : Optional<String>) : Propuesta
+    + pedirDatos(pedido : String) : Propuesta
+    + aprobar(revisor : UUID, cuando : Instant) : Propuesta
+    + rechazar(revisor : UUID, motivo : MotivoDeRechazo, cuando : Instant) : Propuesta
+    + laPuedeAprobar(usuario : Usuario) : boolean
   }
 
   enum EstadoDePropuesta {
@@ -248,6 +274,20 @@ package "ar.encomunidad.propuestas" {
     CON_DATOS_PEDIDOS
     APROBADA
     RECHAZADA
+    --
+    + puedePasarA(otro : EstadoDePropuesta) : boolean
+  }
+
+  class Resolucion <<record>> {
+    + por : UUID
+    + cuando : Instant
+  }
+
+  enum MotivoDeRechazo {
+    NO_SE_PUDO_COMPROBAR
+    YA_FIGURA
+    NO_CORRESPONDE
+    DATOS_DE_UNA_PERSONA
   }
 
   interface Contenido <<sealed>> {
@@ -271,6 +311,29 @@ package "ar.encomunidad.propuestas" {
 
   class AvisoDeDato <<record>> {
     + dato : UUID
+  }
+
+  class Borrado <<record>>
+}
+
+package "ar.encomunidad.auditoria" {
+
+  interface Historial {
+    + registrar(cambio : Cambio)
+    + de(institucion : UUID) : List<Cambio>
+  }
+
+  class Cambio <<record>> {
+    + id : UUID
+    + institucion : UUID
+    + propuesta : UUID
+    + que : String
+    + valorAnterior : Optional<String>
+    + valorNuevo : Optional<String>
+    + autor : UUID
+    + revisor : UUID
+    + rolDelRevisor : Rol
+    + fecha : Instant
   }
 }
 
@@ -316,7 +379,18 @@ EnvioDePropuestas ..> Directorio : comprueba con
 Propuestas ..> Propuesta
 Propuesta *--> "contenido\n1" Contenido
 Propuesta --> "estado\n1" EstadoDePropuesta
-Propuesta --> "fuente\n1" Fuente
+Propuesta --> "fuente\n0..1" Fuente
+Propuesta *--> "resolucion\n0..1" Resolucion
+Resolucion --> "motivo\n0..1" MotivoDeRechazo
+RevisionDePropuestas --> Propuestas : bloquea y guarda
+RevisionDePropuestas --> EdicionDelDirectorio : publica con
+RevisionDePropuestas --> Historial : registra en
+RevisionDePropuestas --> Transaccion : todo o nada
+EdicionDelDirectorio ..> Ficha
+Historial ..> Cambio
+Cambio --> "fuente\n1" Fuente
+Cambio --> "vigencia\n1" Estado
+Contenido <|.. Borrado
 Contenido <|.. Alta
 Contenido <|.. CorreccionDeDato
 Contenido <|.. CorreccionDeAtributo
@@ -369,6 +443,16 @@ end note
 note bottom of EnvioDePropuestas
   Lee el directorio y nunca lo modifica:
   publicar es de la revisión.
+end note
+
+note bottom of RevisionDePropuestas
+  Es la única que edita el directorio. Una versión
+  vieja o un dato que cambió no publican nada (RNF-07).
+end note
+
+note bottom of Borrado
+  Tenía datos de una persona: se sabe que
+  existió, no qué decía (ADR 14).
 end note
 
 note right of Ficha

@@ -12,7 +12,11 @@ public class PropuestaRechazada extends RuntimeException {
         MODIFICADA,
         /** El dato que señala ya no está vigente. */
         DATO_MODIFICADO,
-        AVISO_REPETIDO
+        AVISO_REPETIDO,
+        /** El estado en que está no permite ese paso. */
+        TRANSICION,
+        /** La envió quien la quiere aprobar. */
+        PROPIA
     }
 
     private final Motivo motivo;
