@@ -6,7 +6,7 @@ Directorio territorial de instituciones de Pilar. A partir de una escuela u orga
 
 ![Red cercana de una escuela ficticia, con el mapa y el radio de 5 km](docs/captura.png)
 
-**Estado:** entregables 1 y 2 completos: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. Todo listo para usar con Docker. El entregable 3 está en curso: el directorio ya está en PostgreSQL, hay cuentas con roles y se pueden enviar propuestas; falta revisarlas y publicarlas. Todavía no hay un servidor público.
+**Estado:** entregables 1, 2 y 3 completos. Los dos primeros son la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. En el tercero, el directorio pasa a PostgreSQL y se corrige con propuestas que otra cuenta revisa, con su historial. Todo listo para usar con Docker. Todavía no hay un servidor público.
 
 ## Usarlo
 
@@ -54,7 +54,7 @@ Desde «Mi cuenta», administración crea las demás. Cada una recibe una clave 
 | Rol | Qué puede |
 | --- | --- |
 | Consulta | Lo mismo que sin cuenta y, además, [proponer cambios](#proponer-un-cambio) |
-| Revisión | Además, ver las propuestas de otras cuentas. Va a poder resolverlas |
+| Revisión | Además, [revisar las propuestas](#revisar-una-propuesta) y ver el historial de cada ficha |
 | Administración | Además, gestionar las cuentas |
 
 **En una red local, sin HTTPS, la clave viaja sin cifrar:** usá solo cuentas de prueba. Antes de publicar en internet son obligatorios el HTTPS, con `ENCOMUNIDAD_COOKIE_SEGURA=true`, y un límite de intentos de ingreso, que todavía no existe.
@@ -63,11 +63,27 @@ Desde «Mi cuenta», administración crea las demás. Cada una recibe una clave 
 
 Con una cuenta se puede proponer una corrección o avisar que un contacto no funciona, desde la ficha, y proponer una institución que falta, debajo del listado. «Mi cuenta» lleva a «Mis propuestas», con el estado de cada una.
 
-**Nada se publica al enviarlo:** queda pendiente de revisión, y la pantalla para revisar todavía no existe. Toda propuesta lleva una fuente: un documento o la confirmación de la institución. En un aviso, la fuente es el propio aviso.
+**Nada se publica al enviarlo:** queda pendiente hasta que alguien la revisa. Toda propuesta lleva una fuente: un documento o la confirmación de la institución. En un aviso, la fuente es el propio aviso.
 
 - Una institución nueva no pide coordenadas: su ubicación queda pendiente.
 - Corregir la dirección suma un dato con su fuente. No mueve el punto del mapa.
 - Los formularios piden no escribir datos de estudiantes, de familias ni contactos personales. El servidor no los detecta: los cuida quien revisa ([ADR 14](docs/adr/0014-datos-personales-en-las-propuestas.md)).
+
+### Revisar una propuesta
+
+Con rol de revisión o administración, «Mi cuenta» lleva a «Revisar propuestas»: las más antiguas primero, con lo que dice la ficha al lado de lo que se propone.
+
+![La bandeja, con tres propuestas ficticias: lo que dice la ficha y lo que se propone, cada uno con su fuente](docs/revision.png)
+
+- **Aprobar** publica el cambio y lo suma al historial. Pide la vigencia: «confirmado» es solo para lo que se comprobó con la institución, y un documento no alcanza. Si hay un contacto, también pide confirmar que no es de una persona.
+- **Pedir datos** se la devuelve a quien la envió, que la completa desde «Mis propuestas».
+- **Rechazar** pide un motivo de una lista. Si es «contiene datos de una persona», se borra lo que decía.
+
+El valor anterior no se pierde: un dato queda en la ficha como descartado, y un nombre, un tipo, una localidad o una gestión quedan en el historial. Corregir la localidad no cambia la dirección ni el punto del mapa.
+
+La propuesta propia la aprueba otra persona, salvo que quien la envió represente a esa institución. Un alta, siempre otra persona.
+
+El historial está en la ficha, solo para quienes revisan: tiene correos. Lo que vino en la carga inicial figura así, sin autor.
 
 ### Cargar un directorio nuevo
 
@@ -78,11 +94,11 @@ docker compose down --volumes
 ENCOMUNIDAD_DIRECTORIO=./datos-reales/directorio.json docker compose up
 ```
 
-**Se borra todo lo que hay en la base.** También las cuentas y las propuestas: hacé antes un respaldo. Los identificadores de las instituciones se mantienen, así que los enlaces y «Mi red» siguen sirviendo, siempre que no haya cambiado el orden de las fichas en los datos del MVP.
+**Se borra todo lo que hay en la base.** También las cuentas, las propuestas, lo que se publicó con ellas y el historial: hacé antes un respaldo. Los identificadores de las instituciones se mantienen, así que los enlaces y «Mi red» siguen sirviendo, siempre que no haya cambiado el orden de las fichas en los datos del MVP.
 
 ### Respaldar y restaurar
 
-El respaldo tiene los contactos del directorio, las propuestas y las cuentas, con el hash de sus claves: guardalo como los datos reales. Git ignora los `.dump`.
+El respaldo tiene los contactos del directorio, las propuestas, el historial y las cuentas, con el hash de sus claves: guardalo como los datos reales. Git ignora los `.dump`. Uno viejo conserva lo que después se borró por tener datos de una persona, y restaurarlo lo trae de vuelta.
 
 ```sh
 docker compose exec -T base pg_dump --username=encomunidad --format=custom encomunidad > respaldo.dump
@@ -165,6 +181,20 @@ Las de propuestas:
 | `GET /api/v1/propuestas/mias` | Con cuenta | Ver las propias y su estado |
 | `GET /api/v1/propuestas/{id}` | Quien la envió y quienes revisan | Ver el detalle. Para los demás, 404 |
 | `POST /api/v1/propuestas/{id}/respuesta` | Quien la envió | Completar los datos pedidos: vuelve a pendiente |
+| `GET /api/v1/propuestas?estado=` | Revisión | Ver las que están en un estado, las más antiguas primero. Sin filtro, las pendientes |
+| `POST /api/v1/propuestas/{id}/aprobacion` | Revisión | Aprobar y publicar |
+| `POST /api/v1/propuestas/{id}/rechazo` | Revisión | Rechazar, con un motivo |
+| `POST /api/v1/propuestas/{id}/pedido-de-datos` | Revisión | Pedir lo que falta |
+| `GET /api/v1/instituciones/{id}/historial` | Revisión | Ver los cambios de una ficha |
+
+Quien revisa manda la `version` que vio. Si algo no permite resolverla, no se cambia nada:
+
+| Código | Cuándo |
+| --- | --- |
+| `propuesta-modificada` (409) | Otra persona ya la cambió |
+| `dato-modificado` (409) | Lo que se corrige cambió en la ficha después de enviada |
+| `transicion-invalida` (409) | Su estado no permite ese paso |
+| `propuesta-propia` (403) | La envió quien la quiere aprobar |
 
 Una ruta que no está en la lista de `Seguridad` se rechaza: 401 `sin-sesion` o 403 `sin-permiso`. Los pedidos que modifican algo repiten en la cabecera `X-XSRF-TOKEN` el valor de la cookie `XSRF-TOKEN`, que entrega `GET /api/v1/sesion`. Las decisiones están en el [ADR 5](docs/adr/0005-sesion-en-el-servidor.md).
 
@@ -268,7 +298,7 @@ Dependabot propone cada semana las actualizaciones de Maven, de npm y de las acc
 | `herramientas/` | Datos ficticios, exportadores del directorio y de los casos de paridad, y sus pruebas |
 | `mvp/` | Código y diseño (`mvp/diseno/`) de la versión original, que se usan como referencia |
 
-Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demás, `propuestas` usa `cuentas`, `directorio` y `red`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
+Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demás, `propuestas` usa `auditoria`, `cuentas`, `directorio` y `red`, `auditoria` usa `cuentas` y `directorio`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
 
 | Paquete | Responsabilidad |
 | --- | --- |
@@ -278,8 +308,10 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demá
 | `ar.encomunidad.directorio.postgres` | Directorio en PostgreSQL y carga inicial. El esquema está en `resources/db/migration` |
 | `ar.encomunidad.cuentas` | Cuentas, roles y reglas de las claves |
 | `ar.encomunidad.cuentas.postgres` | Cuentas en PostgreSQL y primera cuenta |
-| `ar.encomunidad.propuestas` | Propuestas, sus cuatro contenidos y las reglas para enviarlas y responderlas |
+| `ar.encomunidad.propuestas` | Propuestas, sus contenidos y las reglas para enviarlas, responderlas y revisarlas |
 | `ar.encomunidad.propuestas.postgres` | Propuestas en PostgreSQL |
+| `ar.encomunidad.auditoria` | Historial de lo que se publicó. Solo suma: no se edita ni se borra |
+| `ar.encomunidad.auditoria.postgres` | Historial en PostgreSQL |
 | `ar.encomunidad.registro` | Escribe las excepciones sin su mensaje |
 | `ar.encomunidad.web` | Controladores, DTO, errores, sesión y permisos |
 
@@ -288,6 +320,7 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demá
 - **Alcance** (Strategy): `MismaLocalidad`, `RadioEnKm` y `TodoElPartido` deciden qué entra en la consulta.
 - **Filtros** (Specification): tipo, necesidad y recursero se combinan con `and`, `or` y `negate`.
 - **ConsultaDeRed** arma el resultado. La red esencial se devuelve siempre, sin importar alcance ni filtros, y una institución aparece una sola vez aunque cumpla varias funciones.
+- **RevisionDePropuestas** es la única que cambia el directorio. Aprobar cambia el estado, publica y registra en una sola transacción; el dominio la pide con la interfaz `Transaccion`, sin conocer Spring.
 - **Necesidad** (enum), **Localidad**, **TipoInstitucion**, **Funcion** y **Coordenada** (value objects) reemplazan los textos sueltos.
 
 El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/dominio.puml), y lo que falta construir, en [`docs/diagramas/articulacion.puml`](docs/diagramas/articulacion.puml).
@@ -311,9 +344,16 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 | RF-07 | La red esencial se ve siempre, aunque exceda el alcance y los filtros. | `ConsultaDeRedTest.redEsencial`, `ConsultaDeRedTest.redEsencialSoloConRecursero`, `ConsultaDeRedTest.variasFunciones`, `ConsultaDeRedTest.funcionNoVisible` |
 | RF-12 | La consulta por recursero suma las sedes externas que ese recursero asigna a la localidad de origen, sin cambiar su localidad real. | `ConsultaDeRedTest.sedeExterna` |
 | RF-13 | Cada dato conserva su fuente. Si dos fuentes informan distinto la dirección o el horario, se conservan las dos y la ficha lo avisa. | `FichaTest.fuentesQueDifieren` |
+| RF-17 | Un cambio al directorio entra como propuesta, con su fuente, y se publica recién al aprobarse. | `PropuestasTest`, `RevisionTest.aprobarCorreccion`, `ArquitecturaTest.SOLO_LA_REVISION_EDITA_EL_DIRECTORIO` |
+| RF-22 | Quienes revisan ven en una bandeja todas las propuestas, las más antiguas primero, con lo que dice la ficha. | `RevisionTest.bandeja` |
+| RF-23 | Una propuesta se aprueba, se rechaza con un motivo o vuelve a quien la envió. No hay otros pasos, y la propia la aprueba otra persona, salvo que quien la envió represente a la institución. | `PropuestaTest.transiciones`, `PropuestaTest.prohibidas`, `RevisionTest.propia` |
+| RF-24 | Aprobar cambia el estado, publica y registra, o no hace nada. | `RevisionTest.todoONada`, `RevisionTest.simultaneas`, `RevisionTest.datoModificado` |
+| RF-25 | Cada cambio guarda fecha, autor, revisor y su rol, fuente, valor anterior y valor nuevo. No se edita ni se borra. | `RevisionTest.aprobarCorreccion`, `EsquemaTest.historialIntacto` |
+| RF-26 | El servidor decide qué puede cada rol, también si se llama a la API sin la web. | `PermisosTest` |
 | RF-28 | Cada dato tiene una vigencia: confirmado, por confirmar o descartado. | `DirectorioEnArchivoTest.datosConFuente` |
+| RF-36 | Se puede avisar que un dato no funciona. Al aprobarse, queda descartado. | `RevisionTest.aprobarAviso` |
 
-`ParidadConMvpTest` comprueba las cuatro primeras contra las respuestas del MVP, y `ParidadPorHttpTest` repite los casos a través de la API.
+`ParidadConMvpTest` comprueba RF-03, RF-04, RF-07 y RF-12 contra las respuestas del MVP, y `ParidadPorHttpTest` repite los casos a través de la API.
 
 ### Enum y value objects, no entidades
 

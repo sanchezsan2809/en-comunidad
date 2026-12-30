@@ -13,9 +13,8 @@ Limitar qué se pide, quién lo ve y cuánto dura, en lugar de intentar detectar
 - **El formulario pide solo contactos institucionales y lo explica.** También pide no escribir datos de estudiantes ni de sus familias. Si la fuente es la propia institución, pide la fecha y no con quién se habló.
 - **Lo propuesto lo ven quien lo envió y quienes revisan.** Para el resto, la propuesta no existe: responde 404. No figura en ningún registro ni en la ficha hasta que se aprueba.
 - **Para aprobar un contacto, quien revisa confirma que es institucional.** El servidor lo exige.
-- **Al rechazar por «contiene datos de una persona»**, se borran el valor propuesto y el texto de su fuente. Quedan la fecha, quién la envió y el motivo.
-
-Las dos últimas llegan con la revisión. La base ya admite ese borrado, y solo en una propuesta rechazada.
+- **Al rechazar por «contiene datos de una persona»**, se borran el valor propuesto, el texto de su fuente, lo que se pidió y lo que se respondió. Quedan las fechas, quién la envió, quién la rechazó y el motivo. La base no acepta ese motivo si queda algún texto.
+- **El motivo se elige de una lista.** Un texto libre podría repetir el dato que se quiere borrar.
 
 Alternativas descartadas:
 
@@ -24,6 +23,6 @@ Alternativas descartadas:
 
 ## Consecuencias
 
-- Un dato personal puede quedar en la base hasta que alguien revise la propuesta, y después en los respaldos.
+- Un dato personal puede quedar en la base hasta que alguien revise la propuesta, y después en los respaldos: uno anterior al borrado lo conserva.
 - La protección depende de quien revisa.
 - El servidor valida la forma y el largo, no el contenido.
