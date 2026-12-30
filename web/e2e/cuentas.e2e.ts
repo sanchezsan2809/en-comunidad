@@ -1,7 +1,6 @@
-import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { esperarSinFaltas, expect, test } from './base'
-import { ADMIN, cambiarClave, completarIngreso, ingresar, POR_QUE, SIN_CUENTA } from './cuenta'
+import { ADMIN, cambiarClave, completarIngreso, correoNuevo, ingresar, POR_QUE, SIN_CUENTA } from './cuenta'
 
 test('salir del directorio mientras el mapa se acerca no produce errores', async ({ page }) => {
   await page.goto('/')
@@ -24,9 +23,6 @@ test('salir del directorio mientras el mapa se acerca no produce errores', async
 })
 
 test.skip(SIN_CUENTA, POR_QUE)
-
-/** Cada prueba usa su propia cuenta: así no dependen del orden ni de lo que dejó otra. */
-const correoNuevo = () => `prueba-${randomUUID()}@example.com`
 
 async function abrirCuentas(page: Page) {
   await page.goto('/')

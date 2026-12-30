@@ -16,7 +16,14 @@ const conTelefono = (cambios: Partial<Dato>, institucion = CEIBOS): Ficha => ({
       campo: 'TELEFONO',
       fuentesDifieren: false,
       valores: [
-        { valor: '0230-400-0000', fuente: null, vigencia: { estado: 'POR_CONFIRMAR', desde: null }, aclaracion: null, ...cambios },
+        {
+          id: 'd1',
+          valor: '0230-400-0000',
+          fuente: null,
+          vigencia: { estado: 'POR_CONFIRMAR', desde: null },
+          aclaracion: null,
+          ...cambios,
+        },
       ],
     },
   ],

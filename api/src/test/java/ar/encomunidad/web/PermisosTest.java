@@ -38,6 +38,10 @@ class PermisosTest {
             Map.entry("POST /api/v1/sesion", Quien.TODOS),
             Map.entry("DELETE /api/v1/sesion", Quien.TODOS),
             Map.entry("PUT /api/v1/sesion/clave", Quien.CON_CUENTA),
+            Map.entry("POST /api/v1/propuestas", Quien.CON_CUENTA),
+            Map.entry("GET /api/v1/propuestas/mias", Quien.CON_CUENTA),
+            Map.entry("GET /api/v1/propuestas/{id}", Quien.CON_CUENTA),
+            Map.entry("POST /api/v1/propuestas/{id}/respuesta", Quien.CON_CUENTA),
             Map.entry("GET /api/v1/usuarios", Quien.ADMINISTRACION),
             Map.entry("POST /api/v1/usuarios", Quien.ADMINISTRACION),
             Map.entry("PATCH /api/v1/usuarios/{id}", Quien.ADMINISTRACION));

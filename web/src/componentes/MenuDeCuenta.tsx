@@ -4,7 +4,7 @@ import { NOMBRE_DE_ROL } from '../textos'
 import { Dialogo } from './Dialogo'
 
 /** «Ingresar» o, con la sesión abierta, lo que se puede hacer con la cuenta. */
-export function MenuDeCuenta({ alVerCuentas }: { alVerCuentas: () => void }) {
+export function MenuDeCuenta({ alVerCuentas, alVerPropuestas }: { alVerCuentas: () => void; alVerPropuestas: () => void }) {
   const { usuario, pedirIngreso, pedirCambioDeClave, salir } = useSesion()
   const [abierto, setAbierto] = useState(false)
   const [error, setError] = useState('')
@@ -53,6 +53,18 @@ export function MenuDeCuenta({ alVerCuentas }: { alVerCuentas: () => void }) {
             </p>
           )}
           <div className="popup-actions">
+            {!usuario.debeCambiarClave && (
+              <button
+                type="button"
+                className="save-effector"
+                onClick={() => {
+                  cerrar()
+                  alVerPropuestas()
+                }}
+              >
+                Mis propuestas
+              </button>
+            )}
             {usuario.rol === 'ADMINISTRACION' && !usuario.debeCambiarClave && (
               <button
                 type="button"

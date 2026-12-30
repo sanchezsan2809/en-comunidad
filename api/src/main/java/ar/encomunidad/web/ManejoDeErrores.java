@@ -2,6 +2,7 @@ package ar.encomunidad.web;
 
 import ar.encomunidad.cuentas.CuentaRechazada;
 import ar.encomunidad.cuentas.Usuario;
+import ar.encomunidad.propuestas.PropuestaRechazada;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -34,6 +35,11 @@ class ManejoDeErrores extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ProblemDetail cuentaRechazada(CuentaRechazada e) {
+        return errorDeConsulta(ErrorDeConsulta.de(e));
+    }
+
+    @ExceptionHandler
+    ProblemDetail propuestaRechazada(PropuestaRechazada e) {
         return errorDeConsulta(ErrorDeConsulta.de(e));
     }
 

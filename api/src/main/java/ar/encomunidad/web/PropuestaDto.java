@@ -1,0 +1,85 @@
+package ar.encomunidad.web;
+
+import ar.encomunidad.directorio.Atributo;
+import ar.encomunidad.directorio.Campo;
+import ar.encomunidad.directorio.Dato;
+import ar.encomunidad.directorio.Ficha;
+import ar.encomunidad.propuestas.Contenido.Alta;
+import ar.encomunidad.propuestas.Contenido.AvisoDeDato;
+import ar.encomunidad.propuestas.Contenido.CorreccionDeAtributo;
+import ar.encomunidad.propuestas.Contenido.CorreccionDeDato;
+import ar.encomunidad.propuestas.EstadoDePropuesta;
+import ar.encomunidad.propuestas.Propuesta;
+import ar.encomunidad.web.FichaDto.FuenteDto;
+import ar.encomunidad.web.UsuarioDto.Representada;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Los campos que no corresponden a la clase van en null. */
+@Schema(name = "Propuesta")
+record PropuestaDto(
+        UUID id,
+        Clase clase,
+        EstadoDePropuesta estado,
+        Instant creada,
+        @Schema(description = "null en un alta", types = {"object", "null"}) Representada institucion,
+        @Schema(nullable = true, description = "Solo en DATO y AVISO") Campo campo,
+        @Schema(nullable = true, description = "Solo en ATRIBUTO") Atributo atributo,
+        @Schema(nullable = true, description = "El dato que se reemplaza o que no funciona") UUID dato,
+        @Schema(nullable = true, description = "Lo que se propone corregir, como estaba al enviarla") String anterior,
+        @Schema(nullable = true, description = "Solo en DATO y ATRIBUTO") String valor,
+        @Schema(description = "Solo en ALTA", types = {"object", "null"}) AltaDto alta,
+        FuenteDto fuente,
+        @Schema(nullable = true, description = "Lo que pidió quien revisa") String pedido,
+        @Schema(nullable = true, description = "Lo que contestó quien la envió") String respuesta) {
+
+    @Schema(name = "ClaseDePropuesta")
+    enum Clase { ALTA, DATO, ATRIBUTO, AVISO }
+
+    @Schema(name = "AltaPropuesta")
+    record AltaDto(String nombre, String localidad, String tipo, @Schema(nullable = true) String direccion,
+            List<DatoPropuestoDto> datos) {
+    }
+
+    @Schema(name = "DatoPropuesto")
+    record DatoPropuestoDto(Campo campo, String valor) {
+    }
+
+    @Schema(name = "Propuestas")
+    record Lista(List<PropuestaDto> propuestas) {
+    }
+
+    /** @param ficha la de su institución. Vacía en un alta */
+    static PropuestaDto de(Propuesta p, Optional<Ficha> ficha) {
+        Representada institucion = ficha.map(f -> new Representada(f.institucion().id(), f.institucion().nombre())).orElse(null);
+        return switch (p.contenido()) {
+            case Alta a -> crear(p, Clase.ALTA, institucion, null, null, null, null, null,
+                    new AltaDto(a.nombre(), a.localidad().nombre(), a.tipo().nombre(), a.direccion().orElse(null),
+                            a.datos().entrySet().stream().sorted(Map.Entry.comparingByKey())
+                                    .map(d -> new DatoPropuestoDto(d.getKey(), d.getValue())).toList()));
+            case CorreccionDeDato c -> crear(p, Clase.DATO, institucion, c.campo(), null, c.reemplazaA().orElse(null),
+                    c.reemplazaA().flatMap(id -> dato(id, ficha)).map(Dato::valor).orElse(null), c.valor(), null);
+            case CorreccionDeAtributo c -> crear(p, Clase.ATRIBUTO, institucion, null, c.atributo(), null,
+                    p.valorVisto().orElse(null), c.valor(), null);
+            case AvisoDeDato a -> {
+                Optional<Dato> dato = dato(a.dato(), ficha);
+                yield crear(p, Clase.AVISO, institucion, dato.map(Dato::campo).orElse(null), null, a.dato(),
+                        dato.map(Dato::valor).orElse(null), null, null);
+            }
+        };
+    }
+
+    private static Optional<Dato> dato(UUID id, Optional<Ficha> ficha) {
+        return ficha.flatMap(f -> f.datos().stream().filter(d -> d.id().equals(id)).findFirst());
+    }
+
+    private static PropuestaDto crear(Propuesta p, Clase clase, Representada institucion, Campo campo, Atributo atributo,
+            UUID dato, String anterior, String valor, AltaDto alta) {
+        return new PropuestaDto(p.id(), clase, p.estado(), p.creada(), institucion, campo, atributo, dato, anterior, valor,
+                alta, FuenteDto.de(p.fuente()), p.pedido().orElse(null), p.respuesta().orElse(null));
+    }
+}

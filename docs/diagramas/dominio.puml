@@ -1,5 +1,5 @@
 @startuml dominio
-title Dominio — ar.encomunidad.red y ar.encomunidad.directorio
+title Dominio — red, directorio y propuestas
 
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
@@ -185,6 +185,15 @@ package "ar.encomunidad.directorio" {
     + esUnico() : boolean
   }
 
+  enum Atributo {
+    NOMBRE
+    TIPO
+    LOCALIDAD
+    GESTION
+    --
+    + de(ficha : Ficha) : Optional<String>
+  }
+
   class Fuente <<record>> <<value object>> {
     + nombre : String
     + enlace : Optional<URI>
@@ -204,6 +213,64 @@ package "ar.encomunidad.directorio" {
 
   class Fecha <<record>> <<value object>> {
     + iso : String
+  }
+}
+
+package "ar.encomunidad.propuestas" {
+
+  class EnvioDePropuestas <<final>> {
+    + enviar(autor : UUID, institucion : Optional<UUID>, contenido : Contenido, fuente : Optional<Fuente>) : Propuesta
+    + responder(id : UUID, autor : UUID, contenido : Contenido, fuente : Optional<Fuente>, respuesta : Optional<String>) : Propuesta
+  }
+
+  interface Propuestas {
+    + de(autor : UUID) : List<Propuesta>
+    + porId(id : UUID) : Optional<Propuesta>
+    + agregar(propuesta : Propuesta)
+    + actualizar(propuesta : Propuesta)
+  }
+
+  class Propuesta <<record>> {
+    + id : UUID
+    + autor : UUID
+    + creada : Instant
+    + version : long
+    + institucion : Optional<UUID>
+    + valorVisto : Optional<String>
+    + pedido : Optional<String>
+    + respuesta : Optional<String>
+    --
+    + completar(corregido : Contenido, fuente : Fuente, respuesta : Optional<String>) : Propuesta
+  }
+
+  enum EstadoDePropuesta {
+    PENDIENTE
+    CON_DATOS_PEDIDOS
+    APROBADA
+    RECHAZADA
+  }
+
+  interface Contenido <<sealed>> {
+    + mismoTema(otro : Contenido) : boolean
+  }
+
+  class Alta <<record>> {
+    + nombre : String
+    + direccion : Optional<String>
+    + datos : Map<Campo, String>
+  }
+
+  class CorreccionDeDato <<record>> {
+    + valor : String
+    + reemplazaA : Optional<UUID>
+  }
+
+  class CorreccionDeAtributo <<record>> {
+    + valor : String
+  }
+
+  class AvisoDeDato <<record>> {
+    + dato : UUID
   }
 }
 
@@ -243,6 +310,22 @@ Vigencia --> "estado\n1" Estado
 Vigencia --> "desde\n0..1" Fecha
 Fuente --> "fecha\n0..1" Fecha
 
+' --- Propuestas ---
+EnvioDePropuestas --> Propuestas : guarda en
+EnvioDePropuestas ..> Directorio : comprueba con
+Propuestas ..> Propuesta
+Propuesta *--> "contenido\n1" Contenido
+Propuesta --> "estado\n1" EstadoDePropuesta
+Propuesta --> "fuente\n1" Fuente
+Contenido <|.. Alta
+Contenido <|.. CorreccionDeDato
+Contenido <|.. CorreccionDeAtributo
+Contenido <|.. AvisoDeDato
+Alta --> "localidad\n1" Localidad
+Alta --> "tipo\n1" TipoInstitucion
+CorreccionDeDato --> "campo\n1" Campo
+CorreccionDeAtributo --> "atributo\n1" Atributo
+
 ' --- Strategy ---
 Alcance <|.. MismaLocalidad
 Alcance <|.. RadioEnKm
@@ -281,6 +364,11 @@ note bottom of Cobertura
   Sin localidades: territorio sin informar.
   Las funciones de una institución salen de
   sus coberturas no descartadas.
+end note
+
+note bottom of EnvioDePropuestas
+  Lee el directorio y nunca lo modifica:
+  publicar es de la revisión.
 end note
 
 note right of Ficha

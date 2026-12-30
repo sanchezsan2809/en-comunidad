@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { expect } from './base'
 
@@ -28,4 +29,29 @@ export async function cambiarClave(page: Page, actual: string, nueva: string) {
   await dialogo.getByLabel('Clave nueva').fill(nueva)
   await dialogo.getByRole('button', { name: 'Cambiar la clave' }).click()
   await expect(dialogo).toBeHidden()
+}
+
+/** Cada prueba usa su propia cuenta: así no dependen del orden ni de lo que dejó otra. */
+export const correoNuevo = () => `prueba-${randomUUID()}@example.com`
+
+/** Crea una cuenta de consulta llamando a la API, y cierra la sesión de administración. */
+export async function crearCuenta(page: Page): Promise<{ correo: string; clave: string }> {
+  const pedir = async (metodo: string, ruta: string, data?: object) => {
+    const token = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? ''
+    const respuesta = await page.request.fetch(ruta, { method: metodo, headers: { 'X-XSRF-TOKEN': token }, ...(data && { data }) })
+    expect(respuesta.ok()).toBe(true)
+    return respuesta
+  }
+  const correo = correoNuevo()
+  const clave = 'una frase bien larga'
+  await pedir('GET', '/api/v1/sesion')
+  await pedir('POST', '/api/v1/sesion', { correo: ADMIN.correo, clave: ADMIN.clave })
+  const nueva = await pedir('POST', '/api/v1/usuarios', { correo, rol: 'CONSULTA' })
+  const { claveTemporal } = (await nueva.json()) as { claveTemporal: string }
+  await pedir('DELETE', '/api/v1/sesion')
+  await pedir('GET', '/api/v1/sesion')
+  await pedir('POST', '/api/v1/sesion', { correo, clave: claveTemporal })
+  await pedir('PUT', '/api/v1/sesion/clave', { actual: claveTemporal, nueva: clave })
+  await pedir('DELETE', '/api/v1/sesion')
+  return { correo, clave }
 }

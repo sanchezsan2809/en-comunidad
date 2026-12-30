@@ -82,6 +82,17 @@ h2 {
   border-radius: 5px;
 }
 
+/* Más chico que los demás botones: hay uno por contacto. */
+.no-funciona {
+  border: 0;
+  background: none;
+  color: #245849;
+  font-size: 11px;
+  text-decoration: underline;
+  min-height: 28px;
+  padding: 4px 0;
+}
+
 /* Encabezado */
 
 header {
@@ -176,6 +187,11 @@ legend {
 input[type='search'],
 input[type='email'],
 input[type='password'],
+input[type='text'],
+input[type='tel'],
+input[type='url'],
+input[type='date'],
+textarea,
 select {
   font: inherit;
   width: 100%;
@@ -790,6 +806,41 @@ header > .light-button + .light-button {
   margin: 6px 0 0;
 }
 
+.formulario fieldset {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid #e4eae6;
+}
+
+/* La leyenda flota para que el borde pase por encima y no la corte. */
+.formulario legend {
+  float: left;
+  font-weight: 700;
+}
+
+.formulario textarea {
+  resize: vertical;
+}
+
+.formulario p {
+  margin: 0;
+}
+
+.formulario div > .small {
+  margin-top: 6px;
+}
+
+.advertencia {
+  border-left: 3px solid #b98b3a;
+  padding-left: 10px;
+}
+
+.falta-una {
+  margin-top: 18px;
+}
+
 .principal {
   justify-self: start;
   padding: 11px 18px;
@@ -839,6 +890,10 @@ main.cuentas {
   border-bottom: 1px solid #e4eae6;
 }
 
+.lista-de-cuentas dd {
+  overflow-wrap: anywhere;
+}
+
 .lista-de-cuentas h3 {
   margin: 0;
   font-size: 14px;
@@ -848,6 +903,7 @@ main.cuentas {
   /* Con el panel abierto se imprime solo la selección. */
   #raiz:has(.mi-red) > :not(.mi-red),
   .no-imprimir,
+  .no-funciona,
   .mi-red .light-button {
     display: none !important;
   }
