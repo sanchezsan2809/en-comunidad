@@ -4,6 +4,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import ar.encomunidad.directorio.EdicionDelDirectorio;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -28,8 +29,21 @@ class ArquitecturaTest {
 
     @ArchTest
     static final ArchRule LAS_PROPUESTAS_NO_USAN_FRAMEWORKS = classes().that().resideInAPackage("ar.encomunidad.propuestas")
-            .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.propuestas", "ar.encomunidad.cuentas",
+            .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.propuestas", "ar.encomunidad.auditoria", "ar.encomunidad.cuentas",
                     "ar.encomunidad.directorio", "ar.encomunidad.red", "java..");
+
+    @ArchTest
+    static final ArchRule EL_HISTORIAL_NO_USA_FRAMEWORKS = classes().that().resideInAPackage("ar.encomunidad.auditoria")
+            .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.auditoria", "ar.encomunidad.cuentas",
+                    "ar.encomunidad.directorio", "java..");
+
+    /** Todo cambio al directorio entra como propuesta: no hay otra ruta de escritura. */
+    @ArchTest
+    static final ArchRule SOLO_LA_REVISION_EDITA_EL_DIRECTORIO = noClasses()
+            .that().doNotHaveSimpleName("RevisionDePropuestas")
+            // Quien la implementa y quien se la entrega a la revisión.
+            .and().doNotHaveSimpleName("EdicionEnPostgres").and().doNotHaveSimpleName("ConfiguracionDePropuestas")
+            .should().dependOnClassesThat().areAssignableTo(EdicionDelDirectorio.class);
 
     @ArchTest
     static final ArchRule SIN_CICLOS_ENTRE_MODULOS =

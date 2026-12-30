@@ -42,11 +42,16 @@ class PermisosTest {
             Map.entry("GET /api/v1/propuestas/mias", Quien.CON_CUENTA),
             Map.entry("GET /api/v1/propuestas/{id}", Quien.CON_CUENTA),
             Map.entry("POST /api/v1/propuestas/{id}/respuesta", Quien.CON_CUENTA),
+            Map.entry("GET /api/v1/propuestas", Quien.REVISION),
+            Map.entry("POST /api/v1/propuestas/{id}/aprobacion", Quien.REVISION),
+            Map.entry("POST /api/v1/propuestas/{id}/rechazo", Quien.REVISION),
+            Map.entry("POST /api/v1/propuestas/{id}/pedido-de-datos", Quien.REVISION),
+            Map.entry("GET /api/v1/instituciones/{id}/historial", Quien.REVISION),
             Map.entry("GET /api/v1/usuarios", Quien.ADMINISTRACION),
             Map.entry("POST /api/v1/usuarios", Quien.ADMINISTRACION),
             Map.entry("PATCH /api/v1/usuarios/{id}", Quien.ADMINISTRACION));
 
-    private enum Quien { TODOS, CON_CUENTA, ADMINISTRACION }
+    private enum Quien { TODOS, CON_CUENTA, REVISION, ADMINISTRACION }
 
     @LocalServerPort
     private int puerto;
@@ -85,6 +90,7 @@ class PermisosTest {
                 String esperado = switch (ruta.getValue()) {
                     case TODOS -> "";
                     case CON_CUENTA -> rol.isPresent() ? "" : "sin-sesion";
+                    case REVISION -> rol.map(x -> x == Rol.CONSULTA ? "sin-permiso" : "").orElse("sin-sesion");
                     case ADMINISTRACION -> rol.map(x -> x == Rol.ADMINISTRACION ? "" : "sin-permiso").orElse("sin-sesion");
                 };
                 String caso = ruta.getKey() + " con " + rol.map(Rol::name).orElse("nadie");

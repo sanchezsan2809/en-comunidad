@@ -6,9 +6,12 @@ import ar.encomunidad.directorio.Dato;
 import ar.encomunidad.directorio.Ficha;
 import ar.encomunidad.propuestas.Contenido.Alta;
 import ar.encomunidad.propuestas.Contenido.AvisoDeDato;
+import ar.encomunidad.propuestas.Contenido.Borrado;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeAtributo;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeDato;
 import ar.encomunidad.propuestas.EstadoDePropuesta;
+import ar.encomunidad.propuestas.MotivoDeRechazo;
+import ar.encomunidad.propuestas.Propuesta.Resolucion;
 import ar.encomunidad.propuestas.Propuesta;
 import ar.encomunidad.web.FichaDto.FuenteDto;
 import ar.encomunidad.web.UsuarioDto.Representada;
@@ -33,12 +36,16 @@ record PropuestaDto(
         @Schema(nullable = true, description = "Lo que se propone corregir, como estaba al enviarla") String anterior,
         @Schema(nullable = true, description = "Solo en DATO y ATRIBUTO") String valor,
         @Schema(description = "Solo en ALTA", types = {"object", "null"}) AltaDto alta,
-        FuenteDto fuente,
+        @Schema(description = "null solo en BORRADA", types = {"object", "null"}) FuenteDto fuente,
         @Schema(nullable = true, description = "Lo que pidió quien revisa") String pedido,
-        @Schema(nullable = true, description = "Lo que contestó quien la envió") String respuesta) {
+        @Schema(nullable = true, description = "Lo que contestó quien la envió") String respuesta,
+        @Schema(nullable = true, description = "Solo si se rechazó") MotivoDeRechazo motivo,
+        @Schema(nullable = true, description = "Cuándo se aprobó o se rechazó") Instant resuelta,
+        @Schema(description = "Se manda al resolverla, para no pisar lo que hizo otra persona") long version) {
 
+    /** BORRADA: tenía datos de una persona y no queda nada de lo propuesto. No se puede enviar. */
     @Schema(name = "ClaseDePropuesta")
-    enum Clase { ALTA, DATO, ATRIBUTO, AVISO }
+    enum Clase { ALTA, DATO, ATRIBUTO, AVISO, BORRADA }
 
     @Schema(name = "AltaPropuesta")
     record AltaDto(String nombre, String localidad, String tipo, @Schema(nullable = true) String direccion,
@@ -70,6 +77,7 @@ record PropuestaDto(
                 yield crear(p, Clase.AVISO, institucion, dato.map(Dato::campo).orElse(null), null, a.dato(),
                         dato.map(Dato::valor).orElse(null), null, null);
             }
+            case Borrado b -> crear(p, Clase.BORRADA, institucion, null, null, null, null, null, null);
         };
     }
 
@@ -80,6 +88,8 @@ record PropuestaDto(
     private static PropuestaDto crear(Propuesta p, Clase clase, Representada institucion, Campo campo, Atributo atributo,
             UUID dato, String anterior, String valor, AltaDto alta) {
         return new PropuestaDto(p.id(), clase, p.estado(), p.creada(), institucion, campo, atributo, dato, anterior, valor,
-                alta, FuenteDto.de(p.fuente()), p.pedido().orElse(null), p.respuesta().orElse(null));
+                alta, p.fuente().map(FuenteDto::de).orElse(null), p.pedido().orElse(null), p.respuesta().orElse(null),
+                p.resolucion().flatMap(Resolucion::motivo).orElse(null), p.resolucion().map(Resolucion::cuando).orElse(null),
+                p.version());
     }
 }

@@ -51,6 +51,11 @@ class Seguridad {
                         .hasRole(Rol.CONSULTA.name())
                         .requestMatchers(HttpMethod.GET, "/api/v1/propuestas/mias", "/api/v1/propuestas/{id}")
                         .hasRole(Rol.CONSULTA.name())
+                        .requestMatchers(HttpMethod.GET, "/api/v1/propuestas", "/api/v1/instituciones/{id}/historial")
+                        .hasRole(Rol.REVISION.name())
+                        .requestMatchers(HttpMethod.POST, "/api/v1/propuestas/{id}/aprobacion",
+                                "/api/v1/propuestas/{id}/rechazo", "/api/v1/propuestas/{id}/pedido-de-datos")
+                        .hasRole(Rol.REVISION.name())
                         .anyRequest().denyAll())
                 .securityContext(c -> c.securityContextRepository(new UsuarioDeLaSesion(cuentas)))
                 // La web lee el token de una cookie y lo repite en una cabecera. Otro sitio no puede hacerlo.

@@ -68,6 +68,7 @@ record PropuestaNuevaDto(
             case DATO -> new CorreccionDeDato(campo, valor, Optional.ofNullable(dato));
             case ATRIBUTO -> new CorreccionDeAtributo(atributo, valor);
             case AVISO -> new AvisoDeDato(dato);
+            case BORRADA -> throw ErrorDeConsulta.datoInvalido("Falta elegir qué se propone.");
         };
     }
 

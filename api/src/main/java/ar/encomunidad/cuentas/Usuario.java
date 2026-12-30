@@ -25,6 +25,10 @@ public record Usuario(UUID id, String correo, Rol rol, boolean activo, boolean d
         return activo && !debeCambiarClave && rol.incluye(necesario);
     }
 
+    public boolean representaA(UUID otra) {
+        return institucion.filter(otra::equals).isPresent();
+    }
+
     public boolean administra() {
         return activo && rol == Rol.ADMINISTRACION;
     }

@@ -70,6 +70,8 @@ final class ErrorDeConsulta extends RuntimeException {
             case SIN_PEDIDO -> new ErrorDeConsulta(HttpStatus.CONFLICT, "sin-datos-pedidos", "Sin datos pedidos", detalle);
             case MODIFICADA -> new ErrorDeConsulta(HttpStatus.CONFLICT, "propuesta-modificada", "Propuesta modificada", detalle);
             case DATO_MODIFICADO -> new ErrorDeConsulta(HttpStatus.CONFLICT, "dato-modificado", "Dato modificado", detalle);
+            case TRANSICION -> new ErrorDeConsulta(HttpStatus.CONFLICT, "transicion-invalida", "Paso no permitido", detalle);
+            case PROPIA -> new ErrorDeConsulta(HttpStatus.FORBIDDEN, "propuesta-propia", "Propuesta propia", detalle);
             case AVISO_REPETIDO -> new ErrorDeConsulta(HttpStatus.CONFLICT, "aviso-repetido", "Aviso repetido", detalle);
         };
     }

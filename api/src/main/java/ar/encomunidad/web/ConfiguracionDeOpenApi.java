@@ -2,6 +2,7 @@ package ar.encomunidad.web;
 
 import ar.encomunidad.web.CuentasDto.CambioDeCuentaDto;
 import ar.encomunidad.web.PropuestaNuevaDto.FuentePropuestaDto;
+import ar.encomunidad.web.RevisionDto.AprobacionDto;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.models.media.JsonSchema;
@@ -29,7 +30,7 @@ class ConfiguracionDeOpenApi {
 
     /** Sus campos sí pueden faltar: ProblemDetail no es un DTO propio, y en los otros se manda solo lo que corresponde. */
     private static final Set<String> INCOMPLETOS = Set.of("ProblemDetail", CambioDeCuentaDto.NOMBRE,
-            PropuestaNuevaDto.NOMBRE, FuentePropuestaDto.NOMBRE);
+            PropuestaNuevaDto.NOMBRE, FuentePropuestaDto.NOMBRE, AprobacionDto.NOMBRE);
 
     /**
      * Hace que el contrato diga lo mismo que las respuestas, porque la web genera sus tipos a partir de él:

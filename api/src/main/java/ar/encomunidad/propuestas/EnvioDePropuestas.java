@@ -8,6 +8,7 @@ import ar.encomunidad.directorio.Gestion;
 import ar.encomunidad.directorio.Vigencia;
 import ar.encomunidad.propuestas.Contenido.Alta;
 import ar.encomunidad.propuestas.Contenido.AvisoDeDato;
+import ar.encomunidad.propuestas.Contenido.Borrado;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeAtributo;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeDato;
 import ar.encomunidad.propuestas.PropuestaRechazada.Motivo;
@@ -46,14 +47,15 @@ public final class EnvioDePropuestas {
         Fuente respaldo = contenido instanceof AvisoDeDato ? Respaldo.aviso(hoy()) : obligatoria(fuente);
         // PostgreSQL guarda microsegundos.
         Propuesta nueva = new Propuesta(UUID.randomUUID(), autor, reloj.instant().truncatedTo(ChronoUnit.MICROS),
-                EstadoDePropuesta.PENDIENTE, 0, institucion, contenido, visto, respaldo, Optional.empty(), Optional.empty());
+                EstadoDePropuesta.PENDIENTE, 0, institucion, contenido, visto, Optional.of(respaldo), Optional.empty(),
+                Optional.empty(), Optional.empty());
         propuestas.agregar(nueva);
         return nueva;
     }
 
     public Propuesta responder(UUID id, UUID autor, Contenido contenido, Optional<Fuente> fuente, Optional<String> respuesta) {
         Propuesta propuesta = propuestas.porId(id).filter(p -> p.autor().equals(autor)).orElseThrow(EnvioDePropuestas::inexistente);
-        Fuente respaldo = contenido instanceof AvisoDeDato ? propuesta.fuente() : obligatoria(fuente);
+        Fuente respaldo = contenido instanceof AvisoDeDato ? propuesta.fuente().orElseThrow() : obligatoria(fuente);
         Propuesta completa = propuesta.completar(contenido, respaldo, respuesta);
         comprobar(propuesta.institucion(), contenido);
         propuestas.actualizar(completa);
@@ -80,6 +82,7 @@ public final class EnvioDePropuestas {
             case CorreccionDeAtributo c -> comprobar(c, ficha);
             case AvisoDeDato aviso -> vigente(aviso.dato(), ficha);
             case Alta alta -> throw new IllegalStateException();
+            case Borrado borrado -> throw new IllegalStateException();
         }
         return Optional.of(ficha);
     }

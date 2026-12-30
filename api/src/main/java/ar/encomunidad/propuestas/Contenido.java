@@ -87,6 +87,15 @@ public sealed interface Contenido {
         }
     }
 
+    /** Tenía datos de una persona. Se sabe que existió, no qué decía (ADR 14). */
+    record Borrado() implements Contenido {
+
+        @Override
+        public boolean mismoTema(Contenido otro) {
+            return false;
+        }
+    }
+
     private static Campo proponible(Campo campo) {
         if (campo == null || !CAMPOS.contains(campo)) {
             throw PropuestaRechazada.invalida("Ese dato no se puede proponer.");
