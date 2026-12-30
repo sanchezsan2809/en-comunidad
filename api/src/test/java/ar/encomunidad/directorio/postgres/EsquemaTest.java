@@ -12,6 +12,7 @@ import ar.encomunidad.directorio.Vigencia;
 import ar.encomunidad.red.Necesidad;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Savepoint;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -76,7 +77,7 @@ class EsquemaTest {
             "perímetro que no es JSON    | 23514 | insert into localidad values ('Sur', 'hola')",
             "propuesta sin autor         | 23502 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, null, now(), 'PENDIENTE', 0, 'Guía', 'DATO', @1, 'TELEFONO', '107')",
             "propuesta sin fecha         | 23502 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, null, 'PENDIENTE', 0, 'Guía', 'DATO', @1, 'TELEFONO', '107')",
-            "propuesta sin fuente        | 23502 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, now(), 'PENDIENTE', 0, null, 'DATO', @1, 'TELEFONO', '107')",
+            "propuesta sin fuente        | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, now(), 'PENDIENTE', 0, null, 'DATO', @1, 'TELEFONO', '107')",
             "propuesta con fuente vacía  | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, now(), 'PENDIENTE', 0, ' ', 'DATO', @1, 'TELEFONO', '107')",
             "estado desconocido          | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, now(), 'PUBLICADA', 0, 'Guía', 'DATO', @1, 'TELEFONO', '107')",
             "datos pedidos sin pedido    | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, campo, valor) values (@3, @1, now(), 'CON_DATOS_PEDIDOS', 0, 'Guía', 'DATO', @1, 'TELEFONO', '107')",
@@ -124,8 +125,39 @@ class EsquemaTest {
     void borrarLoPropuesto() throws SQLException {
         ejecutar("insert into propuesta (id, autor, creada, estado, version, clase, institucion, campo, valor, fuente_nombre)"
                 + " values (" + id(3) + ", " + id(1) + ", now(), 'PENDIENTE', 0, 'DATO', " + id(1) + ", 'TELEFONO', '107', 'Guía')");
-        assertDoesNotThrow(() -> ejecutar("update propuesta set estado = 'RECHAZADA', valor = null"));
-        assertThrows(SQLException.class, () -> ejecutar("update propuesta set estado = 'PENDIENTE'"));
+        String rechazo = "update propuesta set estado = 'RECHAZADA', resuelta_por = autor, resuelta = now(), motivo = ";
+        // Sin borrar nada, no se puede decir que tenía datos de una persona. Y con otro motivo no se borra.
+        rechazada("23514", rechazo + "'DATOS_DE_UNA_PERSONA'");
+        rechazada("23514", rechazo + "'YA_FIGURA', valor = null, fuente_nombre = null");
+        rechazada("23514", rechazo + "null");
+        rechazada("23514", "update propuesta set estado = 'APROBADA'");
+        ejecutar(rechazo + "'DATOS_DE_UNA_PERSONA', valor = null, fuente_nombre = null");
+        rechazada("23514", "update propuesta set estado = 'PENDIENTE', resuelta_por = null, resuelta = null, motivo = null");
+    }
+
+    @Test
+    @DisplayName("El historial no se edita ni se borra, y exige autor, fecha y fuente (RNF-06)")
+    void historialIntacto() throws SQLException {
+        ejecutar("insert into propuesta (id, autor, creada, estado, version, clase, institucion, campo, valor, fuente_nombre)"
+                + " values (" + id(3) + ", " + id(1) + ", now(), 'PENDIENTE', 0, 'DATO', " + id(1) + ", 'TELEFONO', '107', 'Guía')");
+        String cambio = "insert into cambio (id, institucion, propuesta, que, valor_nuevo, vigencia, rol_del_revisor, revisor,"
+                + " autor, fecha, fuente_nombre) values (" + id(4) + ", " + id(1) + ", " + id(3)
+                + ", 'TELEFONO', '107', 'POR_CONFIRMAR', 'REVISION', " + id(1) + ", ";
+        rechazada("23502", cambio + "null, now(), 'Guía')");
+        rechazada("23502", cambio + id(1) + ", null, 'Guía')");
+        rechazada("23502", cambio + id(1) + ", now(), null)");
+        ejecutar(cambio + id(1) + ", now(), 'Guía')");
+        rechazada("23505", cambio.replace(id(4), id(5)) + id(1) + ", now(), 'Guía')");
+        rechazada("23001", "update cambio set valor_nuevo = '911'");
+        rechazada("23001", "delete from cambio");
+        rechazada("23001", "truncate cambio");
+    }
+
+    /** Después de un error, PostgreSQL no acepta más sentencias: por eso se vuelve al punto anterior. */
+    private void rechazada(String estado, String sentencia) throws SQLException {
+        Savepoint antes = c.setSavepoint();
+        assertEquals(estado, assertThrows(SQLException.class, () -> ejecutar(sentencia)).getSQLState(), sentencia);
+        c.rollback(antes);
     }
 
     private void ejecutar(String sentencia) throws SQLException {
