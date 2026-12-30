@@ -34,24 +34,40 @@ export async function cambiarClave(page: Page, actual: string, nueva: string) {
 /** Cada prueba usa su propia cuenta: así no dependen del orden ni de lo que dejó otra. */
 export const correoNuevo = () => `prueba-${randomUUID()}@example.com`
 
-/** Crea una cuenta de consulta llamando a la API, y cierra la sesión de administración. */
-export async function crearCuenta(page: Page): Promise<{ correo: string; clave: string }> {
-  const pedir = async (metodo: string, ruta: string, data?: object) => {
-    const token = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? ''
-    const respuesta = await page.request.fetch(ruta, { method: metodo, headers: { 'X-XSRF-TOKEN': token }, ...(data && { data }) })
-    expect(respuesta.ok()).toBe(true)
-    return respuesta
+export interface Cuenta {
+  correo: string
+  clave: string
+}
+
+/** Llama a la API con las cookies de la página, como lo haría la web. */
+export async function pedir<T>(page: Page, metodo: string, ruta: string, data?: object): Promise<T> {
+  if (metodo !== 'GET') {
+    await page.request.get('/api/v1/sesion')
   }
+  const token = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value ?? ''
+  const respuesta = await page.request.fetch(ruta, { method: metodo, headers: { 'X-XSRF-TOKEN': token }, ...(data && { data }) })
+  expect(respuesta.ok(), `${metodo} ${ruta}: ${String(respuesta.status())}`).toBe(true)
+  return (respuesta.status() === 204 ? undefined : await respuesta.json()) as T
+}
+
+/** Hace algo con una cuenta y cierra la sesión. */
+export async function como<T>(page: Page, { correo, clave }: Cuenta, hacer: () => Promise<T>): Promise<T> {
+  await pedir(page, 'POST', '/api/v1/sesion', { correo, clave })
+  const resultado = await hacer()
+  await pedir(page, 'DELETE', '/api/v1/sesion')
+  return resultado
+}
+
+/** Crea una cuenta con su clave ya cambiada. */
+export async function crearCuenta(page: Page, rol: 'CONSULTA' | 'REVISION' = 'CONSULTA'): Promise<Cuenta> {
   const correo = correoNuevo()
   const clave = 'una frase bien larga'
-  await pedir('GET', '/api/v1/sesion')
-  await pedir('POST', '/api/v1/sesion', { correo: ADMIN.correo, clave: ADMIN.clave })
-  const nueva = await pedir('POST', '/api/v1/usuarios', { correo, rol: 'CONSULTA' })
-  const { claveTemporal } = (await nueva.json()) as { claveTemporal: string }
-  await pedir('DELETE', '/api/v1/sesion')
-  await pedir('GET', '/api/v1/sesion')
-  await pedir('POST', '/api/v1/sesion', { correo, clave: claveTemporal })
-  await pedir('PUT', '/api/v1/sesion/clave', { actual: claveTemporal, nueva: clave })
-  await pedir('DELETE', '/api/v1/sesion')
+  const temporal = await como(page, ADMIN, async () => {
+    const nueva = await pedir<{ claveTemporal: string }>(page, 'POST', '/api/v1/usuarios', { correo, rol })
+    return nueva.claveTemporal
+  })
+  await como(page, { correo, clave: temporal }, () =>
+    pedir(page, 'PUT', '/api/v1/sesion/clave', { actual: temporal, nueva: clave }),
+  )
   return { correo, clave }
 }

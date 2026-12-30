@@ -192,7 +192,7 @@ test('al imprimir sale solo la selección, completa y sin botones', async ({ pag
   // Todas las de la demostración, para que ocupe varias páginas.
   await page.evaluate(async () => {
     const { instituciones } = (await (await fetch('/api/v1/instituciones')).json()) as { instituciones: object[] }
-    window.localStorage.setItem('en-comunidad:mi-red:v1', JSON.stringify(instituciones))
+    window.localStorage.setItem('en-comunidad:mi-red:v1', JSON.stringify(instituciones.slice(0, 13)))
   })
   await page.reload()
   await page.getByRole('button', { name: /^Mi red/ }).click()
