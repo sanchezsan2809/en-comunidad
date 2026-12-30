@@ -76,6 +76,12 @@ public record Ficha(
         return valores.size() > 1 && origenes.size() > 1;
     }
 
+    /** Compara también con sus otros nombres, sin mayúsculas, tildes, puntuación ni espacios. */
+    public boolean seLlama(String nombre) {
+        return comparable(institucion.nombre()).equals(comparable(nombre))
+                || alias.stream().anyMatch(a -> comparable(a).equals(comparable(nombre)));
+    }
+
     private static Sede principal(List<Atencion> atenciones) {
         return atenciones.stream().filter(Atencion::principal).findFirst().orElseThrow().sede();
     }
