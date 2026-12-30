@@ -6,7 +6,7 @@ Directorio territorial de instituciones de Pilar. A partir de una escuela u orga
 
 ![Red cercana de una escuela ficticia, con el mapa y el radio de 5 km](docs/captura.png)
 
-**Estado:** entregables 1 y 2 completos: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. Todo listo para usar con Docker. El entregable 3 está en curso: el directorio ya está en PostgreSQL y hay cuentas con roles; faltan las propuestas y la revisión. Todavía no hay un servidor público.
+**Estado:** entregables 1 y 2 completos: la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. Todo listo para usar con Docker. El entregable 3 está en curso: el directorio ya está en PostgreSQL, hay cuentas con roles y se pueden enviar propuestas; falta revisarlas y publicarlas. Todavía no hay un servidor público.
 
 ## Usarlo
 
@@ -53,11 +53,21 @@ Desde «Mi cuenta», administración crea las demás. Cada una recibe una clave 
 
 | Rol | Qué puede |
 | --- | --- |
-| Consulta | Lo mismo que sin cuenta. Va a poder proponer correcciones |
-| Revisión | Además, va a poder revisarlas |
+| Consulta | Lo mismo que sin cuenta y, además, [proponer cambios](#proponer-un-cambio) |
+| Revisión | Además, ver las propuestas de otras cuentas. Va a poder resolverlas |
 | Administración | Además, gestionar las cuentas |
 
 **En una red local, sin HTTPS, la clave viaja sin cifrar:** usá solo cuentas de prueba. Antes de publicar en internet son obligatorios el HTTPS, con `ENCOMUNIDAD_COOKIE_SEGURA=true`, y un límite de intentos de ingreso, que todavía no existe.
+
+### Proponer un cambio
+
+Con una cuenta se puede proponer una corrección o avisar que un contacto no funciona, desde la ficha, y proponer una institución que falta, debajo del listado. «Mi cuenta» lleva a «Mis propuestas», con el estado de cada una.
+
+**Nada se publica al enviarlo:** queda pendiente de revisión, y la pantalla para revisar todavía no existe. Toda propuesta lleva una fuente: un documento o la confirmación de la institución. En un aviso, la fuente es el propio aviso.
+
+- Una institución nueva no pide coordenadas: su ubicación queda pendiente.
+- Corregir la dirección suma un dato con su fuente. No mueve el punto del mapa.
+- Los formularios piden no escribir datos de estudiantes, de familias ni contactos personales. El servidor no los detecta: los cuida quien revisa ([ADR 14](docs/adr/0014-datos-personales-en-las-propuestas.md)).
 
 ### Cargar un directorio nuevo
 
@@ -68,11 +78,11 @@ docker compose down --volumes
 ENCOMUNIDAD_DIRECTORIO=./datos-reales/directorio.json docker compose up
 ```
 
-**Se borra todo lo que hay en la base.** También las cuentas y, cuando existan, las propuestas y el historial: hacé antes un respaldo. Los identificadores de las instituciones se mantienen, así que los enlaces y «Mi red» siguen sirviendo, siempre que no haya cambiado el orden de las fichas en los datos del MVP.
+**Se borra todo lo que hay en la base.** También las cuentas y las propuestas: hacé antes un respaldo. Los identificadores de las instituciones se mantienen, así que los enlaces y «Mi red» siguen sirviendo, siempre que no haya cambiado el orden de las fichas en los datos del MVP.
 
 ### Respaldar y restaurar
 
-El respaldo tiene los contactos del directorio y las cuentas, con el hash de sus claves: guardalo como los datos reales. Git ignora los `.dump`.
+El respaldo tiene los contactos del directorio, las propuestas y las cuentas, con el hash de sus claves: guardalo como los datos reales. Git ignora los `.dump`.
 
 ```sh
 docker compose exec -T base pg_dump --username=encomunidad --format=custom encomunidad > respaldo.dump
@@ -146,6 +156,15 @@ Las de cuentas:
 | `PUT /api/v1/sesion/clave` | Con cuenta | Cambiar la propia clave |
 | `GET` y `POST /api/v1/usuarios` | Administración | Listar y crear cuentas |
 | `PATCH /api/v1/usuarios/{id}` | Administración | Cambiar rol, institución o estado, o generar otra clave |
+
+Las de propuestas:
+
+| Ruta | Quién | Para qué |
+| --- | --- | --- |
+| `POST /api/v1/propuestas` | Con cuenta | Enviar un alta, una corrección o un aviso |
+| `GET /api/v1/propuestas/mias` | Con cuenta | Ver las propias y su estado |
+| `GET /api/v1/propuestas/{id}` | Quien la envió y quienes revisan | Ver el detalle. Para los demás, 404 |
+| `POST /api/v1/propuestas/{id}/respuesta` | Quien la envió | Completar los datos pedidos: vuelve a pendiente |
 
 Una ruta que no está en la lista de `Seguridad` se rechaza: 401 `sin-sesion` o 403 `sin-permiso`. Los pedidos que modifican algo repiten en la cabecera `X-XSRF-TOKEN` el valor de la cookie `XSRF-TOKEN`, que entrega `GET /api/v1/sesion`. Las decisiones están en el [ADR 5](docs/adr/0005-sesion-en-el-servidor.md).
 
@@ -249,7 +268,7 @@ Dependabot propone cada semana las actualizaciones de Maven, de npm y de las acc
 | `herramientas/` | Datos ficticios, exportadores del directorio y de los casos de paridad, y sus pruebas |
 | `mvp/` | Código y diseño (`mvp/diseno/`) de la versión original, que se usan como referencia |
 
-Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `cuentas`, `directorio` y `red`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
+Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demás, `propuestas` usa `cuentas`, `directorio` y `red`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
 
 | Paquete | Responsabilidad |
 | --- | --- |
@@ -259,6 +278,8 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa `cuentas`, 
 | `ar.encomunidad.directorio.postgres` | Directorio en PostgreSQL y carga inicial. El esquema está en `resources/db/migration` |
 | `ar.encomunidad.cuentas` | Cuentas, roles y reglas de las claves |
 | `ar.encomunidad.cuentas.postgres` | Cuentas en PostgreSQL y primera cuenta |
+| `ar.encomunidad.propuestas` | Propuestas, sus cuatro contenidos y las reglas para enviarlas y responderlas |
+| `ar.encomunidad.propuestas.postgres` | Propuestas en PostgreSQL |
 | `ar.encomunidad.registro` | Escribe las excepciones sin su mensaje |
 | `ar.encomunidad.web` | Controladores, DTO, errores, sesión y permisos |
 
