@@ -61,7 +61,10 @@ test('se envían una corrección, un aviso y un alta, y «Mis propuestas» muest
   await correccion.getByRole('button', { name: 'Enviar la propuesta' }).click()
   await expect(correccion).toContainText('Todavía no se publicó')
   await correccion.getByRole('button', { name: 'Listo' }).click()
-  expect(await ficha.innerText()).toBe(antes)
+  // Ingresar suma los acuerdos. Lo demás no cambió.
+  const acuerdos = ficha.getByRole('region', { name: 'Acuerdos' })
+  await expect(acuerdos).toContainText('No hay acuerdos registrados.')
+  expect(await ficha.innerText()).toBe(`${antes}\n${await acuerdos.innerText()}`)
 
   await page.getByRole('button', { name: 'Proponer una institución' }).click()
   const alta = page.getByRole('dialog', { name: 'Proponer una institución' })
