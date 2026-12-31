@@ -6,7 +6,7 @@ Directorio territorial de instituciones de Pilar. A partir de una escuela u orga
 
 ![Red cercana de una escuela ficticia, con el mapa y el radio de 5 km](docs/captura.png)
 
-**Estado:** entregables 1, 2 y 3 completos. Los dos primeros son la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. En el tercero, el directorio pasa a PostgreSQL y se corrige con propuestas que otra cuenta revisa, con su historial. Todo listo para usar con Docker. Todavía no hay un servidor público.
+**Estado:** entregables 1, 2 y 3 completos. Los dos primeros son la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. En el tercero, el directorio pasa a PostgreSQL y se corrige con propuestas que otra cuenta revisa, con su historial. Del quinto, ya se puede [consultar qué hacer ante una situación](#qué-hacer-ante-una-situación); faltan los acuerdos y mantener los recorridos desde la web. El cuarto está empezado: las funciones ya tienen territorio. Todo listo para usar con Docker. Todavía no hay un servidor público.
 
 ## Usarlo
 
@@ -58,6 +58,15 @@ Desde «Mi cuenta», administración crea las demás. Cada una recibe una clave 
 | Administración | Además, gestionar las cuentas |
 
 **En una red local, sin HTTPS, la clave viaja sin cifrar:** usá solo cuentas de prueba. Antes de publicar en internet son obligatorios el HTTPS, con `ENCOMUNIDAD_COOKIE_SEGURA=true`, y un límite de intentos de ingreso, que todavía no existe.
+
+### Qué hacer ante una situación
+
+Desde el inicio, o desde la ficha del punto de partida, se eligen la escuela y la situación. La web muestra los pasos con la página de la guía provincial, y a quién recurrir en cada uno.
+
+- **No se guarda la consulta:** la escuela, la situación y las respuestas viven solo en la pantalla. Al salir o recargar se empieza de nuevo ([ADR 12](docs/adr/0012-la-situacion-consultada-no-deja-rastro.md)). La página anterior del historial del navegador sí puede decir qué escuela se estaba viendo.
+- **Tres preguntas opcionales** (edad, gestión y EOE) quitan los pasos que no corresponden. Sin respuesta, cada paso dice de qué depende. No se evalúa la gravedad.
+- **Cada organismo dice con qué certeza figura:** atiende la localidad, no está informado qué localidades atiende, corresponde como respaldo, o falta cargarlo. Si falta, se puede proponer desde ahí. La propuesta no menciona la situación ni la escuela.
+- **Un borrador lo ven solo revisión y administración**, con un aviso fijo de que no está validado. Hoy el único recorrido, el de consumo problemático, es un borrador: sin una de esas cuentas, el acceso no aparece.
 
 ### Proponer un cambio
 
@@ -310,7 +319,7 @@ Dependabot propone cada semana las actualizaciones de Maven, de npm y de las acc
 | `herramientas/` | Datos ficticios, exportadores del directorio y de los casos de paridad, y sus pruebas |
 | `mvp/` | Código y diseño (`mvp/diseno/`) de la versión original, que se usan como referencia |
 
-Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demás, `propuestas` usa `auditoria`, `cuentas`, `directorio` y `red`, `auditoria` usa `cuentas` y `directorio`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
+Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demás, `propuestas` usa `auditoria`, `cuentas`, `directorio` y `red`, `auditoria` usa `cuentas` y `directorio`, `recorridos` usa `directorio` y `red`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
 
 | Paquete | Responsabilidad |
 | --- | --- |
@@ -324,6 +333,8 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demá
 | `ar.encomunidad.propuestas.postgres` | Propuestas en PostgreSQL |
 | `ar.encomunidad.auditoria` | Historial de lo que se publicó. Solo suma: no se edita ni se borra |
 | `ar.encomunidad.auditoria.postgres` | Historial en PostgreSQL |
+| `ar.encomunidad.recorridos` | Situaciones, pasos con sus condiciones y qué organismo corresponde a cada escuela |
+| `ar.encomunidad.recorridos.postgres` | Recorridos en PostgreSQL y carga de los borradores |
 | `ar.encomunidad.registro` | Escribe las excepciones sin su mensaje |
 | `ar.encomunidad.web` | Controladores, DTO, errores, sesión y permisos |
 
@@ -333,6 +344,7 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demá
 - **Filtros** (Specification): tipo, necesidad y recursero se combinan con `and`, `or` y `negate`.
 - **ConsultaDeRed** arma el resultado. La red esencial se devuelve siempre, sin importar alcance ni filtros, y una institución aparece una sola vez aunque cumpla varias funciones.
 - **RevisionDePropuestas** es la única que cambia el directorio. Aprobar cambia el estado, publica y registra en una sola transacción; el dominio la pide con la interfaz `Transaccion`, sin conocer Spring.
+- **ConsultaDeRecorrido** combina un recorrido, igual para todas las escuelas, con lo que el directorio dice de una localidad. No guarda nada: el resultado existe solo en la respuesta.
 - **Necesidad** (enum), **Localidad**, **TipoInstitucion**, **Funcion** y **Coordenada** (value objects) reemplazan los textos sueltos.
 
 El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/dominio.puml), y lo que falta construir, en [`docs/diagramas/articulacion.puml`](docs/diagramas/articulacion.puml).
@@ -346,6 +358,10 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 - **Atención:** una institución en una sede. La principal la ubica en la consulta. Una sede puede alojar a varias instituciones.
 - **Cobertura:** qué función se cumple en una atención y para qué localidades. Sin localidades, el territorio no está informado: no significa «todo Pilar».
 - **Respaldo:** la función a la que se recurre donde nadie cumple otra. El de Servicio Local es Servicio Zonal.
+- **Recorrido:** los pasos ante una situación, según una guía. Tiene versiones: borrador, publicada o retirada.
+- **Situación:** lo que motiva la consulta, por ejemplo un consumo problemático. Nunca un caso ni una persona.
+- **Contexto:** las respuestas sobre edad, gestión y EOE. Lo que no se contesta no descarta ningún paso.
+- **Organismo:** quien cumple la función que pide un paso, con la cobertura que lo respalda.
 - **Alcance:** hasta dónde llega una consulta: la localidad, un radio en kilómetros o todo el partido.
 
 ### Reglas y pruebas
@@ -365,7 +381,14 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 | RF-26 | El servidor decide qué puede cada rol, también si se llama a la API sin la web. | `PermisosTest` |
 | RF-28 | Cada dato tiene una vigencia: confirmado, por confirmar o descartado. | `DirectorioEnArchivoTest.datosConFuente` |
 | RF-30 | Cada función que cumple una institución dice para qué localidades, o que no está informado. Se cambia con una propuesta. | `RevisionTest.cambiosDeCobertura`, `RevisionTest.coberturaModificada`, `FichaTest.funcionesDeLasCoberturas` |
+| RF-31 | Ante una situación se ven los pasos, cada uno con su página de la guía. | `RecorridoTest.invalidos`, `RecorridosTest.pasosSegunElContexto`, `recorrido.test.tsx` |
+| RF-32 | Los pasos se adaptan a la edad, la gestión y si hay EOE. Uno se oculta solo si una respuesta lo contradice. | `RecorridoTest.condiciones`, `ConsultaDeRecorridoTest.pasos` |
+| RF-33 | Cada paso lleva a quien cumple la función para la localidad de la escuela, o avisa que falta cargarlo. | `ConsultaDeRecorridoTest.enLaLocalidad`, `ConsultaDeRecorridoTest.sinTerritorio`, `ConsultaDeRecorridoTest.porRespaldo`, `ConsultaDeRecorridoTest.faltaCargar` |
+| RF-34 | Se ve qué tener a mano, sin campos para completar. | `recorrido.test.tsx` |
 | RF-36 | Se puede avisar que un dato no funciona. Al aprobarse, queda descartado. | `RevisionTest.aprobarAviso` |
+| RF-38 | Los recorridos tienen versiones. Un borrador no se presenta como válido, y se publica con quien lo validó. | `RecorridoTest.transiciones`, `ConsultaDeRecorridoTest.visibilidad`, `RecorridosTest.borradorOculto` |
+
+Que la consulta de un recorrido no deja rastro lo comprueban `RecorridosTest.sinRastro`, en los registros, y `recorrido.test.tsx` y `recorrido.e2e.ts`, en el navegador.
 
 `ParidadConMvpTest` comprueba RF-03, RF-04, RF-07 y RF-12 contra las respuestas del MVP, y `ParidadPorHttpTest` repite los casos a través de la API.
 
