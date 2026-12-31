@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest'
-import type { Catalogos, Cobertura, Dato, Efector, Ficha, Historial, Institucion, Perimetros, PorRevisar, Propuesta, Red, Usuario } from './api/cliente'
+import type { Catalogos, Cobertura, Dato, Efector, Ficha, Historial, Institucion, Perimetros, PorRevisar, Propuesta, Recorrido, Red, Resolucion, Usuario } from './api/cliente'
 
 /** Respuestas ficticias con la forma del contrato. Si la API cambia, dejan de compilar. */
 
@@ -219,6 +219,71 @@ export const porRevisar = (p: Partial<Propuesta> = {}, cambios: Partial<PorRevis
   ...cambios,
 })
 
+const FUNCION_ZONAL = { codigo: 'servicio-zonal', nombre: 'Servicio Zonal', siempreVisible: false }
+const FUNCION_SALUD = { codigo: 'salud-mental-y-consumos', nombre: 'Salud mental y consumos', siempreVisible: false }
+
+const paso = (orden: number, accion: string, cambios: Partial<Recorrido['pasos'][number]> = {}): Recorrido['pasos'][number] => ({
+  orden,
+  accion,
+  pagina: 100 + orden,
+  condicion: { edad: null, gestion: null, conEquipoDeOrientacion: null },
+  dependeDe: [],
+  tenerAMano: [],
+  resolucion: null,
+  ...cambios,
+})
+
+export const resolucion = (cambios: Partial<Resolucion> = {}): Resolucion => ({
+  resultado: 'EN_LA_LOCALIDAD',
+  funcion: FUNCION_LOCAL,
+  organismos: [{ institucion: TREBOL, cobertura: cobertura() }],
+  ...cambios,
+})
+
+/** Un paso con cada resultado posible. */
+export const recorrido = (cambios: Partial<Recorrido['situacion']> = {}): Recorrido => {
+  const publicado = cambios.estado === 'PUBLICADO'
+  return {
+    situacion: {
+      codigo: 'situacion-ficticia',
+      nombre: 'Situación ficticia',
+      aclaracion: 'No cubre otra cosa.',
+      version: 1,
+      estado: 'BORRADOR',
+      ...cambios,
+    },
+    fuente: { nombre: 'Guía provincial ficticia', enlace: null, fecha: '2023' },
+    validadoPor: publicado ? 'Coordinación (ficticia)' : null,
+    validado: publicado ? '2026-12-30' : null,
+    cuidados: [{ texto: 'Reservar la identidad.', pagina: 201 }],
+    pasos: [
+      paso(1, 'Escuchar'),
+      paso(2, 'Avisar con el EOE', { condicion: { edad: null, gestion: null, conEquipoDeOrientacion: true } }),
+      paso(3, 'Informar a la Inspección', { condicion: { edad: null, gestion: 'ESTATAL', conEquipoDeOrientacion: null } }),
+      paso(4, 'Coordinar con el Servicio Local', {
+        condicion: { edad: 'MENOR_DE_18', gestion: null, conEquipoDeOrientacion: null },
+        resolucion: resolucion(),
+      }),
+      paso(5, 'Buscar a otro organismo', {
+        resolucion: resolucion({
+          resultado: 'SIN_TERRITORIO',
+          organismos: [{ institucion: MERENDERO, cobertura: cobertura({ localidades: [] }) }],
+        }),
+      }),
+      paso(6, 'Recurrir al respaldo', {
+        resolucion: resolucion({
+          resultado: 'POR_RESPALDO',
+          organismos: [{ institucion: CULTURA, cobertura: cobertura({ funcion: FUNCION_ZONAL }) }],
+        }),
+      }),
+      paso(7, 'Contactar a un servicio de salud', {
+        tenerAMano: ['Desde cuándo'],
+        resolucion: resolucion({ resultado: 'FALTA_CARGAR', funcion: FUNCION_SALUD, organismos: [] }),
+      }),
+    ],
+  }
+}
+
 export { dato }
 
 export const CLAVE = 'clave correcta'
@@ -232,6 +297,11 @@ export interface Servidor {
   propuestas?: Propuesta[]
   /** Las que ve quien revisa. */
   bandeja?: PorRevisar[]
+  /** Los borradores se ven solo con la sesión de quien revisa. */
+  recorridos?: Recorrido[]
+  /** Si está, la consulta de un recorrido la espera antes de responder. */
+  demora?: (cuerpo: Record<string, unknown>) => Promise<void> | undefined
+  sinRecorridos?: boolean
   /** Respuesta de error para el próximo envío de quien revisa. */
   conflicto?: string
   /** Lo que se mandó, en orden. */
@@ -322,6 +392,40 @@ function responderCuentas(servidor: Servidor, metodo: string, ruta: string, cuer
   return Response.json({ usuario: cambiado, claveTemporal: metodo === 'POST' || generarClave ? 'abcd-efgh-jkmn-pqrs' : null })
 }
 
+async function responderRecorridos(servidor: Servidor, cuerpo: Record<string, unknown> | null): Promise<Response> {
+  const revisa = servidor.sesion && servidor.sesion.rol !== 'CONSULTA'
+  const visibles = (servidor.recorridos ?? []).filter((r) => revisa || r.situacion.estado === 'PUBLICADO')
+  if (!cuerpo) {
+    return Response.json({ situaciones: visibles.map((r) => r.situacion) })
+  }
+  await servidor.demora?.(cuerpo)
+  const elegido = visibles.find((r) => r.situacion.codigo === cuerpo.situacion && r.situacion.version === cuerpo.version)
+  if (servidor.sinRecorridos || !elegido) {
+    return problema(servidor.sinRecorridos ? 500 : 404, 'recorrido-inexistente')
+  }
+  const { edad, gestion, conEquipoDeOrientacion } = cuerpo.contexto as Partial<Recorrido['pasos'][number]['condicion']>
+  const pasos = elegido.pasos
+    .filter(
+      ({ condicion: c }) =>
+        (!c.edad || !edad || c.edad === edad) &&
+        (!c.gestion || !gestion || c.gestion === gestion) &&
+        (c.conEquipoDeOrientacion === null ||
+          conEquipoDeOrientacion == null ||
+          c.conEquipoDeOrientacion === conEquipoDeOrientacion),
+    )
+    .map((p) => ({
+      ...p,
+      dependeDe: [
+        ...(p.condicion.edad && !edad ? (['EDAD'] as const) : []),
+        ...(p.condicion.gestion && !gestion ? (['GESTION'] as const) : []),
+        ...(p.condicion.conEquipoDeOrientacion !== null && conEquipoDeOrientacion == null
+          ? (['EQUIPO_DE_ORIENTACION'] as const)
+          : []),
+      ],
+    }))
+  return Response.json({ ...elegido, pasos } satisfies Recorrido)
+}
+
 /** Reemplaza `fetch` por una API mínima. Devuelve las rutas pedidas, en orden. */
 export function simularApi(servidor: Servidor = { sesion: null, usuarios: [], enviados: [] }): string[] {
   document.cookie = 'XSRF-TOKEN=token-de-prueba'
@@ -373,6 +477,13 @@ export function simularApi(servidor: Servidor = { sesion: null, usuarios: [], en
           expect(pedido?.headers).toMatchObject({ 'X-XSRF-TOKEN': 'token-de-prueba' })
         }
         return Promise.resolve(responderCuentas(servidor, metodo, ruta, cuerpo))
+      }
+      if (ruta.startsWith('/api/v1/recorridos/')) {
+        const cuerpo = typeof pedido?.body === 'string' ? (JSON.parse(pedido.body) as Record<string, unknown>) : null
+        if (cuerpo) {
+          expect(pedido?.headers).toMatchObject({ 'X-XSRF-TOKEN': 'token-de-prueba' })
+        }
+        return responderRecorridos(servidor, cuerpo)
       }
       pedidas.push(ruta)
       return Promise.resolve(responder(new URL(ruta, 'http://localhost')))

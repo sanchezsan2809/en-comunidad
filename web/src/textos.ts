@@ -1,4 +1,4 @@
-import type { Catalogos, CoberturaPropuesta, Efector, GrupoDeDatos, Institucion, Propuesta, Rol, Vigencia } from './api/cliente'
+import type { Catalogos, CoberturaPropuesta, Efector, GrupoDeDatos, Institucion, Paso, Propuesta, Resolucion, Rol, Vigencia } from './api/cliente'
 
 const KM = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
@@ -52,6 +52,35 @@ export function textoDelPunto({ punto }: Institucion): string {
       return 'Referencia aproximada publicada'
     case null:
       return 'Punto publicado · precisión por confirmar'
+  }
+}
+
+/** De qué respuesta depende un paso que se muestra por las dudas. */
+export function textoDePregunta(pregunta: Paso['dependeDe'][number], { edad, gestion, conEquipoDeOrientacion }: Paso['condicion']) {
+  switch (pregunta) {
+    case 'EDAD':
+      return edad === 'ADULTA' ? 'Solo si tiene 18 años o más' : 'Solo si es menor de 18 años'
+    case 'GESTION':
+      return `Solo si la gestión de la escuela es: ${gestion ? NOMBRE_DE_GESTION[gestion].toLowerCase() : 'por confirmar'}`
+    case 'EQUIPO_DE_ORIENTACION':
+      return conEquipoDeOrientacion ? 'Solo si la escuela tiene EOE' : 'Solo si la escuela no tiene EOE'
+  }
+}
+
+/** Con qué certeza figura cada organismo. Que falte cargar uno no significa que no exista. */
+export function textoDeResolucion({ resultado, funcion, organismos }: Resolucion, localidad: string): string {
+  switch (resultado) {
+    case 'EN_LA_LOCALIDAD':
+      return `${funcion.nombre} para ${localidad}:`
+    case 'SIN_TERRITORIO':
+      return `${funcion.nombre}: no está informado qué localidades atiende. Confirmá primero si atiende ${localidad}.`
+    case 'POR_RESPALDO': {
+      const respaldo = organismos[0]?.cobertura
+      const confirmar = respaldo?.localidades.length ? '' : ` Confirmá primero si atiende ${localidad}.`
+      return `No hay ${funcion.nombre} cargado para ${localidad}. En su lugar corresponde ${respaldo?.funcion.nombre ?? 'su respaldo'}.${confirmar}`
+    }
+    case 'FALTA_CARGAR':
+      return `Falta cargar quién cumple la función ${funcion.nombre} para ${localidad}. Puede existir aunque no figure acá.`
   }
 }
 

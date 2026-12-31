@@ -3,6 +3,7 @@ import type { components, paths } from './esquema'
 export type Catalogos = components['schemas']['Catalogos']
 export type Cobertura = components['schemas']['Cobertura']
 export type CoberturaPropuesta = components['schemas']['CoberturaPropuesta']
+export type ConsultaDeRecorrido = components['schemas']['ConsultaDeRecorrido']
 export type Dato = components['schemas']['Dato']
 export type Efector = components['schemas']['Efector']
 export type Ficha = components['schemas']['Ficha']
@@ -18,6 +19,11 @@ export type Historial = components['schemas']['Historial']
 export type PorRevisar = components['schemas']['PropuestaPorRevisar']
 export type Propuesta = components['schemas']['Propuesta']
 export type PropuestaNueva = components['schemas']['PropuestaNueva']
+export type Organismo = components['schemas']['Organismo']
+export type Paso = components['schemas']['Paso']
+export type Recorrido = components['schemas']['Recorrido']
+export type Resolucion = components['schemas']['Resolucion']
+export type Situacion = components['schemas']['Situacion']
 export type Red = components['schemas']['Red']
 export type Vigencia = components['schemas']['Vigencia']
 export type CodigoDeNecesidad = Institucion['necesidades'][number]
@@ -31,10 +37,10 @@ type Cuerpo<R extends keyof paths, M extends Metodo> = paths[R][M] extends {
 }
   ? C
   : undefined
-type Resultado<R extends keyof paths, M extends Metodo> = paths[R][M] extends {
-  responses: Record<number, { content: Record<string, infer C> }>
-}
-  ? C
+/** Los errores se lanzan, así que no forman parte del resultado. Sin contenido, es `undefined`. */
+type Contenido<E> = E extends { content: infer C } ? (C extends { 'application/json': infer J } ? J : never) : undefined
+type Resultado<R extends keyof paths, M extends Metodo> = paths[R][M] extends { responses: infer S }
+  ? Contenido<S[keyof S]>
   : undefined
 type Parametros<R extends Rutas> = paths[R]['get']['parameters'] extends { query?: infer Q extends object } ? Q : undefined
 type EnLaRuta<R extends Rutas> = paths[R]['get']['parameters'] extends { path: infer P extends object } ? P : undefined
@@ -73,25 +79,27 @@ export async function enviar<M extends Metodo, R extends RutasCon<M>>(
   ruta: R,
   cuerpo: Cuerpo<R, M>,
   enLaRuta?: { id: string },
+  senal?: AbortSignal,
 ): Promise<Resultado<R, M>> {
-  const intentar = async () =>
-    (await responder(armarUrl(ruta, enLaRuta, undefined), {
+  const intentar = () =>
+    responder(armarUrl(ruta, enLaRuta, undefined), {
       method: metodo.toUpperCase(),
+      signal: senal ?? null,
       headers: { 'X-XSRF-TOKEN': token() ?? '', ...(cuerpo !== undefined && { 'Content-Type': 'application/json' }) },
       ...(cuerpo !== undefined && { body: JSON.stringify(cuerpo) }),
-    })) as Resultado<R, M>
+    })
   if (!token()) {
     await pedir('/api/v1/sesion')
   }
   try {
-    return await intentar()
+    return (await intentar()) as Resultado<R, M>
   } catch (error) {
     if (!(error instanceof ErrorDeApi && error.codigo === 'csrf-invalido')) {
       throw error
     }
     // Otra pestaña pudo cambiar el token entre que se leyó y se mandó. El pedido no llegó a procesarse: se repite una vez.
     await pedir('/api/v1/sesion')
-    return intentar()
+    return (await intentar()) as Resultado<R, M>
   }
 }
 

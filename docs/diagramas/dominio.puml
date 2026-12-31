@@ -1,5 +1,5 @@
 @startuml dominio
-title Dominio — red, directorio, propuestas e historial
+title Dominio — red, directorio, propuestas, historial y recorridos
 
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
@@ -121,6 +121,8 @@ package "ar.encomunidad.directorio" {
     + localidades() : List<Localidad>
     + perimetro(localidad : Localidad) : Optional<Perimetro>
     + recurseros() : List<Recursero>
+    + funciones() : List<Funcion>
+    + respaldo(funcion : Funcion) : Optional<Funcion>
   }
 
   interface EdicionDelDirectorio {
@@ -128,6 +130,9 @@ package "ar.encomunidad.directorio" {
     + agregarInstitucion(ficha : Ficha)
     + agregarDato(institucion : UUID, dato : Dato)
     + descartarDato(dato : UUID, desde : Fecha)
+    + funcion(codigo : String) : Optional<Funcion>
+    + guardarCobertura(cobertura : Cobertura)
+    + descartarCobertura(cobertura : UUID, desde : Fecha)
     + cambiarAtributo(institucion : UUID, atributo : Atributo, valor : String)
   }
 
@@ -140,6 +145,8 @@ package "ar.encomunidad.directorio" {
     + revisada : Optional<Fecha>
     + datos : List<Dato>
     --
+    + atencionPrincipal() : Atencion
+    + cobertura(funcion : String) : Optional<Cobertura>
     + direccion() : Optional<String>
     + precision() : Optional<Precision>
     + fuentesDifieren(campo : Campo) : boolean
@@ -313,7 +320,111 @@ package "ar.encomunidad.propuestas" {
     + dato : UUID
   }
 
+  class CambioDeCobertura <<record>> {
+    + funcion : String
+    + localidades : Set<Localidad>
+    + retira : boolean
+  }
+
   class Borrado <<record>>
+}
+
+package "ar.encomunidad.recorridos" {
+
+  class ConsultaDeRecorrido <<final>> {
+    + disponibles(conBorradores : boolean) : List<Recorrido>
+    + para(situacion : String, version : OptionalInt, escuela : Institucion, contexto : Contexto, conBorradores : boolean) : Optional<RecorridoLocal>
+  }
+
+  interface Recorridos {
+    + todos() : List<Recorrido>
+  }
+
+  class ResolutorDeOrganismos <<final>> {
+    ~ quienCumple(funcion : Funcion, localidad : Localidad) : Resolucion
+  }
+
+  class Recorrido <<record>> {
+    + version : int
+    --
+    + publicar(por : Validacion) : Recorrido
+    + retirar() : Recorrido
+    + esBorrador() : boolean
+  }
+
+  enum EstadoDeRecorrido {
+    BORRADOR
+    PUBLICADO
+    RETIRADO
+    --
+    + puedePasarA(otro : EstadoDeRecorrido) : boolean
+  }
+
+  class Situacion <<record>> {
+    + codigo : String
+    + nombre : String
+    + aclaracion : Optional<String>
+  }
+
+  class Validacion <<record>> {
+    + cargo : String
+    + fecha : LocalDate
+  }
+
+  class Cuidado <<record>> {
+    + texto : String
+    + pagina : int
+  }
+
+  class Paso <<record>> {
+    + orden : int
+    + accion : String
+    + pagina : int
+    + tenerAMano : List<String>
+  }
+
+  class Condicion <<record>> <<value object>> {
+    + edad : Optional<Edad>
+    + gestion : Optional<Gestion>
+    + conEquipoDeOrientacion : Optional<Boolean>
+    --
+    + admite(contexto : Contexto) : boolean
+    + dependeDe(contexto : Contexto) : Set<Pregunta>
+  }
+
+  class Contexto <<record>> <<value object>> {
+    + edad : Optional<Edad>
+    + gestion : Optional<Gestion>
+    + conEquipoDeOrientacion : Optional<Boolean>
+  }
+
+  enum Edad {
+    MENOR_DE_18
+    ADULTA
+  }
+
+  enum Pregunta {
+    EDAD
+    GESTION
+    EQUIPO_DE_ORIENTACION
+  }
+
+  class RecorridoLocal <<record>>
+
+  class PasoLocal <<record>> {
+    + dependeDe : Set<Pregunta>
+  }
+
+  class "Resolucion" as ResolucionDePaso <<record>>
+
+  enum Resultado {
+    EN_LA_LOCALIDAD
+    SIN_TERRITORIO
+    POR_RESPALDO
+    FALTA_CARGAR
+  }
+
+  class Organismo <<record>>
 }
 
 package "ar.encomunidad.auditoria" {
@@ -358,6 +469,7 @@ Directorio ..> Ficha
 Ficha --> "institucion\n1" Institucion
 Ficha *--> "datos\n*" Dato
 Ficha *--> "atenciones\n1..*" Atencion
+Ficha *--> "coberturas\n*" Cobertura
 Atencion --> "sede\n1" Sede
 Sede --> "localidad\n1" Localidad
 Cobertura --> "atencion\n1" Atencion
@@ -395,10 +507,41 @@ Contenido <|.. Alta
 Contenido <|.. CorreccionDeDato
 Contenido <|.. CorreccionDeAtributo
 Contenido <|.. AvisoDeDato
+Contenido <|.. CambioDeCobertura
 Alta --> "localidad\n1" Localidad
 Alta --> "tipo\n1" TipoInstitucion
 CorreccionDeDato --> "campo\n1" Campo
 CorreccionDeAtributo --> "atributo\n1" Atributo
+
+' --- Recorridos ---
+ConsultaDeRecorrido --> Recorridos : lee
+ConsultaDeRecorrido --> Directorio : lee
+ConsultaDeRecorrido ..> ResolutorDeOrganismos : usa
+ConsultaDeRecorrido ..> RecorridoLocal : «create»
+ResolutorDeOrganismos --> Directorio
+ResolutorDeOrganismos ..> ResolucionDePaso : «create»
+Recorridos ..> Recorrido
+Recorrido --> "situacion\n1" Situacion
+Recorrido --> "estado\n1" EstadoDeRecorrido
+Recorrido --> "fuente\n1" Fuente
+Recorrido *--> "validacion\n0..1" Validacion
+Recorrido *--> "pasos\n1..*" Paso
+Recorrido *--> "cuidados\n*" Cuidado
+Paso *--> "condicion\n1" Condicion
+Paso --> "destino\n0..1" Funcion
+Condicion ..> Contexto : evalúa
+Condicion ..> Pregunta
+Condicion --> "0..1" Edad
+Contexto --> "0..1" Edad
+RecorridoLocal --> "recorrido\n1" Recorrido
+RecorridoLocal *--> "pasos\n*" PasoLocal
+PasoLocal --> "paso\n1" Paso
+PasoLocal *--> "resolucion\n0..1" ResolucionDePaso
+ResolucionDePaso --> "resultado\n1" Resultado
+ResolucionDePaso --> "funcion\n1" Funcion
+ResolucionDePaso *--> "organismos\n*" Organismo
+Organismo --> "ficha\n1" Ficha
+Organismo --> "cobertura\n1" Cobertura
 
 ' --- Strategy ---
 Alcance <|.. MismaLocalidad
@@ -453,6 +596,20 @@ end note
 note bottom of Borrado
   Tenía datos de una persona: se sabe que
   existió, no qué decía (ADR 14).
+end note
+
+note bottom of ConsultaDeRecorrido
+  No guarda ni registra la consulta (ADR 12).
+end note
+
+note bottom of Condicion
+  Un campo vacío admite cualquier caso. Un paso se
+  oculta solo si el contexto lo contradice.
+end note
+
+note bottom of ResolutorDeOrganismos
+  En orden: quien atiende la localidad, quien no informa
+  su territorio, el respaldo (RN-01), o falta cargar.
 end note
 
 note right of Ficha

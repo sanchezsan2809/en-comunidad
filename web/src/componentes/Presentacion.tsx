@@ -1,4 +1,5 @@
-export function Presentacion() {
+/** @param alConsultarRecorrido falta si no hay ninguno para ver */
+export function Presentacion({ alConsultarRecorrido }: { alConsultarRecorrido?: (() => void) | undefined }) {
   return (
     <section className="intro">
       <span className="eyebrow">ARTICULACIÓN TERRITORIAL</span>
@@ -8,6 +9,11 @@ export function Presentacion() {
         Su red cercana.
       </h1>
       <p>Buscá por institución o necesidad y prepará tu red de articulación.</p>
+      {alConsultarRecorrido && (
+        <button type="button" className="principal" onClick={alConsultarRecorrido}>
+          Qué hacer ante una situación
+        </button>
+      )}
     </section>
   )
 }

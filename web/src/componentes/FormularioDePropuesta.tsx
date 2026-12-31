@@ -20,9 +20,9 @@ import { AreaDeTexto, Campo, Formulario, Opciones } from './Formulario'
 
 /** Sobre qué es la propuesta. Al responder sale de la que ya se envió, y no se puede cambiar. */
 export type Tema =
-  | { clase: 'ALTA' }
+  | { clase: 'ALTA'; funcion?: string }
   | { clase: 'CORRECCION'; ficha: Ficha }
-  | { clase: 'COBERTURA'; ficha: Ficha }
+  | { clase: 'COBERTURA'; ficha: Ficha; funcion?: string }
   | { clase: 'AVISO'; ficha: Ficha; campo: CampoDeFicha; dato: string; valor: string }
 
 interface Props {
@@ -47,9 +47,11 @@ export function FormularioDePropuesta({ tema, catalogos, alEnviar }: Props) {
 
   return (
     <div ref={cuerpo}>
-      {tema.clase === 'ALTA' && <FormularioDeAlta catalogos={catalogos} alMandar={mandar} />}
+      {tema.clase === 'ALTA' && <FormularioDeAlta funcion={tema.funcion} catalogos={catalogos} alMandar={mandar} />}
       {tema.clase === 'CORRECCION' && <FormularioDeCorreccion ficha={tema.ficha} catalogos={catalogos} alMandar={mandar} />}
-      {tema.clase === 'COBERTURA' && <FormularioDeCobertura ficha={tema.ficha} catalogos={catalogos} alMandar={mandar} />}
+      {tema.clase === 'COBERTURA' && (
+        <FormularioDeCobertura ficha={tema.ficha} funcion={tema.funcion} catalogos={catalogos} alMandar={mandar} />
+      )}
       {tema.clase === 'AVISO' && (
         <Formulario
           boton="Avisar que no funciona"
@@ -168,15 +170,20 @@ function FormularioDeCorreccion({ ficha, previa, catalogos, alMandar }: Correcci
   )
 }
 
+/** La función ya elegida, si se llega buscando quién la cumple. */
+interface ConFuncion {
+  funcion?: string | undefined
+}
+
 /** Sobre una función que ya cumple hay que decir qué pasó. Una nueva solo se puede sumar. */
-function FormularioDeCobertura({ ficha, previa, catalogos, alMandar }: CorreccionProps) {
-  const [funcion, setFuncion] = useState(previa?.cobertura?.funcion ?? '')
+function FormularioDeCobertura({ ficha, funcion: inicial = '', previa, catalogos, alMandar }: CorreccionProps & ConFuncion) {
+  const [funcion, setFuncion] = useState(previa?.cobertura?.funcion ?? inicial)
   const [retira, setRetira] = useState(previa?.cobertura?.retira ? 'si' : '')
-  const [localidades, setLocalidades] = useState(previa?.cobertura?.localidades ?? [])
   const [fuente, setFuente] = useState(() => fuenteInicial(previa))
   const [respuesta, setRespuesta] = useState('')
   const cumplidas = ficha?.coberturas.filter((c) => c.vigencia.estado !== 'DESCARTADO') ?? []
   const actual = cumplidas.find((c) => c.funcion.codigo === funcion)
+  const [localidades, setLocalidades] = useState(previa?.cobertura?.localidades ?? actual?.localidades ?? [])
 
   return (
     <Formulario
@@ -303,7 +310,7 @@ function ValorDeCampo({ campo, etiqueta, requerido = false, valor, alEscribir }:
 
 type DatosDelAlta = Partial<Record<CampoDeFicha, string>>
 
-function FormularioDeAlta({ previa, catalogos, alMandar }: Omit<CorreccionProps, 'ficha'>) {
+function FormularioDeAlta({ funcion: inicial = '', previa, catalogos, alMandar }: Omit<CorreccionProps, 'ficha'> & ConFuncion) {
   const alta = previa?.alta
   const [nombre, setNombre] = useState(alta?.nombre ?? '')
   const [localidad, setLocalidad] = useState(alta?.localidad ?? '')
@@ -312,7 +319,7 @@ function FormularioDeAlta({ previa, catalogos, alMandar }: Omit<CorreccionProps,
   const [datos, setDatos] = useState<DatosDelAlta>(() =>
     Object.fromEntries(alta?.datos.map((d) => [d.campo, d.valor]) ?? []),
   )
-  const [funcion, setFuncion] = useState(alta?.cobertura?.funcion ?? '')
+  const [funcion, setFuncion] = useState(alta?.cobertura?.funcion ?? inicial)
   const [atiende, setAtiende] = useState(alta?.cobertura?.localidades ?? [])
   const [fuente, setFuente] = useState(() => fuenteInicial(previa))
   const [respuesta, setRespuesta] = useState('')
