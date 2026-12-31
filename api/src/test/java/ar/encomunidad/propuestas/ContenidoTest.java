@@ -10,6 +10,7 @@ import ar.encomunidad.directorio.Campo;
 import ar.encomunidad.directorio.Fuente;
 import ar.encomunidad.propuestas.Contenido.Alta;
 import ar.encomunidad.propuestas.Contenido.AvisoDeDato;
+import ar.encomunidad.propuestas.Contenido.CambioDeCobertura;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeAtributo;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeDato;
 import ar.encomunidad.red.Localidad;
@@ -17,6 +18,7 @@ import ar.encomunidad.red.TipoInstitucion;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -85,7 +87,7 @@ class ContenidoTest {
         invalida(() -> dato(null, "algo"));
         invalida(() -> new CorreccionDeAtributo(null, "algo"));
         invalida(() -> new AvisoDeDato(null));
-        invalida(() -> new Alta(" ", new Localidad("Norte"), new TipoInstitucion("Salud"), Optional.empty(), Map.of()));
+        invalida(() -> new Alta(" ", new Localidad("Norte"), new TipoInstitucion("Salud"), Optional.empty(), Map.of(), Optional.empty()));
     }
 
     @Test
@@ -94,6 +96,21 @@ class ContenidoTest {
         assertEquals(Optional.empty(), alta(Map.of()).direccion());
         invalida(() -> alta(Map.of(Campo.CORREO, "no es un correo")));
         invalida(() -> alta(Map.of(Campo.DIRECCION, "Calle Ficticia 1")));
+    }
+
+    @Test
+    @DisplayName("Un cambio de función puede no saber el territorio. Al retirarla no lo lleva, y un alta no retira")
+    void coberturas() {
+        Set<Localidad> norte = Set.of(new Localidad("Norte"));
+        CambioDeCobertura sinTerritorio = new CambioDeCobertura("ninez", Set.of(), false);
+        CambioDeCobertura retiro = new CambioDeCobertura("ninez", Set.of(), true);
+        assertTrue(sinTerritorio.mismoTema(new CambioDeCobertura("ninez", norte, false)));
+        assertFalse(sinTerritorio.mismoTema(retiro));
+        assertFalse(sinTerritorio.mismoTema(new CambioDeCobertura("cultura", Set.of(), false)));
+        invalida(() -> new CambioDeCobertura(null, norte, false));
+        invalida(() -> new CambioDeCobertura("ninez", norte, true));
+        invalida(() -> new Alta("Nueva (ficticia)", new Localidad("Norte"), new TipoInstitucion("Salud"), Optional.empty(),
+                Map.of(), Optional.of(retiro)));
     }
 
     @Test
@@ -153,7 +170,8 @@ class ContenidoTest {
     }
 
     private static Alta alta(Map<Campo, String> datos) {
-        return new Alta("Institución (ficticia)", new Localidad("Norte"), new TipoInstitucion("Salud"), Optional.of(" "), datos);
+        return new Alta("Institución (ficticia)", new Localidad("Norte"), new TipoInstitucion("Salud"), Optional.of(" "), datos,
+                Optional.empty());
     }
 
     private static Fuente documento(String nombre, String enlace, String fecha) {

@@ -1,5 +1,6 @@
 package ar.encomunidad.propuestas;
 
+import ar.encomunidad.directorio.Cobertura;
 import ar.encomunidad.directorio.Dato;
 import ar.encomunidad.directorio.Directorio;
 import ar.encomunidad.directorio.Ficha;
@@ -9,6 +10,7 @@ import ar.encomunidad.directorio.Vigencia;
 import ar.encomunidad.propuestas.Contenido.Alta;
 import ar.encomunidad.propuestas.Contenido.AvisoDeDato;
 import ar.encomunidad.propuestas.Contenido.Borrado;
+import ar.encomunidad.propuestas.Contenido.CambioDeCobertura;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeAtributo;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeDato;
 import ar.encomunidad.propuestas.PropuestaRechazada.Motivo;
@@ -42,8 +44,11 @@ public final class EnvioDePropuestas {
     /** @param fuente se ignora en un aviso: la fuente es el propio aviso */
     public Propuesta enviar(UUID autor, Optional<UUID> institucion, Contenido contenido, Optional<Fuente> fuente) {
         Optional<Ficha> ficha = comprobar(institucion, contenido);
-        Optional<String> visto = contenido instanceof CorreccionDeAtributo c ? c.atributo().de(ficha.orElseThrow())
-                : Optional.empty();
+        Optional<String> visto = switch (contenido) {
+            case CorreccionDeAtributo c -> c.atributo().de(ficha.orElseThrow());
+            case CambioDeCobertura c -> c.actual(ficha.orElseThrow()).map(Cobertura::descripcion);
+            default -> Optional.empty();
+        };
         Fuente respaldo = contenido instanceof AvisoDeDato ? Respaldo.aviso(hoy()) : obligatoria(fuente);
         // PostgreSQL guarda microsegundos.
         Propuesta nueva = new Propuesta(UUID.randomUUID(), autor, reloj.instant().truncatedTo(ChronoUnit.MICROS),
@@ -73,6 +78,7 @@ public final class EnvioDePropuestas {
             }
             existe(alta.localidad());
             existe(alta.tipo());
+            alta.cobertura().ifPresent(this::existe);
             return Optional.empty();
         }
         Ficha ficha = institucion.flatMap(id -> directorio.porId(id.toString()))
@@ -81,6 +87,7 @@ public final class EnvioDePropuestas {
             case CorreccionDeDato c -> comprobar(c, ficha);
             case CorreccionDeAtributo c -> comprobar(c, ficha);
             case AvisoDeDato aviso -> vigente(aviso.dato(), ficha);
+            case CambioDeCobertura c -> comprobar(c, ficha);
             case Alta alta -> throw new IllegalStateException();
             case Borrado borrado -> throw new IllegalStateException();
         }
@@ -112,6 +119,17 @@ public final class EnvioDePropuestas {
         }
     }
 
+    private void comprobar(CambioDeCobertura c, Ficha ficha) {
+        existe(c);
+        Optional<Cobertura> actual = c.actual(ficha);
+        if (c.retira() && actual.isEmpty()) {
+            throw PropuestaRechazada.invalida("La ficha no dice que cumpla esa función.");
+        }
+        if (!c.retira() && actual.map(Cobertura::localidades).equals(Optional.of(c.localidades()))) {
+            throw PropuestaRechazada.invalida("La ficha ya tiene esa función con ese territorio.");
+        }
+    }
+
     private static Dato vigente(UUID id, Ficha ficha) {
         Dato dato = ficha.datos().stream().filter(d -> d.id().equals(id)).findFirst()
                 .orElseThrow(() -> PropuestaRechazada.invalida("Ese dato no es de esta institución."));
@@ -123,6 +141,15 @@ public final class EnvioDePropuestas {
 
     private static boolean estaVigente(Dato dato) {
         return dato.vigencia().estado() != Vigencia.Estado.DESCARTADO;
+    }
+
+    private void existe(CambioDeCobertura c) {
+        if (directorio.funciones().stream().noneMatch(f -> f.codigo().equals(c.funcion()))) {
+            throw PropuestaRechazada.invalida("Elegí la función de la lista.");
+        }
+        if (!directorio.localidades().containsAll(c.localidades())) {
+            throw PropuestaRechazada.invalida("Elegí las localidades de la lista.");
+        }
     }
 
     private void existe(Localidad localidad) {

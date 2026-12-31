@@ -15,7 +15,7 @@ import java.util.UUID;
  * Un cambio que alguien propone. Se publica al aprobarse.
  *
  * @param institucion vacía en un alta
- * @param valorVisto  lo que decía el atributo al enviarla. Vacío en los demás casos, o si no estaba informado
+ * @param valorVisto  lo que decía el atributo o la cobertura al enviarla. Vacío en los demás casos, o si no estaba
  * @param fuente      vacía solo si se borró lo propuesto
  * @param pedido      lo que pidió quien revisa
  * @param respuesta   lo que contestó quien la envió

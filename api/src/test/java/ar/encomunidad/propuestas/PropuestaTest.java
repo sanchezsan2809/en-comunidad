@@ -102,7 +102,8 @@ class PropuestaTest {
         assertTrue(pendiente.laPuedeAprobar(cuenta(REVISORA, Rol.REVISION, null)));
 
         Propuesta alta = new Propuesta(UUID.randomUUID(), AUTORA, AHORA, EstadoDePropuesta.PENDIENTE, 0, Optional.empty(),
-                new Alta("Nueva (ficticia)", new Localidad("Norte"), new TipoInstitucion("Salud"), Optional.empty(), Map.of()),
+                new Alta("Nueva (ficticia)", new Localidad("Norte"), new TipoInstitucion("Salud"), Optional.empty(), Map.of(),
+                        Optional.empty()),
                 Optional.empty(), Optional.of(FUENTE), Optional.empty(), Optional.empty(), Optional.empty());
         assertFalse(alta.laPuedeAprobar(cuenta(AUTORA, Rol.ADMINISTRACION, INSTITUCION)));
         assertTrue(alta.laPuedeAprobar(cuenta(REVISORA, Rol.REVISION, null)));

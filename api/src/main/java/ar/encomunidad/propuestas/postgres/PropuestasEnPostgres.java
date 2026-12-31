@@ -5,6 +5,7 @@ import ar.encomunidad.directorio.Fuente;
 import ar.encomunidad.propuestas.Contenido.Alta;
 import ar.encomunidad.propuestas.Contenido.AvisoDeDato;
 import ar.encomunidad.propuestas.Contenido.Borrado;
+import ar.encomunidad.propuestas.Contenido.CambioDeCobertura;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeAtributo;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeDato;
 import ar.encomunidad.propuestas.Contenido;
@@ -21,9 +22,11 @@ import ar.encomunidad.red.TipoInstitucion;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.net.URI;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
@@ -122,6 +125,8 @@ class PropuestasEnPostgres implements Propuestas {
                 fila.direccion = a.direccion().orElse(null);
                 fila.datos.keySet().retainAll(a.datos().keySet());
                 fila.datos.putAll(a.datos());
+                fila.funcion = a.cobertura().map(CambioDeCobertura::funcion).orElse(null);
+                fila.localidades = a.cobertura().map(PropuestasEnPostgres::nombres).orElse(null);
             }
             case CorreccionDeDato c -> {
                 fila.clase = Clase.DATO;
@@ -138,6 +143,12 @@ class PropuestasEnPostgres implements Propuestas {
                 fila.clase = Clase.AVISO;
                 fila.dato = a.dato();
             }
+            case CambioDeCobertura c -> {
+                fila.clase = Clase.COBERTURA;
+                fila.funcion = c.funcion();
+                fila.localidades = nombres(c);
+                fila.retira = c.retira();
+            }
             // Queda de qué clase era y sobre qué campo, que no dicen nada de nadie.
             case Borrado b -> {
                 fila.valor = null;
@@ -145,19 +156,33 @@ class PropuestasEnPostgres implements Propuestas {
                 fila.localidad = null;
                 fila.tipo = null;
                 fila.direccion = null;
+                fila.funcion = null;
+                fila.localidades = null;
+                fila.retira = null;
                 fila.datos.clear();
             }
         }
+    }
+
+    private static String[] nombres(CambioDeCobertura c) {
+        return c.localidades().stream().map(Localidad::nombre).sorted().toArray(String[]::new);
+    }
+
+    private static CambioDeCobertura cobertura(FilaPropuesta f) {
+        return new CambioDeCobertura(f.funcion, Arrays.stream(f.localidades).map(Localidad::new).collect(Collectors.toSet()),
+                Boolean.TRUE.equals(f.retira));
     }
 
     private static Propuesta aPropuesta(FilaPropuesta f) {
         boolean borrada = f.motivo == MotivoDeRechazo.DATOS_DE_UNA_PERSONA;
         Contenido contenido = borrada ? new Borrado() : switch (f.clase) {
             case ALTA -> new Alta(f.nombre, new Localidad(f.localidad), new TipoInstitucion(f.tipo),
-                    Optional.ofNullable(f.direccion), f.datos);
+                    Optional.ofNullable(f.direccion), f.datos,
+                    Optional.ofNullable(f.funcion).map(funcion -> cobertura(f)));
             case DATO -> new CorreccionDeDato(f.campo, f.valor, Optional.ofNullable(f.dato));
             case ATRIBUTO -> new CorreccionDeAtributo(f.atributo, f.valor);
             case AVISO -> new AvisoDeDato(f.dato);
+            case COBERTURA -> cobertura(f);
         };
         Optional<Fuente> fuente = Optional.ofNullable(f.fuenteNombre).map(nombre -> new Fuente(nombre,
                 Optional.ofNullable(f.fuenteEnlace).map(URI::create), Optional.ofNullable(f.fuenteFecha).map(Fecha::new)));

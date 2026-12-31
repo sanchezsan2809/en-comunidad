@@ -29,8 +29,12 @@ import ar.encomunidad.red.Institucion;
 import ar.encomunidad.red.Localidad;
 import jakarta.persistence.EntityManager;
 import java.net.URI;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /** Guarda fichas completas. La usan la carga inicial y las altas que se aprueban. */
@@ -76,8 +80,9 @@ class EscrituraDeFichas {
         base.persist(fila);
     }
 
+    /** La reemplaza si ya está: hay una sola por atención y función. */
     void guardarCobertura(Cobertura c, Function<Fuente, UUID> fuentes) {
-        FilaCobertura fila = new FilaCobertura();
+        FilaCobertura fila = Optional.ofNullable(base.find(FilaCobertura.class, c.id())).orElseGet(FilaCobertura::new);
         fila.id = c.id();
         fila.atencion = c.atencion().id();
         fila.funcion = c.funcion().codigo();
@@ -85,13 +90,24 @@ class EscrituraDeFichas {
         fila.vigencia = c.vigencia().estado();
         fila.vigenciaDesde = c.vigencia().desde().map(Fecha::iso).orElse(null);
         base.persist(fila);
-        c.localidades().forEach(l -> guardarTerritorio(c.id(), l));
+        guardarTerritorio(c);
     }
 
-    void guardarTerritorio(UUID cobertura, Localidad localidad) {
-        FilaTerritorio fila = new FilaTerritorio();
-        fila.clave = new ClaveDeTerritorio(cobertura, localidad.nombre());
-        base.persist(fila);
+    /** Toca solo las localidades que cambian. */
+    private void guardarTerritorio(Cobertura c) {
+        Set<ClaveDeTerritorio> nuevas = c.localidades().stream().map(l -> new ClaveDeTerritorio(c.id(), l.nombre()))
+                .collect(Collectors.toCollection(HashSet::new));
+        base.createQuery("select t from FilaTerritorio t where t.clave.cobertura = :id", FilaTerritorio.class)
+                .setParameter("id", c.id()).getResultList().forEach(anterior -> {
+                    if (!nuevas.remove(anterior.clave)) {
+                        base.remove(anterior);
+                    }
+                });
+        nuevas.forEach(clave -> {
+            FilaTerritorio fila = new FilaTerritorio();
+            fila.clave = clave;
+            base.persist(fila);
+        });
     }
 
     UUID guardarFuente(Fuente f) {
