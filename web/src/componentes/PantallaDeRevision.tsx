@@ -1,12 +1,15 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { enviar, pedir, type PorRevisar, type Propuesta } from '../api/cliente'
+import { type Catalogos, type Dato, enviar, pedir, type PorRevisar, type Propuesta } from '../api/cliente'
 import { mensajeDe, useSesion } from '../sesion'
 import {
   NOMBRE_DE_CAMPO,
   NOMBRE_DE_ESTADO_DE_PROPUESTA,
   NOMBRE_DE_MOTIVO,
+  nombreDeFuncion,
   plural,
+  textoDeCobertura,
   textoDeDia,
+  textoDeTerritorio,
   textoDeValor,
   textoDeVigencia,
   tituloDePropuesta,
@@ -18,13 +21,14 @@ import { Renglon } from './Renglon'
 type Estado = Propuesta['estado']
 
 interface Props {
+  catalogos: Catalogos | null
   /** El directorio cambió: lo que se ve en las otras pantallas quedó viejo. */
   alPublicar: () => void
   alVolver: () => void
 }
 
 /** Bandeja de quienes revisan. Los permisos y los conflictos los decide la API en cada pedido. */
-export function PantallaDeRevision({ alPublicar, alVolver }: Props) {
+export function PantallaDeRevision({ catalogos, alPublicar, alVolver }: Props) {
   const { usuario, conCuenta, pedirIngreso } = useSesion()
   const [estado, setEstado] = useState<Estado>('PENDIENTE')
   const [bandeja, setBandeja] = useState<{ de: string; lista: PorRevisar[] } | null>(null)
@@ -128,7 +132,7 @@ export function PantallaDeRevision({ alPublicar, alVolver }: Props) {
             <ul className="lista-de-cuentas">
               {lista?.map((p) => (
                 // La versión en la clave: si cambió, los formularios abiertos ya no sirven.
-                <Item key={`${p.propuesta.id}-${String(p.propuesta.version)}`} item={p} alResolver={alResolver} />
+                <Item key={`${p.propuesta.id}-${String(p.propuesta.version)}`} item={p} catalogos={catalogos} alResolver={alResolver} />
               ))}
             </ul>
           </section>
@@ -142,7 +146,13 @@ type Paso = 'aprobar' | 'pedir' | 'rechazar'
 
 const PASOS: Record<Paso, string> = { aprobar: 'Aprobar', pedir: 'Pedir datos', rechazar: 'Rechazar' }
 
-function Item({ item, alResolver }: { item: PorRevisar; alResolver: (mensaje: string, publicada: boolean) => void }) {
+interface ItemProps {
+  item: PorRevisar
+  catalogos: Catalogos | null
+  alResolver: (mensaje: string, publicada: boolean) => void
+}
+
+function Item({ item, catalogos, alResolver }: ItemProps) {
   const { propuesta: p, autor, propia } = item
   const [abierto, setAbierto] = useState<Paso | null>(null)
   const institucion = p.institucion?.nombre ?? p.alta?.nombre
@@ -156,7 +166,7 @@ function Item({ item, alResolver }: { item: PorRevisar; alResolver: (mensaje: st
       <span className="result-meta">
         Enviada el {textoDeDia(p.creada)} por <span className="correo">{propia ? 'vos' : autor}</span>
       </span>
-      <Comparacion item={item} />
+      <Comparacion item={item} catalogos={catalogos} />
       {item.mismoNombre.length > 0 && (
         <p className="advertencia">
           Ya hay {plural(item.mismoNombre.length, 'institución', 'instituciones')} con ese nombre:{' '}
@@ -190,7 +200,7 @@ function Item({ item, alResolver }: { item: PorRevisar; alResolver: (mensaje: st
       )}
       {abierto === 'aprobar' &&
         (item.puedeAprobar ? (
-          <Aprobar item={item} alResolver={alResolver} />
+          <Aprobar item={item} catalogos={catalogos} alResolver={alResolver} />
         ) : (
           <p className="advertencia">
             {p.clase === 'ALTA'
@@ -205,7 +215,8 @@ function Item({ item, alResolver }: { item: PorRevisar; alResolver: (mensaje: st
 }
 
 /** Lo que dice la ficha al lado de lo que se propone, cada uno con su fuente. */
-function Comparacion({ item: { propuesta: p, actuales, valorActual } }: { item: PorRevisar }) {
+function Comparacion({ item, catalogos }: Omit<ItemProps, 'alResolver'>) {
+  const { propuesta: p, actuales, valorActual, coberturaActual } = item
   if (p.clase === 'BORRADA') {
     return <p>Se borró lo que decía.</p>
   }
@@ -213,7 +224,7 @@ function Comparacion({ item: { propuesta: p, actuales, valorActual } }: { item: 
     return (
       <div className="comparacion">
         {p.anterior && <Lado titulo="Decía">{<p className="valor">{textoDeValor(p, p.anterior)}</p>}</Lado>}
-        <Propuesto propuesta={p} />
+        <Propuesto propuesta={p} catalogos={catalogos} />
       </div>
     )
   }
@@ -223,34 +234,64 @@ function Comparacion({ item: { propuesta: p, actuales, valorActual } }: { item: 
         <Lado titulo={p.clase === 'DATO' && !p.dato ? 'La ficha ya tiene' : 'La ficha dice'}>
           {p.clase === 'ATRIBUTO' ? (
             <p className="valor">{valorActual ? textoDeValor(p, valorActual) : 'Sin informar'}</p>
+          ) : p.clase === 'COBERTURA' ? (
+            coberturaActual ? (
+              <>
+                <p>{coberturaActual.funcion.nombre}</p>
+                <p className="valor">{textoDeTerritorio(coberturaActual.localidades)}</p>
+                <Respaldo dato={coberturaActual} />
+              </>
+            ) : (
+              <p>No dice que cumpla esta función.</p>
+            )
           ) : (
             actuales.map((d) => (
               <div key={d.id}>
                 <p className="valor">{d.valor}</p>
-                <span className={`vigencia ${d.vigencia.estado.toLowerCase()}`}>{textoDeVigencia(d.vigencia)}</span>
-                <span className="respaldo">{d.fuente ? <TextoDeFuente fuente={d.fuente} /> : 'Fuente sin informar'}</span>
+                <Respaldo dato={d} />
               </div>
             ))
           )}
           {p.clase === 'DATO' && actuales.length === 0 && <p>Ningún dato de este campo.</p>}
         </Lado>
       )}
-      <Propuesto propuesta={p} />
+      <Propuesto propuesta={p} catalogos={catalogos} />
     </div>
   )
 }
 
-function Propuesto({ propuesta: p }: { propuesta: Propuesta }) {
+function Respaldo({ dato: { vigencia, fuente } }: { dato: Pick<Dato, 'vigencia' | 'fuente'> }) {
+  return (
+    <>
+      <span className={`vigencia ${vigencia.estado.toLowerCase()}`}>{textoDeVigencia(vigencia)}</span>
+      <span className="respaldo">{fuente ? <TextoDeFuente fuente={fuente} /> : 'Fuente sin informar'}</span>
+    </>
+  )
+}
+
+function Propuesto({ propuesta: p, catalogos }: { propuesta: Propuesta; catalogos: Catalogos | null }) {
   return (
     <Lado titulo={p.clase === 'AVISO' ? 'Aviso' : 'Se propone'}>
       {p.clase === 'AVISO' && <p className="valor">No funciona</p>}
       {p.valor && <p className="valor">{textoDeValor(p, p.valor)}</p>}
+      {p.cobertura && (
+        <>
+          <p>{nombreDeFuncion(p.cobertura.funcion, catalogos)}</p>
+          <p className="valor">{textoDeCobertura(p.cobertura)}</p>
+        </>
+      )}
       {p.alta && (
         <dl className="facts">
           <Renglon nombre="Nombre" valor={p.alta.nombre} />
           <Renglon nombre="Localidad" valor={p.alta.localidad} />
           <Renglon nombre="Tipo" valor={p.alta.tipo} />
           <Renglon nombre="Dirección" valor={p.alta.direccion ?? 'Sin informar'} />
+          {p.alta.cobertura && (
+            <>
+              <Renglon nombre="Función" valor={nombreDeFuncion(p.alta.cobertura.funcion, catalogos)} />
+              <Renglon nombre="Para" valor={textoDeCobertura(p.alta.cobertura)} />
+            </>
+          )}
           {p.alta.datos.map((d) => (
             <Renglon key={d.campo} nombre={NOMBRE_DE_CAMPO[d.campo]} valor={d.valor} />
           ))}
@@ -279,10 +320,12 @@ interface PasoProps {
   alResolver: (mensaje: string, publicada: boolean) => void
 }
 
-function Aprobar({ item: { propuesta: p, tieneContactos }, alResolver }: Omit<PasoProps, 'propuesta'> & { item: PorRevisar }) {
+function Aprobar({ item: { propuesta: p, tieneContactos }, catalogos, alResolver }: ItemProps) {
   const { conCuenta } = useSesion()
   const [vigencia, setVigencia] = useState('')
   const [institucional, setInstitucional] = useState(false)
+  const funcion = (p.cobertura ?? p.alta?.cobertura)?.funcion
+  const siempreVisible = catalogos?.funcionesAsignables.some((f) => f.codigo === funcion && f.siempreVisible)
 
   const aprobar = async () => {
     await conCuenta(() =>
@@ -305,8 +348,13 @@ function Aprobar({ item: { propuesta: p, tieneContactos }, alResolver }: Omit<Pa
       {p.atributo === 'LOCALIDAD' && (
         <p className="advertencia">Cambia solo la localidad: la dirección y el punto del mapa quedan como están. Comprobalos.</p>
       )}
-      {p.clase === 'AVISO' ? (
-        <p>El dato va a quedar descartado, como antecedente.</p>
+      {siempreVisible && (
+        <p className="advertencia">
+          Quienes cumplen esta función se muestran en todas las consultas: aprobarla cambia lo que ve cualquiera.
+        </p>
+      )}
+      {p.clase === 'AVISO' || p.cobertura?.retira ? (
+        <p>{p.clase === 'AVISO' ? 'El dato' : 'La función'} va a quedar como antecedente, con la marca «descartado».</p>
       ) : (
         <Opciones
           etiqueta="Vigencia"

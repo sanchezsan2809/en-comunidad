@@ -1,4 +1,4 @@
-import type { Catalogos, Efector, GrupoDeDatos, Institucion, Propuesta, Rol, Vigencia } from './api/cliente'
+import type { Catalogos, CoberturaPropuesta, Efector, GrupoDeDatos, Institucion, Propuesta, Rol, Vigencia } from './api/cliente'
 
 const KM = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
@@ -21,6 +21,15 @@ export const textoDeFuncionesVisibles = (i: Institucion) =>
     .filter((f) => f.siempreVisible)
     .map((f) => f.nombre)
     .join(' · ')
+
+export const nombreDeFuncion = (codigo: string, catalogos: Catalogos | null) =>
+  catalogos?.funcionesAsignables.find((f) => f.codigo === codigo)?.nombre ?? codigo
+
+/** Sin localidades no quiere decir «todo Pilar»: quiere decir que no se sabe. */
+export const textoDeTerritorio = (localidades: readonly string[]) => localidades.join(', ') || 'Territorio sin informar'
+
+export const textoDeCobertura = ({ localidades, retira }: CoberturaPropuesta) =>
+  retira ? 'Deja de cumplirla' : textoDeTerritorio(localidades)
 
 export const NOMBRE_DE_GESTION: Record<NonNullable<Institucion['gestion']>, string> = {
   ESTATAL: 'Estatal',
@@ -167,6 +176,8 @@ export function tituloDePropuesta({ clase, campo, atributo }: Propuesta): string
       return `Corrección: ${campo ? NOMBRE_DE_CAMPO[campo] : 'dato'}`
     case 'AVISO':
       return `Aviso: ${campo ? NOMBRE_DE_CAMPO[campo] : 'dato'}`
+    case 'COBERTURA':
+      return 'Cambio de función'
     case 'BORRADA':
       return 'Propuesta borrada'
   }
@@ -176,8 +187,8 @@ export function tituloDePropuesta({ clase, campo, atributo }: Propuesta): string
 export const textoDeValor = ({ atributo }: { atributo: string | null }, valor: string) =>
   atributo === 'GESTION' && valor in NOMBRE_DE_GESTION ? NOMBRE_DE_GESTION[valor as keyof typeof NOMBRE_DE_GESTION] : valor
 
-/** Lo que dice el historial: un alta, un atributo o un campo. */
+/** Lo que dice el historial: un alta, una función, un atributo o un campo. */
 export const nombreDeLoQueCambio = (que: string) =>
   que === 'ALTA'
     ? 'Alta de la institución'
-    : (({ ...NOMBRE_DE_CAMPO, ...NOMBRE_DE_ATRIBUTO }) as Record<string, string>)[que] ?? que
+    : (({ ...NOMBRE_DE_CAMPO, ...NOMBRE_DE_ATRIBUTO, COBERTURA: 'Función en la red' }) as Record<string, string>)[que] ?? que

@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest'
-import type { Catalogos, Dato, Efector, Ficha, Historial, Institucion, Perimetros, PorRevisar, Propuesta, Red, Usuario } from './api/cliente'
+import type { Catalogos, Cobertura, Dato, Efector, Ficha, Historial, Institucion, Perimetros, PorRevisar, Propuesta, Red, Usuario } from './api/cliente'
 
 /** Respuestas ficticias con la forma del contrato. Si la API cambia, dejan de compilar. */
 
@@ -24,12 +24,14 @@ export const CEIBOS = institucion({
   alias: ['Secundaria del Ceibal (ficticia)'],
   necesidades: ['CONTINUIDAD_EDUCATIVA'],
 })
+const FUNCION_LOCAL = { codigo: 'servicio-local', nombre: 'Servicio Local', siempreVisible: false }
 export const TREBOL = institucion({
   id: '7',
   nombre: 'Club El Trébol (ficticio)',
   tipo: 'Clubes de barrio',
   gestion: null,
   punto: { latitud: -34.42, longitud: -58.852, precision: 'REFERENCIA' },
+  funciones: [FUNCION_LOCAL],
   necesidades: [],
 })
 export const MERENDERO = institucion({
@@ -61,14 +63,23 @@ const dato = (valor: string, cambios: Partial<Dato> = {}): Dato => ({
 const GUIA = { nombre: 'Guía ficticia', enlace: null, fecha: '2024' }
 const SITIO = { nombre: 'Sitio ficticio', enlace: 'https://example.com/trebol', fecha: null }
 
+export const cobertura = (cambios: Partial<Cobertura> = {}): Cobertura => ({
+  funcion: FUNCION_LOCAL,
+  localidades: ['Norte'],
+  fuente: GUIA,
+  vigencia: { estado: 'POR_CONFIRMAR', desde: null },
+  ...cambios,
+})
+
 /** El Trébol tiene un caso de cada tipo. Las demás no tienen datos. */
 export const ficha = (i: Institucion): Ficha =>
   i.id !== TREBOL.id
-    ? { institucion: i, fuentes: [], revisada: null, datos: [] }
+    ? { institucion: i, fuentes: [], revisada: null, datos: [], coberturas: [] }
     : {
         institucion: i,
         fuentes: [SITIO],
         revisada: '2026-11-24',
+        coberturas: [cobertura()],
         datos: [
           {
             campo: 'TELEFONO',
@@ -99,7 +110,12 @@ const CATALOGOS: Catalogos = {
     { clave: 'delviso', nombre: 'Consejo Territorial Del Viso', anio: 2026 },
     { clave: 'derqui', nombre: 'Zona Derqui', anio: null },
   ],
-  funciones: [FUNCION_CULTURA],
+  funciones: [FUNCION_CULTURA, FUNCION_LOCAL],
+  funcionesAsignables: [
+    FUNCION_CULTURA,
+    { codigo: 'salud-mental-y-consumos', nombre: 'Salud mental y consumos', siempreVisible: false },
+    FUNCION_LOCAL,
+  ],
 }
 
 const cuadrado = (lon: number, lat: number) => [
@@ -180,6 +196,7 @@ export const propuesta = (cambios: Partial<Propuesta> = {}): Propuesta => ({
   anterior: null,
   valor: 'Sábados de 9 a 12',
   alta: null,
+  cobertura: null,
   fuente: GUIA,
   pedido: null,
   respuesta: null,
@@ -197,6 +214,7 @@ export const porRevisar = (p: Partial<Propuesta> = {}, cambios: Partial<PorRevis
   tieneContactos: false,
   actuales: [],
   valorActual: null,
+  coberturaActual: null,
   mismoNombre: [],
   ...cambios,
 })
@@ -264,6 +282,18 @@ function responderCuentas(servidor: Servidor, metodo: string, ruta: string, cuer
           fuente: GUIA,
           autor: 'ana@example.com',
           revisor: 'ana@example.com',
+          rolDelRevisor: 'REVISION',
+        },
+        {
+          id: 'c2',
+          fecha: '2026-12-29T15:00:00Z',
+          que: 'COBERTURA',
+          valorAnterior: 'Niñez: Norte',
+          valorNuevo: null,
+          vigencia: 'DESCARTADO',
+          fuente: GUIA,
+          autor: 'ana@example.com',
+          revisor: 'rita@example.com',
           rolDelRevisor: 'REVISION',
         },
       ],

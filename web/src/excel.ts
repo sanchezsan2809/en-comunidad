@@ -1,6 +1,6 @@
 import type { Catalogos, Ficha } from './api/cliente'
 import type { Guardada } from './miRed'
-import { NOMBRE_DE_CAMPO, NOMBRE_DE_ESTADO, SIN_CONTACTOS, textoDeDireccion, textoDeTematicas, tieneContactos } from './textos'
+import { NOMBRE_DE_CAMPO, NOMBRE_DE_ESTADO, SIN_CONTACTOS, textoDeDireccion, textoDeTematicas, textoDeTerritorio, tieneContactos } from './textos'
 
 export interface Elegida {
   guardada: Guardada
@@ -61,6 +61,18 @@ function filasDe({ guardada, ficha }: Elegida, catalogos: Catalogos | null): str
   ]
   return [
     ...(tieneContactos(datos) ? [] : [fila('Contactos', SIN_CONTACTOS, '', '', '', '', '', '')]),
+    ...ficha.coberturas.map(({ funcion, localidades, vigencia, fuente }) =>
+      fila(
+        'Función en la red',
+        `${funcion.nombre}: ${textoDeTerritorio(localidades)}`,
+        NOMBRE_DE_ESTADO[vigencia.estado],
+        vigencia.desde ?? '',
+        fuente?.nombre ?? 'Sin informar',
+        fuente?.fecha ?? '',
+        fuente?.enlace ?? '',
+        '',
+      ),
+    ),
     ...datos.flatMap(({ campo, fuentesDifieren, valores }) =>
       valores.map(({ valor, vigencia, fuente, aclaracion }) =>
         fila(

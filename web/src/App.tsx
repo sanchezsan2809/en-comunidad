@@ -178,6 +178,7 @@ function Paginas() {
       )}
       {busqueda.vista === 'revision' ? (
         <PantallaDeRevision
+          catalogos={catalogos}
           alPublicar={() => {
             reintentar()
             reintentarCatalogos()

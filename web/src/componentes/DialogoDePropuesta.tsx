@@ -16,6 +16,7 @@ const TITULOS: Record<Tema['clase'], string> = {
   ALTA: 'Proponer una institución',
   CORRECCION: 'Proponer una corrección',
   AVISO: 'Avisar que no funciona',
+  COBERTURA: 'Proponer un cambio de función',
 }
 
 export function DialogoDePropuesta({ tema, catalogos, alEnviar, alVerPropuestas, alCerrar }: Props) {
@@ -24,7 +25,7 @@ export function DialogoDePropuesta({ tema, catalogos, alEnviar, alVerPropuestas,
 
   return (
     <Dialogo titulo={TITULOS[tema.clase]} alCerrar={alCerrar}>
-      {tema.clase === 'CORRECCION' && !enviada && <p>{tema.ficha.institucion.nombre}</p>}
+      {(tema.clase === 'CORRECCION' || tema.clase === 'COBERTURA') && !enviada && <p>{tema.ficha.institucion.nombre}</p>}
       {enviada ? (
         <Recibida alVerPropuestas={alVerPropuestas} alCerrar={alCerrar} />
       ) : // Si la sesión vence, `usuario` no cambia: el formulario sigue ahí, con lo escrito.

@@ -112,22 +112,24 @@ interface OpcionesProps {
   valor: string
   /** Pares de código y nombre. */
   opciones: string[][]
+  /** Si está, se puede dejar sin elegir, y esto es lo que dice. */
+  ninguna?: string
   alElegir: (valor: string) => void
 }
 
 /** Lista en la que hay que elegir: arranca vacía, para no decidir por quien completa el formulario. */
-export function Opciones({ etiqueta, valor, opciones, alElegir }: OpcionesProps) {
+export function Opciones({ etiqueta, valor, opciones, ninguna, alElegir }: OpcionesProps) {
   return (
     <label>
       {etiqueta}
       <select
-        required
+        required={ninguna === undefined}
         value={valor}
         onChange={(e) => {
           alElegir(e.target.value)
         }}
       >
-        <option value="">Elegí una opción</option>
+        <option value="">{ninguna ?? 'Elegí una opción'}</option>
         {opciones.map(([codigo, nombre]) => (
           <option key={codigo} value={codigo}>
             {nombre}

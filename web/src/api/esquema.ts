@@ -129,7 +129,7 @@ export interface paths {
         get: operations["bandeja"];
         put?: never;
         /**
-         * Proponer un alta, una corrección o un aviso
+         * Proponer un alta, una corrección, un aviso o un cambio de función
          * @description Queda pendiente. No se publica hasta que alguien la revise.
          */
         post: operations["enviar"];
@@ -372,6 +372,8 @@ export interface components {
             tipo: "localidad" | "radio" | "partido";
         };
         AltaPropuesta: {
+            /** @description La función que cumple. null si no se sabe */
+            cobertura: components["schemas"]["CoberturaPropuesta"] | null;
             datos: components["schemas"]["DatoPropuesto"][];
             direccion: string | null;
             localidad: string;
@@ -384,7 +386,7 @@ export interface components {
             /** Format: int64 */
             version: number;
             /**
-             * @description CONFIRMADO solo si se comprobó con la institución. Obligatoria salvo en AVISO
+             * @description CONFIRMADO solo si se comprobó con la institución. Obligatoria salvo en AVISO y al retirar una función
              * @enum {string}
              */
             vigencia?: "CONFIRMADO" | "POR_CONFIRMAR";
@@ -399,7 +401,7 @@ export interface components {
             fuente: components["schemas"]["Fuente"];
             /** Format: uuid */
             id: string;
-            /** @description ALTA, un campo o un atributo */
+            /** @description ALTA, COBERTURA, un campo o un atributo */
             que: string;
             /** @description Puede ser la misma persona, si representa a la institución */
             revisor: string;
@@ -428,11 +430,33 @@ export interface components {
             rol?: "CONSULTA" | "REVISION" | "ADMINISTRACION";
         };
         Catalogos: {
+            /** @description Las que cumple alguien */
             funciones: components["schemas"]["Funcion"][];
+            /** @description Todas, para proponer que alguien las cumpla */
+            funcionesAsignables: components["schemas"]["Funcion"][];
             localidades: string[];
             necesidades: components["schemas"]["Necesidad"][];
             recurseros: components["schemas"]["Recursero"][];
             tipos: string[];
+        };
+        Cobertura: {
+            /** @description null si no se sabe de dónde sale */
+            fuente: components["schemas"]["Fuente"] | null;
+            funcion: components["schemas"]["Funcion"];
+            /** @description Vacía si el territorio no está informado. No significa «todo Pilar» */
+            localidades: string[];
+            vigencia: components["schemas"]["Vigencia"];
+        };
+        CoberturaPropuesta: {
+            /**
+             * @description Código de la función
+             * @example servicio-local
+             */
+            funcion: string;
+            /** @description Vacía si no se sabe. No significa «todo Pilar» */
+            localidades: string[];
+            /** @description true si deja de cumplirla. En ALTA, siempre false */
+            retira: boolean;
         };
         CuentaConClave: {
             /** @description Solo si se generó una. No se vuelve a mostrar */
@@ -481,6 +505,8 @@ export interface components {
             institucion: components["schemas"]["Institucion"];
         };
         Ficha: {
+            /** @description Qué funciones cumple, por nombre. Las descartadas van al final */
+            coberturas: components["schemas"]["Cobertura"][];
             /** @description Agrupados por campo. Los campos sin datos no figuran */
             datos: components["schemas"]["GrupoDeDatos"][];
             /** @description Respaldo general de la ficha. El de cada dato va en el dato */
@@ -625,7 +651,9 @@ export interface components {
              */
             campo: "TELEFONO" | "CORREO" | "INSTAGRAM" | "CONTACTO" | "HORARIO" | "DIRECCION" | "DIRECCION_ANTERIOR" | "ACLARACION_DE_SEDE" | "FUNCION" | "POBLACION" | "ACTIVIDADES" | "OBSERVACIONES" | "REVISION" | null;
             /** @enum {string} */
-            clase: "ALTA" | "DATO" | "ATRIBUTO" | "AVISO" | "BORRADA";
+            clase: "ALTA" | "DATO" | "ATRIBUTO" | "AVISO" | "COBERTURA" | "BORRADA";
+            /** @description Solo en COBERTURA */
+            cobertura: components["schemas"]["CoberturaPropuesta"] | null;
             /** Format: date-time */
             creada: string;
             /**
@@ -678,7 +706,9 @@ export interface components {
              */
             campo?: "TELEFONO" | "CORREO" | "INSTAGRAM" | "CONTACTO" | "HORARIO" | "DIRECCION" | "DIRECCION_ANTERIOR" | "ACLARACION_DE_SEDE" | "FUNCION" | "POBLACION" | "ACTIVIDADES" | "OBSERVACIONES" | "REVISION";
             /** @enum {string} */
-            clase: "ALTA" | "DATO" | "ATRIBUTO" | "AVISO" | "BORRADA";
+            clase: "ALTA" | "DATO" | "ATRIBUTO" | "AVISO" | "COBERTURA" | "BORRADA";
+            /** @description En COBERTURA. Al responder no se puede cambiar la función ni si la retira */
+            cobertura?: components["schemas"]["CoberturaPropuesta"];
             /**
              * Format: uuid
              * @description En AVISO, el que no funciona. En DATO, el que se reemplaza, si reemplaza a uno
@@ -701,6 +731,8 @@ export interface components {
             actuales: components["schemas"]["Dato"][];
             /** @description Correo de quien la envió */
             autor: string;
+            /** @description En COBERTURA, la que dice la ficha ahora. null si no cumple esa función */
+            coberturaActual: components["schemas"]["Cobertura"] | null;
             /** @description En ALTA, las que ya están y se llaman igual */
             mismoNombre: components["schemas"]["InstitucionRepresentada"][];
             propia: boolean;

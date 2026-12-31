@@ -68,7 +68,13 @@ function Item({ cambio: c }: { cambio: Cambio }) {
       <span className="result-meta">{textoDeDia(c.fecha)}</span>
       <dl className="facts">
         {c.valorAnterior && <Renglon nombre="Antes" valor={textoDeValor(que, c.valorAnterior)} />}
-        <Renglon nombre="Después" valor={c.valorNuevo ? textoDeValor(que, c.valorNuevo) : 'Descartado: no funciona'} />
+        <Renglon nombre="Después" valor={
+            c.valorNuevo
+              ? textoDeValor(que, c.valorNuevo)
+              : c.que === 'COBERTURA'
+                ? 'Dejó de cumplir esa función'
+                : 'Descartado: no funciona'
+          } />
         {c.valorNuevo && <Renglon nombre="Vigencia" valor={NOMBRE_DE_ESTADO[c.vigencia]} />}
         <div>
           <dt>Fuente:</dt>{' '}

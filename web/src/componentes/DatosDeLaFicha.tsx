@@ -1,5 +1,5 @@
-import type { Dato, Ficha, Fuente, GrupoDeDatos } from '../api/cliente'
-import { type Campo, esDeContacto, NOMBRE_DE_CAMPO, SIN_CONTACTOS, textoDeFecha, textoDeVigencia } from '../textos'
+import type { Cobertura, Dato, Ficha, Fuente, GrupoDeDatos } from '../api/cliente'
+import { type Campo, esDeContacto, NOMBRE_DE_CAMPO, SIN_CONTACTOS, textoDeFecha, textoDeTerritorio, textoDeVigencia } from '../textos'
 
 interface Props {
   ficha: Ficha
@@ -11,12 +11,18 @@ interface Props {
 
 /** Todos los datos con su fuente, su fecha y su vigencia. Lo que falta se dice, no se omite. */
 export function DatosDeLaFicha({ ficha, resumida = false, alAvisar }: Props) {
-  const { datos, fuentes, revisada, institucion } = ficha
+  const { datos, coberturas, fuentes, revisada, institucion } = ficha
+  const funciones = resumida ? coberturas.filter((c) => c.vigencia.estado !== 'DESCARTADO') : coberturas
   const contactos = datos.filter(esDeContacto)
   const otros = datos.filter((g) => !esDeContacto(g) && (!resumida || g.campo === 'HORARIO' || g.campo === 'DIRECCION'))
 
   return (
     <div className="datos">
+      {funciones.length > 0 ? (
+        <Funciones coberturas={funciones} />
+      ) : (
+        !resumida && <Faltante titulo="Funciones en la red" texto="Sin funciones informadas" />
+      )}
       {contactos.map((g) => (
         <Grupo key={g.campo} grupo={g} {...(alAvisar && { alAvisar })} />
       ))}
@@ -53,6 +59,45 @@ function FuentesDeLaFicha({ fuentes }: { fuentes: Fuente[] }) {
   )
 }
 
+/** Qué función cumple y para qué localidades (RF-30). */
+function Funciones({ coberturas }: { coberturas: Cobertura[] }) {
+  return (
+    <section>
+      <h4>Funciones en la red</h4>
+      <ul>
+        {coberturas.map(({ funcion, localidades, vigencia, fuente }) => (
+          <li key={funcion.codigo}>
+            <span className="valor">{funcion.nombre}</span>{' '}
+            <span className={`vigencia ${vigencia.estado.toLowerCase()}`}>{textoDeVigencia(vigencia)}</span>
+            <span className="respaldo">
+              {localidades.length > 0 && 'Para: '}
+              {textoDeTerritorio(localidades)}
+            </span>
+            <TextoDeRespaldo fuente={fuente} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** De dónde sale un dato o una función. */
+function TextoDeRespaldo({ fuente }: { fuente: Fuente | null }) {
+  return (
+    <span className="respaldo">
+      {fuente ? (
+        <>
+          {/* Varias ya se llaman «Fuente…». */}
+          {!fuente.nombre.startsWith('Fuente') && 'Fuente: '}
+          <TextoDeFuente fuente={fuente} />
+        </>
+      ) : (
+        'Fuente sin informar'
+      )}
+    </span>
+  )
+}
+
 interface GrupoProps {
   grupo: GrupoDeDatos
   direccion?: string | null
@@ -77,17 +122,7 @@ function Grupo({ grupo, direccion = null, alAvisar }: GrupoProps) {
           <li key={d.id}>
             <span className="valor">{d.valor}</span>{' '}
             <span className={`vigencia ${d.vigencia.estado.toLowerCase()}`}>{textoDeVigencia(d.vigencia)}</span>
-            <span className="respaldo">
-              {d.fuente ? (
-                <>
-                  {/* Varias ya se llaman «Fuente…». */}
-                  {!d.fuente.nombre.startsWith('Fuente') && 'Fuente: '}
-                  <TextoDeFuente fuente={d.fuente} />
-                </>
-              ) : (
-                'Fuente sin informar'
-              )}
-            </span>
+            <TextoDeRespaldo fuente={d.fuente} />
             {d.aclaracion && <span className="respaldo">{d.aclaracion}</span>}
             {alAvisar && !descartado(d) && (
               <button

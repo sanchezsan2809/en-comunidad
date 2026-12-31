@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { describe, expect, it } from 'vitest'
-import { dato, porRevisar, propuesta, type Servidor, simularApi, TREBOL, usuario } from './api-simulada'
+import { cobertura, dato, porRevisar, propuesta, type Servidor, simularApi, TREBOL, usuario } from './api-simulada'
 import { App } from './App'
 
 const REVISORA = usuario({ id: 'u3', correo: 'rita@example.com', rol: 'REVISION' })
@@ -86,7 +86,7 @@ describe('Bandeja', () => {
             institucion: null,
             campo: null,
             valor: null,
-            alta: { nombre: 'Club El Trébol (ficticio)', localidad: 'Norte', tipo: 'Salud', direccion: null, datos: [] },
+            alta: { nombre: 'Club El Trébol (ficticio)', localidad: 'Norte', tipo: 'Salud', direccion: null, datos: [], cobertura: null },
           },
           { mismoNombre: [{ id: TREBOL.id, nombre: TREBOL.nombre }] },
         ),
@@ -97,6 +97,37 @@ describe('Bandeja', () => {
     expect(screen.queryByRole('button', { name: 'Aprobar y publicar' })).not.toBeInTheDocument()
     expect(screen.getByText(/Ya hay 1 institución con ese nombre/)).toBeInTheDocument()
     await sinFaltas(container)
+  })
+
+  it('compara el territorio, avisa si la función se ve siempre y al retirarla no pide la vigencia', async () => {
+    const comun = { clase: 'COBERTURA', campo: null, valor: null } as const
+    const { servidor, container, teclado } = abrir('/?vista=revision', {
+      bandeja: [
+        porRevisar(
+          { ...comun, cobertura: { funcion: 'servicio-local', localidades: [], retira: true } },
+          { coberturaActual: cobertura() },
+        ),
+        porRevisar({ ...comun, id: 'p2', cobertura: { funcion: 'cultura', localidades: ['Norte', 'Sur'], retira: false } }),
+      ],
+    })
+    const [retiro, nueva] = (await screen.findAllByRole('listitem')).map((li) => within(li))
+    if (!retiro || !nueva) {
+      throw new Error('Faltan propuestas')
+    }
+    expect(retiro.getByRole('heading', { name: 'La ficha dice' }).parentElement).toHaveTextContent('Servicio LocalNorte')
+    expect(retiro.getByRole('heading', { name: 'Se propone' }).parentElement).toHaveTextContent('Deja de cumplirla')
+    expect(nueva.getByText('No dice que cumpla esta función.')).toBeInTheDocument()
+    expect(nueva.getByRole('heading', { name: 'Se propone' }).parentElement).toHaveTextContent('CulturaNorte, Sur')
+    await teclado.click(nueva.getByRole('button', { name: /^Aprobar:/ }))
+    expect(nueva.getByText(/se muestran en todas las consultas/)).toBeInTheDocument()
+    expect(nueva.getByLabelText('Vigencia')).toBeInTheDocument()
+    await teclado.click(retiro.getByRole('button', { name: /^Aprobar:/ }))
+    expect(retiro.queryByText(/se muestran en todas las consultas/)).not.toBeInTheDocument()
+    expect(retiro.queryByLabelText('Vigencia')).not.toBeInTheDocument()
+    await sinFaltas(container)
+    await teclado.click(retiro.getByRole('button', { name: 'Aprobar y publicar' }))
+    await screen.findByText('Aprobaste la propuesta. El cambio ya está publicado.')
+    expect(servidor.enviados[0]?.cuerpo).toEqual({ version: 0, contactoInstitucional: false })
   })
 
   it('filtra por estado y muestra el motivo de un rechazo', async () => {
@@ -119,6 +150,8 @@ describe('Historial', () => {
     const historial = await screen.findByRole('region', { name: 'Historial' })
     expect(await within(historial).findByText('Fundación o privada')).toBeInTheDocument()
     expect(historial).toHaveTextContent('Aprobó: ana@example.com (revisión) · la misma persona, que representa a la institución')
+    expect(historial).toHaveTextContent('Antes: Niñez: Norte')
+    expect(historial).toHaveTextContent('Después: Dejó de cumplir esa función')
     expect(historial).toHaveTextContent('Carga inicial del directorio')
     await sinFaltas(container)
   })
