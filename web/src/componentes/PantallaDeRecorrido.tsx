@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { ConsultaDeRecorrido, Institucion } from '../api/cliente'
 import { useSesion } from '../sesion'
 import { NOMBRE_DE_GESTION, plural } from '../textos'
+import { useAcuerdos } from '../useAcuerdos'
 import { useRecorrido } from '../useRecorrido'
 import type { useSituaciones } from '../useSituaciones'
 import { Buscador } from './Buscador'
@@ -46,6 +47,8 @@ export function PantallaDeRecorrido({ disponibles, inicial, alProponer, alVolver
     titulo.current?.focus()
   }, [])
 
+  // El pedido dice solo la escuela: no por qué se consulta (ADR 12).
+  const { acuerdos, error: sinAcuerdos, recargar } = useAcuerdos(escuela?.id ?? null)
   const { situaciones, error: sinSituaciones, cargando: buscandoSituaciones, reintentar } = disponibles
   const situacion = situaciones.find((s) => clave(s) === elegida)
   const { recorrido, error, cargando, reintentar: reconsultar } = useRecorrido(
@@ -139,11 +142,21 @@ export function PantallaDeRecorrido({ disponibles, inicial, alProponer, alVolver
           </button>
         </div>
       )}
+      {recorrido && sinAcuerdos && (
+        <div className="aviso" role="alert">
+          <p>No pudimos buscar los acuerdos de tu escuela. Los pasos están completos.</p>
+          <button type="button" className="save-effector" onClick={recargar}>
+            Volver a buscar los acuerdos
+          </button>
+        </div>
+      )}
       {recorrido && escuela && (
         <PasosDelRecorrido
           key={`${escuela.id} ${elegida}`}
           recorrido={recorrido}
           localidad={escuela.localidad}
+          escuela={escuela.id}
+          acuerdos={acuerdos?.acuerdos ?? []}
           cargando={cargando}
           alProponer={alProponer}
           alReconsultar={reconsultar}

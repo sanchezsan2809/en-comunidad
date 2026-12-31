@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest'
-import type { Catalogos, Cobertura, Dato, Efector, Ficha, Historial, Institucion, Perimetros, PorRevisar, Propuesta, Recorrido, Red, Resolucion, Usuario } from './api/cliente'
+import type { Acuerdo, Catalogos, Cobertura, Dato, Efector, Ficha, Historial, HistorialDeAcuerdo, Institucion, ParteDeAcuerdo, Perimetros, PorRevisar, Propuesta, Recorrido, Red, Resolucion, Usuario, VersionDeAcuerdo } from './api/cliente'
 
 /** Respuestas ficticias con la forma del contrato. Si la API cambia, dejan de compilar. */
 
@@ -284,6 +284,46 @@ export const recorrido = (cambios: Partial<Recorrido['situacion']> = {}): Recorr
   }
 }
 
+export const CONSTANCIA = { cargo: 'Secretaría (ficticia)', medio: 'NOTA', fecha: '2026-12-20' } as const
+
+export const version = (cambios: Partial<VersionDeAcuerdo> = {}): VersionDeAcuerdo => ({
+  numero: 1,
+  proposito: 'Talleres para estudiantes',
+  vencimiento: '2027-12-31',
+  estado: 'VIGENTE',
+  vencida: false,
+  creada: '2026-12-28T15:00:00Z',
+  conformidades: [
+    { institucion: CEIBOS.id, forma: 'CUENTA', registrada: '2026-12-28T15:00:00Z', ratificada: null, constancia: null },
+    { institucion: TREBOL.id, forma: 'CONSTANCIA', registrada: '2026-12-29T15:00:00Z', ratificada: null, constancia: CONSTANCIA },
+  ],
+  ...cambios,
+})
+
+/** Entre Los Ceibos y El Trébol, vigente. Cada prueba dice qué puede hacer la cuenta. */
+export const acuerdo = (cambios: Partial<Acuerdo> = {}): Acuerdo => ({
+  id: 'a1',
+  situacion: 'VIGENTE',
+  partes: [parte(CEIBOS), parte(TREBOL)],
+  vigente: version(),
+  pendiente: null,
+  anteriores: [],
+  baja: null,
+  borrado: false,
+  veHistorial: false,
+  puedeProponer: false,
+  puedeBorrarTextos: false,
+  ...cambios,
+})
+
+export const parte = ({ id, nombre }: Institucion, cambios: Partial<ParteDeAcuerdo> = {}): ParteDeAcuerdo => ({
+  institucion: { id, nombre },
+  contacto: { cargo: `Dirección de ${id}`, via: `0230-400-000${id}` },
+  acepta: null,
+  decide: null,
+  ...cambios,
+})
+
 export { dato }
 
 export const CLAVE = 'clave correcta'
@@ -302,10 +342,41 @@ export interface Servidor {
   /** Si está, la consulta de un recorrido la espera antes de responder. */
   demora?: (cuerpo: Record<string, unknown>) => Promise<void> | undefined
   sinRecorridos?: boolean
+  /** Los de cualquier institución. Lo que puede hacer la cuenta ya viene en cada uno. */
+  acuerdos?: Acuerdo[]
+  puedeCargarAcuerdos?: boolean
+  sinAcuerdos?: boolean
   /** Respuesta de error para el próximo envío de quien revisa. */
   conflicto?: string
   /** Lo que se mandó, en orden. */
   enviados: { metodo: string; ruta: string; cuerpo: unknown }[]
+}
+
+/** No imita las reglas del servidor: después de un cambio, el acuerdo queda vigente o dado de baja y sin nada para hacer. */
+function responderAcuerdos(servidor: Servidor, metodo: string, ruta: string): Response {
+  if (servidor.sinAcuerdos) {
+    return problema(500, 'error-interno')
+  }
+  if (ruta.endsWith('/historial')) {
+    const comun = { version: 1, institucion: TREBOL.id, constancia: null, usuario: null }
+    return Response.json({
+      cambios: [
+        { ...comun, id: 'h3', fecha: '2026-12-30T15:00:00Z', que: 'CONTACTO', version: null },
+        { ...comun, id: 'h2', fecha: '2026-12-29T15:00:00Z', que: 'CONFORMIDAD', constancia: CONSTANCIA, usuario: 'rita@example.com' },
+        { ...comun, id: 'h1', fecha: '2026-12-28T15:00:00Z', que: 'CARGA', institucion: null },
+      ],
+    } satisfies HistorialDeAcuerdo)
+  }
+  if (metodo === 'GET') {
+    return Response.json({ acuerdos: servidor.acuerdos ?? [], puedeCargar: servidor.puedeCargarAcuerdos ?? false })
+  }
+  if (servidor.conflicto) {
+    return Response.json({ codigo: servidor.conflicto, detail: 'Esta versión ya no está pendiente.' }, { status: 409 })
+  }
+  const id = ruta.split('/')[4]
+  const cambiado = { ...acuerdo(ruta.endsWith('/baja') ? { situacion: 'DE_BAJA', baja: '2026-12-31T15:00:00Z' } : {}), id: id ?? 'a9' }
+  servidor.acuerdos = [cambiado, ...(servidor.acuerdos ?? []).filter((a) => a.id !== id)]
+  return Response.json(cambiado, { status: id ? 200 : 201 })
 }
 
 function responderCuentas(servidor: Servidor, metodo: string, ruta: string, cuerpo: Record<string, unknown>): Response {
@@ -326,6 +397,9 @@ function responderCuentas(servidor: Servidor, metodo: string, ruta: string, cuer
   }
   if (!servidor.sesion) {
     return problema(401, 'sin-sesion')
+  }
+  if (ruta.includes('/acuerdos')) {
+    return responderAcuerdos(servidor, metodo, ruta)
   }
   if (/\/(aprobacion|rechazo|pedido-de-datos)$/.test(ruta)) {
     if (servidor.conflicto) {
@@ -469,7 +543,7 @@ export function simularApi(servidor: Servidor = { sesion: null, usuarios: [], en
   vi.stubGlobal(
     'fetch',
     vi.fn((ruta: string, pedido?: RequestInit) => {
-      if (/sesion|usuarios|propuestas|historial/.test(ruta)) {
+      if (/sesion|usuarios|propuestas|historial|acuerdos/.test(ruta)) {
         const metodo = pedido?.method ?? 'GET'
         const cuerpo = typeof pedido?.body === 'string' ? (JSON.parse(pedido.body) as Record<string, unknown>) : {}
         if (metodo !== 'GET') {

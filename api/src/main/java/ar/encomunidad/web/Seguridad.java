@@ -54,6 +54,9 @@ class Seguridad {
                         .hasRole(Rol.CONSULTA.name())
                         .requestMatchers(HttpMethod.GET, "/api/v1/propuestas/mias", "/api/v1/propuestas/{id}")
                         .hasRole(Rol.CONSULTA.name())
+                        // Con cualquier cuenta. Quién puede cada cosa depende de a qué institución representa: lo decide el dominio.
+                        .requestMatchers("/api/v1/instituciones/{id}/acuerdos", "/api/v1/acuerdos", "/api/v1/acuerdos/**")
+                        .hasRole(Rol.CONSULTA.name())
                         .requestMatchers(HttpMethod.GET, "/api/v1/propuestas", "/api/v1/instituciones/{id}/historial")
                         .hasRole(Rol.REVISION.name())
                         .requestMatchers(HttpMethod.POST, "/api/v1/propuestas/{id}/aprobacion",

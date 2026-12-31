@@ -1,4 +1,4 @@
-import type { Recorrido } from '../api/cliente'
+import type { Acuerdo, Recorrido } from '../api/cliente'
 import { textoDeFecha, textoDePregunta } from '../textos'
 import { TextoDeFuente } from './DatosDeLaFicha'
 import type { Tema } from './FormularioDePropuesta'
@@ -8,12 +8,15 @@ interface Props {
   recorrido: Recorrido
   /** La de la escuela. */
   localidad: string
+  escuela: string
+  /** Los de la escuela, si se pueden ver. */
+  acuerdos: Acuerdo[]
   cargando: boolean
   alProponer: (tema: Tema) => void
   alReconsultar: () => void
 }
 
-export function PasosDelRecorrido({ recorrido, localidad, cargando, alProponer, alReconsultar }: Props) {
+export function PasosDelRecorrido({ recorrido, localidad, escuela, acuerdos, cargando, alProponer, alReconsultar }: Props) {
   const { situacion, fuente, validadoPor, validado, cuidados, pasos } = recorrido
   return (
     <section className="answer" aria-label="Pasos" aria-busy={cargando}>
@@ -57,6 +60,8 @@ export function PasosDelRecorrido({ recorrido, localidad, cargando, alProponer, 
               <OrganismosDelPaso
                 resolucion={resolucion}
                 localidad={localidad}
+                escuela={escuela}
+                acuerdos={acuerdos}
                 alProponer={alProponer}
                 alReconsultar={alReconsultar}
               />

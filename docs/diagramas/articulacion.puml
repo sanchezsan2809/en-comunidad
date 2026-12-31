@@ -15,14 +15,11 @@ skinparam class {
   ArrowColor #5F6B6D
   BackgroundColor<<E4>> #DCEAF7
   BorderColor<<E4>> #2F5F8A
-  BackgroundColor<<E5>> #FBE9D0
-  BorderColor<<E5>> #9A5B13
 }
 
 legend top left
   |= Color |= Significado |
   |<#FFFFFF> | Ya está: el detalle, en dominio.puml |
-  |<#FBE9D0> | Entregable 5: acordado, sin construir |
   |<#DCEAF7> | Entregable 4: acordado, sin construir |
   Las clases que ya existen muestran solo lo necesario para leer el cambio.
 endlegend
@@ -50,28 +47,8 @@ package "ar.encomunidad.recorridos" {
   }
 }
 
-package "ar.encomunidad.acuerdos" {
-  class Acuerdo <<E5>> {
-    - entre : Institucion
-    - con : Institucion
-    - proposito : String
-    - cargosResponsables : List<String>
-    - via : String
-    - desde : LocalDate
-    - hasta : Optional<LocalDate>
-    + vigenteAl(fecha : LocalDate) : boolean
-  }
-}
-
 Funcion --> "1" CriterioTerritorial
 ResolutorDeOrganismos ..> Funcion
-Acuerdo --> "2" Institucion : entre, con
-
-note bottom of Acuerdo
-  Describe un vínculo entre instituciones.
-  No nombra personas ni la situación
-  que le dio origen.
-end note
 
 note right of ResolutorDeOrganismos
   Hoy usa siempre la localidad de la escuela. Con

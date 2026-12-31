@@ -1,5 +1,6 @@
 package ar.encomunidad.web;
 
+import ar.encomunidad.acuerdos.AcuerdoRechazado;
 import ar.encomunidad.cuentas.Clave;
 import ar.encomunidad.cuentas.CuentaRechazada;
 import ar.encomunidad.propuestas.PropuestaRechazada;
@@ -85,6 +86,21 @@ final class ErrorDeConsulta extends RuntimeException {
             case TRANSICION -> new ErrorDeConsulta(HttpStatus.CONFLICT, "transicion-invalida", "Paso no permitido", detalle);
             case PROPIA -> new ErrorDeConsulta(HttpStatus.FORBIDDEN, "propuesta-propia", "Propuesta propia", detalle);
             case AVISO_REPETIDO -> new ErrorDeConsulta(HttpStatus.CONFLICT, "aviso-repetido", "Aviso repetido", detalle);
+        };
+    }
+
+    static ErrorDeConsulta de(AcuerdoRechazado e) {
+        String detalle = e.getMessage();
+        return switch (e.motivo()) {
+            case INVALIDO -> datoInvalido(detalle);
+            case INEXISTENTE -> new ErrorDeConsulta(HttpStatus.NOT_FOUND, "acuerdo-inexistente", "Acuerdo inexistente", detalle);
+            case SIN_PERMISO -> new ErrorDeConsulta(HttpStatus.FORBIDDEN, "sin-permiso", "Sin permiso", detalle);
+            case VERSION_RESUELTA -> new ErrorDeConsulta(HttpStatus.CONFLICT, "version-resuelta", "Versión ya resuelta", detalle);
+            case VERSION_VENCIDA -> new ErrorDeConsulta(HttpStatus.CONFLICT, "version-vencida", "Versión vencida", detalle);
+            case VERSION_ABIERTA -> new ErrorDeConsulta(HttpStatus.CONFLICT, "version-abierta", "Hay un cambio pendiente", detalle);
+            case CONFORMIDAD_REPETIDA -> new ErrorDeConsulta(HttpStatus.CONFLICT, "conformidad-repetida", "Conformidad repetida",
+                    detalle);
+            case DE_BAJA -> new ErrorDeConsulta(HttpStatus.CONFLICT, "acuerdo-de-baja", "Acuerdo dado de baja", detalle);
         };
     }
 

@@ -1,21 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { type Organismo, pedir, type Resolucion } from '../api/cliente'
+import { type Acuerdo, type Organismo, pedir, type Resolucion } from '../api/cliente'
 import { mensajeDe } from '../sesion'
-import { textoDeDireccion, textoDeResolucion, textoDeVigencia } from '../textos'
+import { textoDeDireccion, textoDeFecha, textoDeResolucion, textoDeVigencia } from '../textos'
 import { useFicha } from '../useFicha'
 import { Buscador } from './Buscador'
 import { DatosDeLaFicha } from './DatosDeLaFicha'
 import type { Tema } from './FormularioDePropuesta'
+import { Renglon } from './Renglon'
 
 interface Props {
   resolucion: Resolucion
   localidad: string
+  escuela: string
+  acuerdos: Acuerdo[]
   alProponer: (tema: Tema) => void
   alReconsultar: () => void
 }
 
 /** A quién recurrir en un paso, y con qué certeza (RF-33). */
-export function OrganismosDelPaso({ resolucion, localidad, alProponer, alReconsultar }: Props) {
+export function OrganismosDelPaso({ resolucion, localidad, escuela, acuerdos, alProponer, alReconsultar }: Props) {
   return (
     <div className="organismos">
       <p className={resolucion.resultado === 'EN_LA_LOCALIDAD' ? undefined : 'advertencia'}>
@@ -24,7 +27,7 @@ export function OrganismosDelPaso({ resolucion, localidad, alProponer, alReconsu
       {resolucion.organismos.length > 0 && (
         <ul>
           {resolucion.organismos.map((o, n) => (
-            <UnOrganismo key={`${o.institucion.id} ${String(n)}`} organismo={o} />
+            <UnOrganismo key={`${o.institucion.id} ${String(n)}`} organismo={o} acuerdos={vigentesCon(o.institucion.id, escuela, acuerdos)} />
           ))}
         </ul>
       )}
@@ -35,7 +38,16 @@ export function OrganismosDelPaso({ resolucion, localidad, alProponer, alReconsu
   )
 }
 
-function UnOrganismo({ organismo: { institucion, cobertura } }: { organismo: Organismo }) {
+/** La escuela puede ser también el organismo: con ella misma no hay acuerdo. */
+const vigentesCon = (organismo: string, escuela: string, acuerdos: Acuerdo[]) =>
+  organismo === escuela
+    ? []
+    : acuerdos.filter(
+        ({ situacion, partes }) =>
+          (situacion === 'VIGENTE' || situacion === 'POR_VENCER') && partes.some((p) => p.institucion.id === organismo),
+      )
+
+function UnOrganismo({ organismo: { institucion, cobertura }, acuerdos }: { organismo: Organismo; acuerdos: Acuerdo[] }) {
   const [abierto, setAbierto] = useState(false)
   const id = useId()
   return (
@@ -45,6 +57,9 @@ function UnOrganismo({ organismo: { institucion, cobertura } }: { organismo: Org
       <span className="result-meta">
         {institucion.localidad} · {textoDeDireccion(institucion)}
       </span>
+      {acuerdos.map((a) => (
+        <AcuerdoVigente key={a.id} acuerdo={a} />
+      ))}
       <button
         type="button"
         className="save-effector"
@@ -59,6 +74,24 @@ function UnOrganismo({ organismo: { institucion, cobertura } }: { organismo: Org
       </button>
       <div id={id}>{abierto && <Contacto institucion={institucion.id} />}</div>
     </li>
+  )
+}
+
+function AcuerdoVigente({ acuerdo: { vigente, partes, situacion } }: { acuerdo: Acuerdo }) {
+  return (
+    <div className="con-acuerdo">
+      <strong>Tu escuela tiene un acuerdo vigente</strong>
+      {situacion === 'POR_VENCER' && vigente?.vencimiento && ` · vence el ${textoDeFecha(vigente.vencimiento)}`}
+      <dl className="facts">
+        {vigente?.proposito && <Renglon nombre="Propósito" valor={vigente.proposito} />}
+        {partes.map(
+          ({ institucion, contacto }) =>
+            contacto && (
+              <Renglon key={institucion.id} nombre={institucion.nombre} valor={`${contacto.cargo} · ${contacto.via}`} />
+            ),
+        )}
+      </dl>
+    </div>
   )
 }
 
@@ -80,7 +113,7 @@ function Contacto({ institucion }: { institucion: string }) {
 }
 
 /** La propuesta dice qué función cumple una institución. No dice desde qué escuela ni por qué se buscó. */
-function FaltaCargar({ funcion, alProponer, alReconsultar }: Omit<Props, 'resolucion' | 'localidad'> & Pick<Resolucion, 'funcion'>) {
+function FaltaCargar({ funcion, alProponer, alReconsultar }: Pick<Props, 'alProponer' | 'alReconsultar'> & Pick<Resolucion, 'funcion'>) {
   const [buscando, setBuscando] = useState(false)
   const [error, setError] = useState('')
   const pedido = useRef<AbortController>(null)

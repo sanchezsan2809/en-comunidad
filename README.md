@@ -6,7 +6,7 @@ Directorio territorial de instituciones de Pilar. A partir de una escuela u orga
 
 ![Red cercana de una escuela ficticia, con el mapa y el radio de 5 km](docs/captura.png)
 
-**Estado:** entregables 1, 2 y 3 completos. Los dos primeros son la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. En el tercero, el directorio pasa a PostgreSQL y se corrige con propuestas que otra cuenta revisa, con su historial. Del quinto, ya se puede [consultar qué hacer ante una situación](#qué-hacer-ante-una-situación); faltan los acuerdos y mantener los recorridos desde la web. El cuarto está empezado: las funciones ya tienen territorio. Todo listo para usar con Docker. Todavía no hay un servidor público.
+**Estado:** entregables 1, 2 y 3 completos. Los dos primeros son la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. En el tercero, el directorio pasa a PostgreSQL y se corrige con propuestas que otra cuenta revisa, con su historial. Del quinto, ya se puede [consultar qué hacer ante una situación](#qué-hacer-ante-una-situación) y registrar [acuerdos entre instituciones](#acuerdos-entre-instituciones); falta mantener los recorridos desde la web. El cuarto está empezado: las funciones ya tienen territorio. Todo listo para usar con Docker. Todavía no hay un servidor público.
 
 ## Usarlo
 
@@ -53,8 +53,8 @@ Desde «Mi cuenta», administración crea las demás. Cada una recibe una clave 
 
 | Rol | Qué puede |
 | --- | --- |
-| Consulta | Lo mismo que sin cuenta y, además, [proponer cambios](#proponer-un-cambio) |
-| Revisión | Además, [revisar las propuestas](#revisar-una-propuesta) y ver el historial de cada ficha |
+| Consulta | Lo mismo que sin cuenta y, además, [proponer cambios](#proponer-un-cambio) y ver los [acuerdos](#acuerdos-entre-instituciones). Si representa a una institución, decide sobre los suyos |
+| Revisión | Además, [revisar las propuestas](#revisar-una-propuesta), ver el historial de cada ficha y registrar constancias en los acuerdos |
 | Administración | Además, gestionar las cuentas |
 
 **En una red local, sin HTTPS, la clave viaja sin cifrar:** usá solo cuentas de prueba. Antes de publicar en internet son obligatorios el HTTPS, con `ENCOMUNIDAD_COOKIE_SEGURA=true`, y un límite de intentos de ingreso, que todavía no existe.
@@ -95,6 +95,21 @@ La propuesta propia la aprueba otra persona, salvo que quien la envió represent
 
 El historial está en la ficha, solo para quienes revisan: tiene correos. Lo que vino en la carga inicial figura así, sin autor.
 
+### Acuerdos entre instituciones
+
+Con una cuenta, la ficha muestra con quién trabaja la institución, para qué y con qué cargo hablar. Un acuerdo **vale cuando lo aceptan las dos partes** ([ADR 17](docs/adr/0017-los-acuerdos-requieren-dos-conformidades.md)). No reemplaza un convenio firmado.
+
+- **Cargarlo:** desde la ficha de una de las dos, con una cuenta que la representa, que con eso ya lo acepta, o con rol de revisión, que no acepta por nadie. A qué institución representa cada cuenta lo asigna administración.
+- **Aceptarlo:** con una cuenta de la institución («Confirmado por la institución») o por una constancia que registra quien revisa, con cargo, medio y fecha («Confirmado por constancia»). Quien representa a una parte no registra la constancia de la otra. Si la institución recibe después una cuenta, puede ratificarla.
+- **Cambiarlo o renovarlo** crea otra versión. La anterior vale hasta que las dos acepten la nueva. Cada parte cambia su contacto sin pedir conformidad.
+- **Darlo de baja** lo decide una sola parte, y es final. Si una parte no tiene cuenta, quien revisa registra su rechazo, su cambio de contacto o su baja con una constancia.
+- **Vence** al terminar el día elegido, y se avisa 60 días antes. Sin fecha, no vence.
+- **Quién lo ve:** cualquier cuenta ve los que valieron alguna vez. Lo pendiente, lo rechazado, las versiones anteriores y el historial, solo las dos partes y quienes revisan. Sin cuenta no se ve nada.
+
+Los formularios piden no escribir nombres, datos de estudiantes ni la situación que originó el acuerdo. Si igual pasa, quien revisa puede borrar los textos: también da de baja el acuerdo. Los [respaldos](#respaldar-y-restaurar) anteriores los conservan.
+
+En un recorrido, el organismo con el que la escuela elegida tiene un acuerdo vigente lo dice. Los acuerdos no entran en «Mi red» ni en lo que se imprime o descarga.
+
 ### Cargar un directorio nuevo
 
 La API nunca pisa una base con datos. Para usar otro archivo hay que borrar el volumen y levantar otra vez:
@@ -104,11 +119,11 @@ docker compose down --volumes
 ENCOMUNIDAD_DIRECTORIO=./datos-reales/directorio.json docker compose up
 ```
 
-**Se borra todo lo que hay en la base.** También las cuentas, las propuestas, lo que se publicó con ellas y el historial: hacé antes un respaldo. Los identificadores de las instituciones se mantienen, así que los enlaces y «Mi red» siguen sirviendo, siempre que no haya cambiado el orden de las fichas en los datos del MVP.
+**Se borra todo lo que hay en la base.** También las cuentas, las propuestas, lo que se publicó con ellas, los acuerdos y el historial: hacé antes un respaldo. Los identificadores de las instituciones se mantienen, así que los enlaces y «Mi red» siguen sirviendo, siempre que no haya cambiado el orden de las fichas en los datos del MVP.
 
 ### Respaldar y restaurar
 
-El respaldo tiene los contactos del directorio, las propuestas, el historial y las cuentas, con el hash de sus claves: guardalo como los datos reales. Git ignora los `.dump`. Uno viejo conserva lo que después se borró por tener datos de una persona, y restaurarlo lo trae de vuelta.
+El respaldo tiene los contactos del directorio, las propuestas, los acuerdos, el historial y las cuentas, con el hash de sus claves: guardalo como los datos reales. Git ignora los `.dump`. Uno viejo conserva lo que después se borró por tener datos de una persona, y restaurarlo lo trae de vuelta.
 
 ```sh
 docker compose exec -T base pg_dump --username=encomunidad --format=custom encomunidad > respaldo.dump
@@ -217,6 +232,22 @@ Quien revisa manda la `version` que vio. Si algo no permite resolverla, no se ca
 | `transicion-invalida` (409) | Su estado no permite ese paso |
 | `propuesta-propia` (403) | La envió quien la quiere aprobar |
 
+Las de acuerdos piden una cuenta. Lo que puede cada una depende de a qué institución representa:
+
+| Ruta | Quién | Para qué |
+| --- | --- | --- |
+| `GET /api/v1/instituciones/{id}/acuerdos` | Con cuenta | Ver los de una institución. Los pendientes y rechazados, solo las partes y quienes revisan |
+| `POST /api/v1/acuerdos` | Una parte o revisión | Cargar uno |
+| `POST /api/v1/acuerdos/{id}/versiones` | Una parte o revisión | Proponer un cambio o una renovación |
+| `POST /api/v1/acuerdos/{id}/versiones/{version}/conformidad` | La parte, o revisión con constancia | Aceptar, o ratificar una constancia |
+| `POST /api/v1/acuerdos/{id}/versiones/{version}/rechazo` | La parte, o revisión con constancia si no tiene cuenta | Rechazar una versión pendiente |
+| `PUT /api/v1/acuerdos/{id}/partes/{institucion}` | Ídem | Cambiar su contacto |
+| `POST /api/v1/acuerdos/{id}/baja` | Ídem | Darlo de baja |
+| `POST /api/v1/acuerdos/{id}/borrado` | Revisión | Borrar los textos |
+| `GET /api/v1/acuerdos/{id}/historial` | Las partes y revisión | Ver qué pasó. Los correos, solo quienes revisan |
+
+Un acuerdo que no se puede ver responde 404 `acuerdo-inexistente`; uno que se ve pero no se puede cambiar, 403 `sin-permiso`. Si ya no admite el cambio, 409: `version-resuelta`, `version-vencida`, `version-abierta`, `conformidad-repetida` o `acuerdo-de-baja`.
+
 Una ruta que no está en la lista de `Seguridad` se rechaza: 401 `sin-sesion` o 403 `sin-permiso`. Los pedidos que modifican algo repiten en la cabecera `X-XSRF-TOKEN` el valor de la cookie `XSRF-TOKEN`, que entrega `GET /api/v1/sesion`. Las decisiones están en el [ADR 5](docs/adr/0005-sesion-en-el-servidor.md).
 
 Para tener una cuenta mientras desarrollás, pasá las mismas dos variables a `./mvnw spring-boot:test-run`. En Safari hace falta además `ENCOMUNIDAD_COOKIE_SEGURA=false`.
@@ -319,7 +350,7 @@ Dependabot propone cada semana las actualizaciones de Maven, de npm y de las acc
 | `herramientas/` | Datos ficticios, exportadores del directorio y de los casos de paridad, y sus pruebas |
 | `mvp/` | Código y diseño (`mvp/diseno/`) de la versión original, que se usan como referencia |
 
-Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demás, `propuestas` usa `auditoria`, `cuentas`, `directorio` y `red`, `auditoria` usa `cuentas` y `directorio`, `recorridos` usa `directorio` y `red`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
+Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demás, `propuestas` usa `auditoria`, `cuentas`, `directorio` y `red`, `auditoria` usa `cuentas` y `directorio`, `acuerdos` usa `auditoria`, `cuentas` y `directorio`, `recorridos` usa `directorio` y `red`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
 
 | Paquete | Responsabilidad |
 | --- | --- |
@@ -331,7 +362,9 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demá
 | `ar.encomunidad.cuentas.postgres` | Cuentas en PostgreSQL y primera cuenta |
 | `ar.encomunidad.propuestas` | Propuestas, sus contenidos y las reglas para enviarlas, responderlas y revisarlas |
 | `ar.encomunidad.propuestas.postgres` | Propuestas en PostgreSQL |
-| `ar.encomunidad.auditoria` | Historial de lo que se publicó. Solo suma: no se edita ni se borra |
+| `ar.encomunidad.acuerdos` | Acuerdos, sus versiones, la conformidad de cada parte y quién puede qué |
+| `ar.encomunidad.acuerdos.postgres` | Acuerdos en PostgreSQL |
+| `ar.encomunidad.auditoria` | Historial de lo que se publicó y de los acuerdos. Solo suma: no se edita ni se borra |
 | `ar.encomunidad.auditoria.postgres` | Historial en PostgreSQL |
 | `ar.encomunidad.recorridos` | Situaciones, pasos con sus condiciones y qué organismo corresponde a cada escuela |
 | `ar.encomunidad.recorridos.postgres` | Recorridos en PostgreSQL y carga de los borradores |
@@ -345,6 +378,7 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demá
 - **ConsultaDeRed** arma el resultado. La red esencial se devuelve siempre, sin importar alcance ni filtros, y una institución aparece una sola vez aunque cumpla varias funciones.
 - **RevisionDePropuestas** es la única que cambia el directorio. Aprobar cambia el estado, publica y registra en una sola transacción; el dominio la pide con la interfaz `Transaccion`, sin conocer Spring.
 - **ConsultaDeRecorrido** combina un recorrido, igual para todas las escuelas, con lo que el directorio dice de una localidad. No guarda nada: el resultado existe solo en la respuesta.
+- **GestionDeAcuerdos** decide quién puede hacer qué, y **Acuerdo**, qué cambios son válidos. Cada cambio devuelve otro acuerdo, y se guarda junto con su registro en una sola transacción.
 - **Necesidad** (enum), **Localidad**, **TipoInstitucion**, **Funcion** y **Coordenada** (value objects) reemplazan los textos sueltos.
 
 El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/dominio.puml), y lo que falta construir, en [`docs/diagramas/articulacion.puml`](docs/diagramas/articulacion.puml).
@@ -362,6 +396,10 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 - **Situación:** lo que motiva la consulta, por ejemplo un consumo problemático. Nunca un caso ni una persona.
 - **Contexto:** las respuestas sobre edad, gestión y EOE. Lo que no se contesta no descarta ningún paso.
 - **Organismo:** quien cumple la función que pide un paso, con la cobertura que lo respalda.
+- **Acuerdo:** dos instituciones que trabajan juntas para algo. No es un convenio, y no dice qué caso lo originó.
+- **Parte:** una de las dos instituciones de un acuerdo, con su cargo y su vía de contacto.
+- **Conformidad:** la aceptación de una versión por una parte, con su cuenta o por constancia.
+- **Constancia:** lo que una parte decidió fuera de la aplicación, registrado por quien revisa. Ratificarla es confirmarla después con una cuenta de la institución.
 - **Alcance:** hasta dónde llega una consulta: la localidad, un radio en kilómetros o todo el partido.
 
 ### Reglas y pruebas
@@ -385,6 +423,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 | RF-32 | Los pasos se adaptan a la edad, la gestión y si hay EOE. Uno se oculta solo si una respuesta lo contradice. | `RecorridoTest.condiciones`, `ConsultaDeRecorridoTest.pasos` |
 | RF-33 | Cada paso lleva a quien cumple la función para la localidad de la escuela, o avisa que falta cargarlo. | `ConsultaDeRecorridoTest.enLaLocalidad`, `ConsultaDeRecorridoTest.sinTerritorio`, `ConsultaDeRecorridoTest.porRespaldo`, `ConsultaDeRecorridoTest.faltaCargar` |
 | RF-34 | Se ve qué tener a mano, sin campos para completar. | `recorrido.test.tsx` |
+| RF-35 | Se registran acuerdos entre dos instituciones. Valen con la conformidad de ambas, y se ven en sus fichas y en los recorridos. | `AcuerdoTest`, `AcuerdosTest`, `MigracionDeAcuerdosTest.reglas`, `acuerdos.test.tsx`, `acuerdos.e2e.ts` |
 | RF-36 | Se puede avisar que un dato no funciona. Al aprobarse, queda descartado. | `RevisionTest.aprobarAviso` |
 | RF-38 | Los recorridos tienen versiones. Un borrador no se presenta como válido, y se publica con quien lo validó. | `RecorridoTest.transiciones`, `ConsultaDeRecorridoTest.visibilidad`, `RecorridosTest.borradorOculto` |
 
