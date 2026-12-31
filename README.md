@@ -165,6 +165,17 @@ Crea una base temporal en Docker, que se borra al terminar. Arranca en <http://l
 | `GET /api/v1/catalogos` | Valores posibles de los filtros y, en `funcionesAsignables`, todas las funciones que se pueden proponer | |
 | `GET /api/v1/localidades` | Perímetros en GeoJSON, `null` si no se cargaron | |
 
+Las de recorridos:
+
+| Ruta | Quién | Para qué |
+| --- | --- | --- |
+| `GET /api/v1/recorridos/situaciones` | Todos | Las que tienen un recorrido publicado. Quienes revisan ven también el último borrador |
+| `POST /api/v1/recorridos/consulta` | Todos | Los pasos ante una situación, con los organismos que corresponden a la escuela |
+
+La consulta va en el cuerpo de un `POST` y no se guarda en ningún lado, tampoco en los registros ([ADR 12](docs/adr/0012-la-situacion-consultada-no-deja-rastro.md)). Una situación que no existe y un borrador que no se puede ver responden lo mismo: 404 `recorrido-inexistente`.
+
+Los recorridos salen de `api/src/main/resources/recorridos/` y se cargan como borrador. Una versión que ya está en la base no se vuelve a leer: para corregir el archivo hay que subir su `version` ([ADR 15](docs/adr/0015-los-recorridos-son-datos-versionados.md)).
+
 Las de cuentas:
 
 | Ruta | Quién | Para qué |
