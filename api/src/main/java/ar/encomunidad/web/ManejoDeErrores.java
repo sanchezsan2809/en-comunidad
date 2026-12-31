@@ -1,5 +1,6 @@
 package ar.encomunidad.web;
 
+import ar.encomunidad.acuerdos.AcuerdoRechazado;
 import ar.encomunidad.cuentas.CuentaRechazada;
 import ar.encomunidad.cuentas.Usuario;
 import ar.encomunidad.propuestas.PropuestaRechazada;
@@ -40,6 +41,11 @@ class ManejoDeErrores extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ProblemDetail propuestaRechazada(PropuestaRechazada e) {
+        return errorDeConsulta(ErrorDeConsulta.de(e));
+    }
+
+    @ExceptionHandler
+    ProblemDetail acuerdoRechazado(AcuerdoRechazado e) {
         return errorDeConsulta(ErrorDeConsulta.de(e));
     }
 

@@ -44,6 +44,16 @@ class PermisosTest {
             Map.entry("GET /api/v1/propuestas/mias", Quien.CON_CUENTA),
             Map.entry("GET /api/v1/propuestas/{id}", Quien.CON_CUENTA),
             Map.entry("POST /api/v1/propuestas/{id}/respuesta", Quien.CON_CUENTA),
+            // Con cuenta se llega. Lo que puede cada una en un acuerdo lo comprueba AcuerdosTest.
+            Map.entry("GET /api/v1/instituciones/{id}/acuerdos", Quien.CON_CUENTA),
+            Map.entry("POST /api/v1/acuerdos", Quien.CON_CUENTA),
+            Map.entry("POST /api/v1/acuerdos/{id}/versiones", Quien.CON_CUENTA),
+            Map.entry("POST /api/v1/acuerdos/{id}/versiones/{version}/conformidad", Quien.CON_CUENTA),
+            Map.entry("POST /api/v1/acuerdos/{id}/versiones/{version}/rechazo", Quien.CON_CUENTA),
+            Map.entry("PUT /api/v1/acuerdos/{id}/partes/{institucion}", Quien.CON_CUENTA),
+            Map.entry("POST /api/v1/acuerdos/{id}/baja", Quien.CON_CUENTA),
+            Map.entry("POST /api/v1/acuerdos/{id}/borrado", Quien.CON_CUENTA),
+            Map.entry("GET /api/v1/acuerdos/{id}/historial", Quien.CON_CUENTA),
             Map.entry("GET /api/v1/propuestas", Quien.REVISION),
             Map.entry("POST /api/v1/propuestas/{id}/aprobacion", Quien.REVISION),
             Map.entry("POST /api/v1/propuestas/{id}/rechazo", Quien.REVISION),
@@ -86,7 +96,8 @@ class PermisosTest {
                 Navegador navegador = rol.isEmpty() ? new Navegador(puerto)
                         : Navegador.con(puerto, Navegador.crear(cuentas, rol.get()));
                 String[] partes = ruta.getKey().split(" ");
-                Respuesta r = navegador.pedir(partes[0], partes[1].replace("{id}",
+                Respuesta r = navegador.pedir(partes[0], partes[1].replace("{version}", "1")
+                        .replace("{institucion}", Numeros.id("7")).replace("{id}",
                         partes[1].contains("usuarios") ? UUID.randomUUID().toString() : Numeros.id("6")),
                         partes[0].equals("GET") ? null : Map.of());
                 String esperado = switch (ruta.getValue()) {
