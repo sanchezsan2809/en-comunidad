@@ -8,6 +8,7 @@ import {
   CONSTANCIA,
   CULTURA,
   parte,
+  recorrido,
   type Servidor,
   simularApi,
   TREBOL,
@@ -281,5 +282,48 @@ describe('Acuerdos en la ficha', () => {
     servidor.sesion = null
     await teclado.click(await boton(/^Historial \(/))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+})
+
+describe('Acuerdos en un recorrido', () => {
+  async function consultar(cambios: Partial<Servidor>) {
+    const abierto = abrir('/?vista=recorrido', { recorridos: [recorrido({ estado: 'PUBLICADO' })], ...cambios })
+    const campo = await screen.findByRole('combobox', { name: 'Escuela' })
+    await abierto.teclado.type(campo, 'Ceibos')
+    await abierto.teclado.click(await screen.findByRole('option', { name: /Ceibos/ }))
+    await abierto.teclado.selectOptions(screen.getByLabelText('Situación'), 'Situación ficticia')
+    await screen.findByRole('heading', { name: 'Coordinar con el Servicio Local' })
+    return abierto
+  }
+
+  it('dice con qué organismo hay uno vigente, y el pedido no dice la situación', async () => {
+    const { container } = await consultar({
+      acuerdos: [
+        acuerdo(),
+        acuerdo({ id: 'a2', situacion: 'VENCIDO', partes: [parte(CEIBOS), parte(CULTURA)] }),
+      ],
+    })
+    const avisos = await screen.findAllByText('Tu escuela tiene un acuerdo vigente')
+    expect(avisos).toHaveLength(1)
+    const organismo = avisos[0]?.closest('li')
+    expect(organismo).toHaveTextContent(TREBOL.nombre)
+    expect(organismo).toHaveTextContent('Talleres para estudiantes')
+    expect(organismo).toHaveTextContent('Dirección de 7 · 0230-400-0007')
+    expect(pedidosDeAcuerdos()).toEqual(['/api/v1/instituciones/6/acuerdos'])
+    await sinFaltas(container)
+  })
+
+  it('sin cuenta no dice nada', async () => {
+    await consultar({ sesion: null, acuerdos: [acuerdo()] })
+    expect(screen.queryByText('Tu escuela tiene un acuerdo vigente')).not.toBeInTheDocument()
+    expect(pedidosDeAcuerdos()).toEqual([])
+  })
+
+  it('si no se pueden buscar lo avisa, y los pasos quedan', async () => {
+    const { servidor, teclado } = await consultar({ sinAcuerdos: true, acuerdos: [acuerdo()] })
+    expect(await screen.findByText(/No pudimos buscar los acuerdos de tu escuela/)).toBeInTheDocument()
+    servidor.sinAcuerdos = false
+    await teclado.click(await boton('Volver a buscar los acuerdos'))
+    expect(await screen.findByText('Tu escuela tiene un acuerdo vigente')).toBeInTheDocument()
   })
 })
