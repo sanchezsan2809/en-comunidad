@@ -103,7 +103,13 @@ class DirectorioEnPostgres implements Directorio {
     @Override
     public List<Funcion> funciones() {
         return base.createQuery("select f from FilaFuncion f order by f.nombre", FilaFuncion.class).getResultStream()
-                .map(f -> new Funcion(f.codigo, f.nombre, f.siempreVisible)).toList();
+                .map(DirectorioEnPostgres::funcion).toList();
+    }
+
+    @Override
+    public Optional<Funcion> respaldo(Funcion funcion) {
+        return Optional.ofNullable(base.find(FilaFuncion.class, funcion.codigo())).map(f -> f.respaldo)
+                .map(codigo -> funcion(base.find(FilaFuncion.class, codigo)));
     }
 
     /** Un texto que no es un UUID no es de ninguna institución: no es un error. */
@@ -204,6 +210,10 @@ class DirectorioEnPostgres implements Directorio {
         return new Sede(s.id, new Localidad(s.localidad), Optional.ofNullable(s.direccion),
                 s.latitud == null ? Optional.empty() : Optional.of(new Coordenada(s.latitud, s.longitud)),
                 Optional.ofNullable(s.precision));
+    }
+
+    private static Funcion funcion(FilaFuncion f) {
+        return new Funcion(f.codigo, f.nombre, f.siempreVisible);
     }
 
     private static Dato dato(FilaDato d, Map<UUID, Fuente> fuentes) {
