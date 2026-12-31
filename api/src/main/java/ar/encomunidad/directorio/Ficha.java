@@ -16,6 +16,7 @@ import java.util.Set;
  * @param fuentes    respaldo general de la ficha. El de cada dato va en el dato
  * @param revisada   última revisión de documentos. No confirma los datos
  * @param datos      todos los informados, aunque se contradigan (RF-13)
+ * @param coberturas qué funciones cumple y para qué localidades. También las descartadas, como los datos
  */
 public record Ficha(
         Institucion institucion,
@@ -24,7 +25,8 @@ public record Ficha(
         Optional<Gestion> gestion,
         List<Fuente> fuentes,
         Optional<Fecha> revisada,
-        List<Dato> datos) {
+        List<Dato> datos,
+        List<Cobertura> coberturas) {
 
     public Ficha {
         Objects.requireNonNull(institucion, "institucion");
@@ -34,23 +36,40 @@ public record Ficha(
         alias = List.copyOf(alias);
         fuentes = List.copyOf(fuentes);
         datos = List.copyOf(datos);
+        coberturas = List.copyOf(coberturas);
         if (atenciones.stream().filter(Atencion::principal).count() != 1) {
             throw new IllegalArgumentException("Tiene que haber una sola atención principal");
         }
-        Sede principal = principal(atenciones);
+        Sede principal = principal(atenciones).sede();
         if (!principal.localidad().equals(institucion.localidad()) || !principal.punto().equals(institucion.punto())) {
             throw new IllegalArgumentException("La institución no está ubicada en su sede principal");
         }
+        if (!atenciones.containsAll(coberturas.stream().map(Cobertura::atencion).toList())) {
+            throw new IllegalArgumentException("Hay una cobertura de otra atención");
+        }
+        if (!institucion.funciones().equals(Cobertura.funciones(coberturas))) {
+            throw new IllegalArgumentException("Las funciones de la institución no son las de sus coberturas vigentes");
+        }
+    }
+
+    public Atencion atencionPrincipal() {
+        return principal(atenciones);
+    }
+
+    /** La de la atención principal, también si está descartada: hay una sola por función. */
+    public Optional<Cobertura> cobertura(String funcion) {
+        return coberturas.stream()
+                .filter(c -> c.atencion().principal() && c.funcion().codigo().equals(funcion)).findFirst();
     }
 
     /** La de la sede principal. */
     public Optional<String> direccion() {
-        return principal(atenciones).direccion();
+        return atencionPrincipal().sede().direccion();
     }
 
     /** La del punto de la sede principal. */
     public Optional<Precision> precision() {
-        return principal(atenciones).precision();
+        return atencionPrincipal().sede().precision();
     }
 
     /**
@@ -82,8 +101,8 @@ public record Ficha(
                 || alias.stream().anyMatch(a -> comparable(a).equals(comparable(nombre)));
     }
 
-    private static Sede principal(List<Atencion> atenciones) {
-        return atenciones.stream().filter(Atencion::principal).findFirst().orElseThrow().sede();
+    private static Atencion principal(List<Atencion> atenciones) {
+        return atenciones.stream().filter(Atencion::principal).findFirst().orElseThrow();
     }
 
     private static String comparable(String valor) {

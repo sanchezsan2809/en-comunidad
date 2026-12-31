@@ -8,6 +8,7 @@ import ar.encomunidad.BaseDePrueba;
 import ar.encomunidad.BaseDePrueba.Conexion;
 import ar.encomunidad.EnComunidadApplication;
 import ar.encomunidad.directorio.Atencion;
+import ar.encomunidad.directorio.Cobertura;
 import ar.encomunidad.directorio.Dato;
 import ar.encomunidad.directorio.Directorio;
 import ar.encomunidad.directorio.Ficha;
@@ -252,13 +253,15 @@ class CargaInicialTest {
     /** Todo salvo los identificadores al azar, que cambian en cada lectura del archivo. */
     private static Ficha comparable(Ficha f, String id) {
         Institucion i = f.institucion();
+        List<Atencion> atenciones = f.atenciones().stream().map(a -> new Atencion(CUALQUIERA, new Sede(CUALQUIERA,
+                a.sede().localidad(), a.sede().direccion(), a.sede().punto(), a.sede().precision()), a.principal())).toList();
         return new Ficha(new Institucion(id, i.nombre(), i.localidad(), i.tipo(), i.punto(), i.funciones(),
                         i.necesidades(), i.recurseros()),
-                f.atenciones().stream().map(a -> new Atencion(CUALQUIERA, new Sede(CUALQUIERA, a.sede().localidad(),
-                        a.sede().direccion(), a.sede().punto(), a.sede().precision()), a.principal())).toList(),
-                f.alias(), f.gestion(), f.fuentes(), f.revisada(),
+                atenciones, f.alias(), f.gestion(), f.fuentes(), f.revisada(),
                 f.datos().stream().map(d -> new Dato(CUALQUIERA, d.campo(), d.valor(), d.fuente(), d.vigencia(),
-                        d.aclaracion())).toList());
+                        d.aclaracion())).toList(),
+                f.coberturas().stream().map(c -> new Cobertura(CUALQUIERA, atenciones.getFirst(), c.funcion(), c.localidades(),
+                        c.fuente(), c.vigencia())).toList());
     }
 
     private static ObjectNode demo() throws IOException {

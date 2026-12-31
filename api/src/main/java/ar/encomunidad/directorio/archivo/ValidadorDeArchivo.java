@@ -2,6 +2,7 @@ package ar.encomunidad.directorio.archivo;
 
 import ar.encomunidad.directorio.Atencion;
 import ar.encomunidad.directorio.Campo;
+import ar.encomunidad.directorio.Cobertura;
 import ar.encomunidad.directorio.Dato;
 import ar.encomunidad.directorio.Fecha;
 import ar.encomunidad.directorio.Ficha;
@@ -167,8 +168,12 @@ final class ValidadorDeArchivo {
         Institucion institucion = new Institucion(i.id(), i.nombre(), localidad, new TipoInstitucion(i.tipo()), punto,
                 funcion.stream().collect(Collectors.toSet()), necesidades, asignadas);
         Sede sede = new Sede(UUID.randomUUID(), localidad, texto(i.direccion()), punto, precision);
-        return Optional.of(new Ficha(institucion, List.of(new Atencion(UUID.randomUUID(), sede, true)), lista(i.alias()),
-                gestion, fuentes, revisada, datos));
+        Atencion principal = new Atencion(UUID.randomUUID(), sede, true);
+        // El archivo no informa para qué localidades se cumple la función ni de dónde sale: quedan vacías.
+        List<Cobertura> coberturas = funcion.stream().map(f -> new Cobertura(UUID.randomUUID(), principal, f, Set.of(),
+                Optional.empty(), new Vigencia(Vigencia.Estado.POR_CONFIRMAR, Optional.empty()))).toList();
+        return Optional.of(new Ficha(institucion, List.of(principal), lista(i.alias()), gestion, fuentes, revisada, datos,
+                coberturas));
     }
 
     /**

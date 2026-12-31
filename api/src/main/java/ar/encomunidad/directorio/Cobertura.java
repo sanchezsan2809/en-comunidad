@@ -2,10 +2,12 @@ package ar.encomunidad.directorio;
 
 import ar.encomunidad.red.Funcion;
 import ar.encomunidad.red.Localidad;
+import java.util.Collection;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Qué función se cumple en una atención y para qué localidades.
@@ -37,5 +39,17 @@ public record Cobertura(UUID id, Atencion atencion, Funcion funcion, Set<Localid
 
     public boolean estaVigente() {
         return vigencia.estado() != Vigencia.Estado.DESCARTADO;
+    }
+
+    /** Como «Servicio Local: Centro, Norte». Así lo dice el historial. */
+    public String descripcion() {
+        return funcion.nombre() + ": " + (territorioInformado()
+                ? localidades.stream().map(Localidad::nombre).sorted().collect(Collectors.joining(", "))
+                : "territorio sin informar");
+    }
+
+    /** Las que se cumplen hoy: una cobertura descartada no cuenta. */
+    public static Set<Funcion> funciones(Collection<Cobertura> coberturas) {
+        return coberturas.stream().filter(Cobertura::estaVigente).map(Cobertura::funcion).collect(Collectors.toUnmodifiableSet());
     }
 }

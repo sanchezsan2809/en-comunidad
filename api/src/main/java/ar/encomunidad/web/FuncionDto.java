@@ -11,10 +11,14 @@ record FuncionDto(
         String nombre,
         @Schema(description = "true si quienes la cumplen se muestran en todas las consultas") boolean siempreVisible) {
 
+    static FuncionDto de(Funcion f) {
+        return new FuncionDto(f.codigo(), f.nombre(), f.siempreVisible());
+    }
+
     /** Sin repetir y por nombre. */
     static List<FuncionDto> de(Stream<Funcion> funciones) {
         return funciones.distinct()
-                .map(f -> new FuncionDto(f.codigo(), f.nombre(), f.siempreVisible()))
+                .map(FuncionDto::de)
                 .sorted(OrdenAlfabetico.por(FuncionDto::nombre))
                 .toList();
     }

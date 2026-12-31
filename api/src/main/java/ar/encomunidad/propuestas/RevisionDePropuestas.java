@@ -158,7 +158,7 @@ public final class RevisionDePropuestas {
         List<Dato> datos = alta.datos().entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .map(d -> dato(d.getKey(), d.getValue(), fuente, vigencia)).toList();
         return new Ficha(institucion, List.of(new Atencion(UUID.randomUUID(), sede, true)), List.of(), Optional.empty(),
-                List.of(fuente), Optional.empty(), datos);
+                List.of(fuente), Optional.empty(), datos, List.of());
     }
 
     private static Dato dato(Campo campo, String valor, Fuente fuente, Vigencia vigencia) {
