@@ -143,6 +143,42 @@ class CargaInicialTest {
     }
 
     @Test
+    @DisplayName("Una función del archivo que ya estaba sembrada se reutiliza, y si es siempre visible lo decide el archivo")
+    void funcionSembrada() throws Exception {
+        ObjectNode demo = demo();
+        // Uno escrito igual y otro con el mismo código y distinta mayúscula.
+        ((ObjectNode) demo.get("instituciones").get(2)).put("servicioEsencial", "Servicio Local");
+        ((ObjectNode) demo.get("instituciones").get(3)).put("servicioEsencial", "Salud Mental y Consumos");
+        try (ConfigurableApplicationContext api = levantar(guardar(demo))) {
+            assertEquals(1, contar("funcion where codigo = 'servicio-local' and siempre_visible and respaldo = 'servicio-zonal'"));
+            assertEquals(1, contar("funcion where nombre = 'Salud mental y consumos' and siempre_visible"));
+            assertEquals(4, contar("funcion where not siempre_visible"));
+            assertTrue(api.getBean(Directorio.class).porId(NumeroDelMvp.aIdentificador("2").toString()).orElseThrow()
+                    .institucion().esEsencial());
+        }
+    }
+
+    @Test
+    @DisplayName("Las funciones sembradas tienen el código que les daría el archivo: si no, chocarían por el nombre")
+    void codigosDeLasSembradas() throws Exception {
+        Map<String, String> sembradas = new LinkedHashMap<>();
+        levantar(DEMO).close();
+        try (Connection c = conexion.abrir();
+                ResultSet r = c.createStatement().executeQuery("select codigo, nombre from funcion where not siempre_visible")) {
+            while (r.next()) {
+                sembradas.put(r.getString(2), r.getString(1));
+            }
+        }
+        assertEquals(6, sembradas.size());
+        ObjectNode demo = demo();
+        for (Map.Entry<String, String> f : sembradas.entrySet()) {
+            ((ObjectNode) demo.get("instituciones").get(2)).put("servicioEsencial", f.getKey());
+            assertEquals(f.getValue(), DirectorioEnArchivo.leer(guardar(demo)).porId("2").orElseThrow().institucion()
+                    .funciones().iterator().next().codigo());
+        }
+    }
+
+    @Test
     @DisplayName("Una función con la cobertura descartada deja de contar para la red esencial")
     void coberturaDescartada() throws Exception {
         try (ConfigurableApplicationContext api = levantar(DEMO); Connection c = conexion.abrir()) {

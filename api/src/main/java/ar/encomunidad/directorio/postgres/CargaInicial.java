@@ -10,6 +10,7 @@ import ar.encomunidad.directorio.postgres.Filas.FilaInstitucion;
 import ar.encomunidad.directorio.postgres.Filas.FilaLocalidad;
 import ar.encomunidad.directorio.postgres.Filas.FilaRecursero;
 import ar.encomunidad.directorio.postgres.Filas.FilaTipo;
+import ar.encomunidad.red.Funcion;
 import ar.encomunidad.red.Localidad;
 import jakarta.persistence.EntityManager;
 import java.util.HashMap;
@@ -83,14 +84,23 @@ class CargaInicial implements SmartInitializingSingleton {
             fila.nombre = nombre;
             base.persist(fila);
         });
-        archivo.fichas().stream().flatMap(f -> f.institucion().funciones().stream()).distinct().forEach(f -> {
-            FilaFuncion fila = new FilaFuncion();
+        archivo.fichas().stream().flatMap(f -> f.institucion().funciones().stream()).distinct().forEach(this::guardarFuncion);
+        base.flush();
+    }
+
+    /**
+     * Puede estar sembrada por una migración. Alcanza con buscarla por código: sale del nombre, así que dos nombres iguales
+     * dan el mismo. Se conserva el nombre del catálogo, y si es siempre visible lo decide el archivo.
+     */
+    private void guardarFuncion(Funcion f) {
+        FilaFuncion fila = base.find(FilaFuncion.class, f.codigo());
+        if (fila == null) {
+            fila = new FilaFuncion();
             fila.codigo = f.codigo();
             fila.nombre = f.nombre();
-            fila.siempreVisible = f.siempreVisible();
             base.persist(fila);
-        });
-        base.flush();
+        }
+        fila.siempreVisible = f.siempreVisible();
     }
 
     private void guardarFichas(List<Ficha> fichas) {

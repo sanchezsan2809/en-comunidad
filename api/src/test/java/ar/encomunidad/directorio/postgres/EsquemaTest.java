@@ -90,6 +90,17 @@ class EsquemaTest {
             "aviso sin dato              | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'AVISO', @1)",
             "aviso con valor             | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, dato, valor) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'AVISO', @1, @1, 'x')",
             "dato de otra institución    | 23503 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, dato) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'AVISO', @2, @1)",
+            "respaldo en sí misma        | 23514 | update funcion set respaldo = codigo where codigo = 'ninez'",
+            "respaldo que ya tiene otro  | 23514 | update funcion set respaldo = 'servicio-local' where codigo = 'ninez'",
+            "respaldo de quien ya lo es  | 23514 | update funcion set respaldo = 'ninez' where codigo = 'servicio-zonal'",
+            "cobertura sin función       | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, localidades, retira) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'COBERTURA', @1, null, false)",
+            "cobertura sin territorio    | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, funcion, retira) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'COBERTURA', @1, 'ninez', false)",
+            "cobertura sin decir si retira| 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, funcion, localidades) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'COBERTURA', @1, 'ninez', '{}')",
+            "retiro con localidades      | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, funcion, localidades, retira) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'COBERTURA', @1, 'ninez', '{Norte}', true)",
+            "localidad vacía             | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, funcion, localidades, retira) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'COBERTURA', @1, 'ninez', '{NULL}', false)",
+            "función en un aviso         | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, dato, funcion, localidades) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'AVISO', @1, @1, 'ninez', '{}')",
+            "alta que retira             | 23514 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, nombre, localidad, tipo, retira) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'ALTA', null, 'X', 'Norte', 'Salud', true)",
+            "función inexistente         | 23503 | insert into propuesta (id, autor, creada, estado, version, fuente_nombre, clase, institucion, funcion, localidades, retira) values (@3, @1, now(), 'PENDIENTE', 0, 'Guía', 'COBERTURA', @1, 'otra', '{}', false)",
             "institución con sedes       | 23503 | delete from institucion"})
     @DisplayName("La base rechaza")
     void rechaza(String motivo, String estado, String sentencia) {
@@ -133,6 +144,20 @@ class EsquemaTest {
         rechazada("23514", "update propuesta set estado = 'APROBADA'");
         ejecutar(rechazo + "'DATOS_DE_UNA_PERSONA', valor = null, fuente_nombre = null");
         rechazada("23514", "update propuesta set estado = 'PENDIENTE', resuelta_por = null, resuelta = null, motivo = null");
+    }
+
+    @Test
+    @DisplayName("Con datos de una persona tampoco queda la función propuesta, sus localidades ni si se retiraba (ADR 14)")
+    void borrarLaCobertura() throws SQLException {
+        ejecutar("insert into propuesta (id, autor, creada, estado, version, clase, institucion, funcion, localidades, retira,"
+                + " valor_visto, fuente_nombre) values (" + id(3) + ", " + id(1) + ", now(), 'PENDIENTE', 0, 'COBERTURA', "
+                + id(1) + ", 'ninez', '{Norte}', false, 'Niñez: Sur', 'Guía')");
+        String rechazo = "update propuesta set estado = 'RECHAZADA', resuelta_por = autor, resuelta = now(),"
+                + " motivo = 'DATOS_DE_UNA_PERSONA', fuente_nombre = null, valor_visto = null";
+        rechazada("23514", rechazo);
+        rechazada("23514", rechazo + ", funcion = null, localidades = null");
+        rechazada("23514", rechazo + ", retira = null");
+        ejecutar(rechazo + ", funcion = null, localidades = null, retira = null");
     }
 
     @Test
