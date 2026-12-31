@@ -253,6 +253,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recorridos/consulta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Qué hacer ante una situación desde una escuela
+         * @description Es un POST para que lo consultado no quede en la dirección. No modifica ni guarda nada, y como todo POST pide el token de CSRF.
+         */
+        post: operations["consultar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recorridos/situaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Situaciones que tienen un recorrido
+         * @description Las publicadas. Quienes revisan ven también el último borrador de cada una.
+         */
+        get: operations["situaciones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/red": {
         parameters: {
             query?: never;
@@ -458,6 +498,34 @@ export interface components {
             /** @description true si deja de cumplirla. En ALTA, siempre false */
             retira: boolean;
         };
+        /** @description Cuándo corresponde el paso. Lo que es null admite cualquier caso */
+        Condicion: {
+            conEquipoDeOrientacion: boolean | null;
+            /** @enum {string|null} */
+            edad: "MENOR_DE_18" | "ADULTA" | null;
+            /** @enum {string|null} */
+            gestion: "ESTATAL" | "COMUNITARIA" | "PRIVADA" | null;
+        };
+        ConsultaDeRecorrido: {
+            contexto?: components["schemas"]["ContextoDeRecorrido"];
+            /** @description Id de la institución desde la que se consulta */
+            escuela: string;
+            /** @description Código de la situación */
+            situacion: string;
+            /**
+             * Format: int32
+             * @description Sin versión, la publicada. Si no hay, y solo para quien revisa, el último borrador
+             */
+            version?: number;
+        };
+        /** @description Todo es opcional: lo que falta es «no lo sé» */
+        ContextoDeRecorrido: {
+            conEquipoDeOrientacion?: boolean;
+            /** @enum {string} */
+            edad?: "MENOR_DE_18" | "ADULTA";
+            /** @enum {string} */
+            gestion?: "ESTATAL" | "COMUNITARIA" | "PRIVADA";
+        };
         CuentaConClave: {
             /** @description Solo si se generó una. No se vuelve a mostrar */
             claveTemporal: string | null;
@@ -475,6 +543,14 @@ export interface components {
         };
         Cuentas: {
             usuarios: components["schemas"]["Usuario"][];
+        };
+        Cuidado: {
+            /**
+             * Format: int32
+             * @description La impresa en la fuente
+             */
+            pagina: number;
+            texto: string;
         };
         Dato: {
             /** @description Lo que la fuente advierte sobre el valor */
@@ -613,6 +689,31 @@ export interface components {
         Necesidad: {
             codigo: string;
             nombre: string;
+        };
+        Organismo: {
+            /** @description Qué función cumple y para qué localidades. En POR_RESPALDO, la función es la de respaldo */
+            cobertura: components["schemas"]["Cobertura"];
+            institucion: components["schemas"]["Institucion"];
+        };
+        Paso: {
+            accion: string;
+            condicion: components["schemas"]["Condicion"];
+            /** @description Lo que no se contestó y decide si el paso corresponde. Vacía si corresponde */
+            dependeDe: ("EDAD" | "GESTION" | "EQUIPO_DE_ORIENTACION")[];
+            /**
+             * Format: int32
+             * @description En el recorrido completo: si hay pasos que no corresponden, se saltea su número
+             */
+            orden: number;
+            /**
+             * Format: int32
+             * @description La impresa en la fuente
+             */
+            pagina: number;
+            /** @description null si el paso no pide recurrir a nadie */
+            resolucion: components["schemas"]["Resolucion"] | null;
+            /** @description Qué conviene saber antes de llamar. No se carga en la aplicación */
+            tenerAMano: string[];
         };
         PedidoDeDatos: {
             pedido: string;
@@ -761,6 +862,18 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        Recorrido: {
+            /** @description A tener en cuenta en todos los pasos */
+            cuidados: components["schemas"]["Cuidado"][];
+            fuente: components["schemas"]["Fuente"];
+            /** @description Solo los que corresponden a lo contestado. El orden es orientativo */
+            pasos: components["schemas"]["Paso"][];
+            situacion: components["schemas"]["Situacion"];
+            /** Format: date */
+            validado: string | null;
+            /** @description Cargo de quien lo validó. null en un borrador */
+            validadoPor: string | null;
+        };
         Recursero: {
             /**
              * Format: int32
@@ -783,9 +896,37 @@ export interface components {
             /** @description Las sedes más cercanas al origen en al menos una de sus funciones siempre visibles */
             principales: components["schemas"]["Efector"][];
         };
+        Resolucion: {
+            /** @description La que pide el paso */
+            funcion: components["schemas"]["Funcion"];
+            /** @description Vacía solo en FALTA_CARGAR */
+            organismos: components["schemas"]["Organismo"][];
+            /**
+             * @description EN_LA_LOCALIDAD: atienden la localidad de la escuela. SIN_TERRITORIO: cumplen la función, y hay que confirmar si atienden esa localidad. POR_RESPALDO: nadie cumple la función ahí, y estos cumplen la que la reemplaza. FALTA_CARGAR: el directorio no tiene a nadie
+             * @enum {string}
+             */
+            resultado: "EN_LA_LOCALIDAD" | "SIN_TERRITORIO" | "POR_RESPALDO" | "FALTA_CARGAR";
+        };
         Sesion: {
             /** @description null si nadie ingresó */
             usuario: components["schemas"]["Usuario"] | null;
+        };
+        Situacion: {
+            /** @description Qué no cubre */
+            aclaracion: string | null;
+            /** @example consumo-problematico */
+            codigo: string;
+            /**
+             * @description Un BORRADOR no está validado: no se puede usar para actuar
+             * @enum {string}
+             */
+            estado: "BORRADOR" | "PUBLICADO" | "RETIRADO";
+            nombre: string;
+            /** Format: int32 */
+            version: number;
+        };
+        Situaciones: {
+            situaciones: components["schemas"]["Situacion"][];
         };
         Usuario: {
             activo: boolean;
@@ -1194,6 +1335,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Propuesta"];
+                };
+            };
+        };
+    };
+    consultar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsultaDeRecorrido"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recorrido"];
+                };
+            };
+            /** @description recorrido-inexistente, también para un borrador que no se puede ver, o institucion-inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    situaciones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Situaciones"];
                 };
             };
         };
