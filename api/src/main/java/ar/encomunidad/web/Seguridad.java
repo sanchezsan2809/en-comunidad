@@ -31,6 +31,7 @@ class Seguridad {
             "/api/v1/instituciones",
             "/api/v1/instituciones/{id}",
             "/api/v1/instituciones/{id}/red",
+            "/api/v1/recorridos/situaciones",
             // El contrato y su página. Compose publica solo /api.
             "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**",
             "/actuator/health"};
@@ -44,6 +45,8 @@ class Seguridad {
                         .requestMatchers(HttpMethod.GET, LECTURA).permitAll()
                         .requestMatchers(HttpMethod.HEAD, LECTURA).permitAll()
                         .requestMatchers("/api/v1/sesion").permitAll()
+                        // No modifica nada: es POST para que lo consultado no quede en la dirección (ADR 12).
+                        .requestMatchers(HttpMethod.POST, "/api/v1/recorridos/consulta").permitAll()
                         // También con la clave temporal: es lo único que se puede hacer con ella.
                         .requestMatchers(HttpMethod.PUT, "/api/v1/sesion/clave").authenticated()
                         .requestMatchers("/api/v1/usuarios", "/api/v1/usuarios/{id}").hasRole(Rol.ADMINISTRACION.name())

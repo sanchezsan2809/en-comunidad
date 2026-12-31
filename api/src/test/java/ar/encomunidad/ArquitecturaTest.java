@@ -37,6 +37,17 @@ class ArquitecturaTest {
             .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.auditoria", "ar.encomunidad.cuentas",
                     "ar.encomunidad.directorio", "java..");
 
+    @ArchTest
+    static final ArchRule LOS_RECORRIDOS_NO_USAN_FRAMEWORKS = classes().that().resideInAPackage("ar.encomunidad.recorridos")
+            .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.recorridos", "ar.encomunidad.directorio",
+                    "ar.encomunidad.red", "java..");
+
+    /** Un recorrido lee el directorio. El directorio no sabe que hay recorridos. */
+    @ArchTest
+    static final ArchRule SOLO_LA_WEB_USA_LOS_RECORRIDOS = noClasses()
+            .that().resideOutsideOfPackages("ar.encomunidad.recorridos..", "ar.encomunidad.web..")
+            .should().dependOnClassesThat().resideInAPackage("ar.encomunidad.recorridos..");
+
     /** Todo cambio al directorio entra como propuesta: no hay otra ruta de escritura. */
     @ArchTest
     static final ArchRule SOLO_LA_REVISION_EDITA_EL_DIRECTORIO = noClasses()

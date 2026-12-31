@@ -29,6 +29,18 @@ final class ErrorDeConsulta extends RuntimeException {
                 "No hay ninguna institución con el id \"" + id + "\".");
     }
 
+    /** No repite el id: diría desde qué escuela se consultó una situación (ADR 12). */
+    static ErrorDeConsulta escuelaInexistente() {
+        return new ErrorDeConsulta(HttpStatus.NOT_FOUND, "institucion-inexistente", "Institución inexistente",
+                "La escuela elegida no está en el directorio.");
+    }
+
+    /** El mismo para uno que no existe y para un borrador que no se puede ver. */
+    static ErrorDeConsulta recorridoInexistente() {
+        return new ErrorDeConsulta(HttpStatus.NOT_FOUND, "recorrido-inexistente", "Recorrido inexistente",
+                "No hay un recorrido publicado para lo que elegiste.");
+    }
+
     static ErrorDeConsulta sedeSinCoordenadas(String nombre) {
         return new ErrorDeConsulta(HttpStatus.UNPROCESSABLE_CONTENT, "sede-sin-coordenadas", "Sede sin coordenadas",
                 "No se puede medir un radio desde \"" + nombre + "\": su sede no tiene coordenadas confirmadas. "

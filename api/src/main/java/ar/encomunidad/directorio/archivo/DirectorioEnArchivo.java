@@ -114,4 +114,10 @@ public final class DirectorioEnArchivo implements Directorio {
         return fichas.values().stream().flatMap(f -> f.institucion().funciones().stream()).distinct()
                 .sorted(Comparator.comparing(Funcion::nombre)).toList();
     }
+
+    /** El archivo no los informa: están en la base. */
+    @Override
+    public Optional<Funcion> respaldo(Funcion funcion) {
+        return Optional.empty();
+    }
 }

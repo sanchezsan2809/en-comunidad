@@ -21,4 +21,7 @@ public interface Directorio {
 
     /** El catálogo completo, por nombre: también las que todavía no cumple nadie. */
     List<Funcion> funciones();
+
+    /** A quién se recurre donde nadie cumple la función. Vacío si no tiene (RN-01). */
+    Optional<Funcion> respaldo(Funcion funcion);
 }

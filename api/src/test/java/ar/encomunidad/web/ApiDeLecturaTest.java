@@ -278,6 +278,7 @@ class ApiDeLecturaTest {
                 .andExpect(jsonPath("$.paths.keys()", containsInAnyOrder("/api/v1/instituciones",
                         "/api/v1/instituciones/{id}", "/api/v1/instituciones/{id}/red", "/api/v1/red",
                         "/api/v1/catalogos", "/api/v1/localidades",
+                        "/api/v1/recorridos/situaciones", "/api/v1/recorridos/consulta",
                         "/api/v1/propuestas", "/api/v1/propuestas/mias", "/api/v1/propuestas/{id}",
                         "/api/v1/propuestas/{id}/respuesta", "/api/v1/propuestas/{id}/aprobacion",
                         "/api/v1/propuestas/{id}/rechazo", "/api/v1/propuestas/{id}/pedido-de-datos",

@@ -52,6 +52,9 @@ encomunidad:
     # Se carga solo si la base está vacía. Variable de entorno: ENCOMUNIDAD_DIRECTORIO_RUTA. Por defecto,
     # instituciones ficticias.
     ruta: classpath:directorio-demo.json
+  recorridos:
+    # Los que falten se suman en cada arranque, como borradores.
+    ruta: classpath:recorridos/*.json
 
 logging:
   # Los mensajes de las excepciones pueden citar datos (ver ExcepcionSinMensaje).

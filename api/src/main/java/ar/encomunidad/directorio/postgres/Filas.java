@@ -57,6 +57,7 @@ final class Filas {
         String codigo;
         String nombre;
         boolean siempreVisible;
+        String respaldo;
     }
 
     @Entity(name = "FilaFuente")
