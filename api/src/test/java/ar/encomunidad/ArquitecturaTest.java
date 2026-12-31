@@ -48,6 +48,17 @@ class ArquitecturaTest {
             .that().resideOutsideOfPackages("ar.encomunidad.recorridos..", "ar.encomunidad.web..")
             .should().dependOnClassesThat().resideInAPackage("ar.encomunidad.recorridos..");
 
+    /** Los acuerdos los deciden las partes: no pasan por las propuestas ni cambian el directorio. */
+    @ArchTest
+    static final ArchRule LOS_ACUERDOS_NO_USAN_FRAMEWORKS = classes().that().resideInAPackage("ar.encomunidad.acuerdos")
+            .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.acuerdos", "ar.encomunidad.auditoria",
+                    "ar.encomunidad.cuentas", "ar.encomunidad.directorio", "ar.encomunidad.red", "java..");
+
+    @ArchTest
+    static final ArchRule SOLO_LA_WEB_USA_LOS_ACUERDOS = noClasses()
+            .that().resideOutsideOfPackages("ar.encomunidad.acuerdos..", "ar.encomunidad.web..")
+            .should().dependOnClassesThat().resideInAPackage("ar.encomunidad.acuerdos..");
+
     /** Todo cambio al directorio entra como propuesta: no hay otra ruta de escritura. */
     @ArchTest
     static final ArchRule SOLO_LA_REVISION_EDITA_EL_DIRECTORIO = noClasses()
