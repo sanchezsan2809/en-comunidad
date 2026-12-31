@@ -1,0 +1,90 @@
+{
+  "situacion": {
+    "codigo": "consumo-problematico",
+    "nombre": "Consumo problemático de un estudiante",
+    "aclaracion": "Cubre acompañar a quien atraviesa un consumo. No cubre el ingreso ni la venta de sustancias en la escuela, que la guía trata aparte."
+  },
+  "version": 1,
+  "fuente": {
+    "nombre": "Guía de orientación para la intervención en situaciones conflictivas y de vulneración de derechos en el escenario escolar, actualización 2022/2023, Dirección General de Cultura y Educación de la Provincia de Buenos Aires (Comunicación Conjunta 1/23)",
+    "fecha": "2023"
+  },
+  "pasos": [
+    {
+      "accion": "Escuchar con respeto, sin juzgar ni diagnosticar, y explicarle qué va a hacer la escuela",
+      "pagina": 199
+    },
+    {
+      "accion": "Avisar al equipo de conducción, que define con el EOE quién acompaña",
+      "pagina": 56,
+      "conEquipoDeOrientacion": true
+    },
+    {
+      "accion": "Avisar al equipo de conducción. Puede pedir ayuda al EOE de otra institución",
+      "pagina": 58,
+      "conEquipoDeOrientacion": false
+    },
+    {
+      "accion": "Buscar con el estudiante a una persona adulta de confianza y acordar cómo avisarle a su familia",
+      "pagina": 199
+    },
+    {
+      "accion": "Informar a la Inspección",
+      "pagina": 56,
+      "gestion": "ESTATAL",
+      "destino": "inspeccion-de-nivel-o-modalidad"
+    },
+    {
+      "accion": "Informar a la Inspección junto con el representante legal. La Inspección da aviso a la Jefatura Regional de DIEGEP",
+      "pagina": 57,
+      "gestion": "PRIVADA",
+      "destino": "inspeccion-de-nivel-o-modalidad"
+    },
+    {
+      "accion": "El EOE informa a su propia Inspección",
+      "pagina": 56,
+      "conEquipoDeOrientacion": true,
+      "destino": "inspeccion-de-psicologia-comunitaria-y-pedagogia-social"
+    },
+    {
+      "accion": "Contactar a un servicio de salud de la zona y acordar cómo sigue la atención",
+      "pagina": 200,
+      "destino": "salud-mental-y-consumos",
+      "tenerAMano": [
+        "Edad",
+        "Qué se sabe del consumo, sin suponer la sustancia",
+        "Desde cuándo y con qué frecuencia",
+        "Estado de salud y antecedentes conocidos",
+        "Con quién cuenta"
+      ]
+    },
+    {
+      "accion": "Coordinar con el Servicio Local si hay derechos vulnerados",
+      "pagina": 59,
+      "edad": "MENOR_DE_18",
+      "destino": "servicio-local"
+    },
+    {
+      "accion": "Mantener el diálogo con los organismos que intervienen y sostener la escolaridad",
+      "pagina": 200
+    }
+  ],
+  "cuidados": [
+    {
+      "texto": "Consumir no es un delito: no tratarlo como tal.",
+      "pagina": 192
+    },
+    {
+      "texto": "Reservar la identidad y no señalar responsables.",
+      "pagina": 201
+    },
+    {
+      "texto": "No usar WhatsApp ni audios para hablar del tema.",
+      "pagina": 203
+    },
+    {
+      "texto": "Ante una intoxicación, primero la atención médica. Avisar a la familia no la demora.",
+      "pagina": 203
+    }
+  ]
+}
