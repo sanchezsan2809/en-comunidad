@@ -1,5 +1,5 @@
 @startuml dominio
-title Dominio — red, directorio, propuestas, historial y recorridos
+title Dominio — red, directorio, propuestas, historial, recorridos y acuerdos
 
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
@@ -446,6 +446,113 @@ package "ar.encomunidad.auditoria" {
     + rolDelRevisor : Rol
     + fecha : Instant
   }
+
+  interface HistorialDeAcuerdos {
+    + registrar(cambio : CambioDeAcuerdo)
+    + de(acuerdo : UUID) : List<CambioDeAcuerdo>
+  }
+
+  class CambioDeAcuerdo <<record>> {
+    + id : UUID
+    + acuerdo : UUID
+    + que : Que
+    + version : Optional<Integer>
+    + institucion : Optional<UUID>
+    + constancia : Optional<UUID>
+    + usuario : UUID
+    + rol : Rol
+    + fecha : Instant
+  }
+}
+
+package "ar.encomunidad.acuerdos" {
+
+  class GestionDeAcuerdos <<final>> {
+    + de(institucion : UUID, quien : Usuario) : List<Acuerdo>
+    + cargar(quien : Usuario, una : Parte, otra : Parte, proposito : String, vencimiento : Optional<LocalDate>, institucional : boolean) : Acuerdo
+    + proponer(id : UUID, quien : Usuario, proposito : String, vencimiento : Optional<LocalDate>) : Acuerdo
+    + aceptar(id : UUID, numero : int, quien : Usuario, decision : Decision) : Acuerdo
+    + rechazar(id : UUID, numero : int, quien : Usuario, decision : Decision) : Acuerdo
+    + cambiarContacto(id : UUID, quien : Usuario, decision : Decision, contacto : Contacto, institucional : boolean) : Acuerdo
+    + darDeBaja(id : UUID, quien : Usuario, decision : Decision) : Acuerdo
+    + borrarTextos(id : UUID, quien : Usuario) : Acuerdo
+    + historial(id : UUID, quien : Usuario) : Registro
+    + permiso(acuerdo : Acuerdo, institucion : UUID, quien : Usuario) : Permiso
+  }
+
+  interface Acuerdos {
+    + de(institucion : UUID) : List<Acuerdo>
+    + porId(id : UUID) : Optional<Acuerdo>
+    + paraCambiar(id : UUID) : Optional<Acuerdo>
+    + agregar(acuerdo : Acuerdo)
+    + actualizar(acuerdo : Acuerdo)
+  }
+
+  class Acuerdo <<record>> {
+    + id : UUID
+    + baja : Optional<Instant>
+    + borrado : boolean
+    --
+    + vigente() : Optional<VersionAcuerdo>
+    + pendiente() : Optional<VersionAcuerdo>
+    + situacion(hoy : LocalDate) : SituacionDeAcuerdo
+  }
+
+  class Parte <<record>> {
+    + institucion : UUID
+  }
+
+  class Contacto <<record>> <<value object>> {
+    + cargo : String
+    + via : String
+  }
+
+  class VersionAcuerdo <<record>> {
+    + numero : int
+    + proposito : Optional<String>
+    + vencimiento : Optional<LocalDate>
+    + creadaPor : UUID
+    + creada : Instant
+    --
+    + vencida(hoy : LocalDate) : boolean
+  }
+
+  enum "Estado" as EstadoDeVersion {
+    PENDIENTE
+    VIGENTE
+    RECHAZADA
+    REEMPLAZADA
+  }
+
+  enum "Situacion" as SituacionDeAcuerdo {
+    EN_CONFIRMACION
+    RECHAZADO
+    VIGENTE
+    POR_VENCER
+    VENCIDO
+    DE_BAJA
+  }
+
+  class Conformidad <<record>> {
+    + institucion : UUID
+    + registrada : Firma
+    + ratificacion : Optional<Firma>
+    --
+    + porLaInstitucion() : boolean
+  }
+
+  class Constancia <<record>> {
+    + id : UUID
+    + cargo : Optional<String>
+    + medio : Medio
+    + fecha : LocalDate
+  }
+
+  enum Medio {
+    NOTA
+    CORREO
+    REUNION
+  }
 }
 
 interface "java.util.function.Predicate<Institucion>" as Predicate {
@@ -543,6 +650,22 @@ ResolucionDePaso *--> "organismos\n*" Organismo
 Organismo --> "ficha\n1" Ficha
 Organismo --> "cobertura\n1" Cobertura
 
+' --- Acuerdos ---
+GestionDeAcuerdos --> Acuerdos : bloquea y guarda
+GestionDeAcuerdos --> Directorio : comprueba con
+GestionDeAcuerdos --> HistorialDeAcuerdos : registra en
+HistorialDeAcuerdos ..> CambioDeAcuerdo
+Acuerdos ..> Acuerdo
+Acuerdo *--> "partes\n2" Parte
+Acuerdo *--> "versiones\n1..*" VersionAcuerdo
+Acuerdo *--> "constancias\n*" Constancia
+Acuerdo ..> SituacionDeAcuerdo : calcula
+Parte *--> "contacto\n0..1" Contacto
+VersionAcuerdo --> "estado\n1" EstadoDeVersion
+VersionAcuerdo *--> "conformidades\n0..2" Conformidad
+Conformidad --> "constancia\n0..1" Constancia
+Constancia --> "medio\n1" Medio
+
 ' --- Strategy ---
 Alcance <|.. MismaLocalidad
 Alcance <|.. RadioEnKm
@@ -600,6 +723,18 @@ end note
 
 note bottom of ConsultaDeRecorrido
   No guarda ni registra la consulta (ADR 12).
+end note
+
+note bottom of GestionDeAcuerdos
+  Deciden las partes: con una cuenta que las
+  representa, o con una constancia que registra
+  quien revisa (ADR 17). No cambia el directorio.
+end note
+
+note bottom of VersionAcuerdo
+  No se edita: un cambio es otra versión. Pasa a
+  VIGENTE con la segunda conformidad, y la anterior
+  a REEMPLAZADA. «Vencida» no se guarda.
 end note
 
 note bottom of Condicion
