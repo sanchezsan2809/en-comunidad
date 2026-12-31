@@ -11,6 +11,7 @@ import {
 } from '../textos'
 import { useSesion } from '../sesion'
 import { useFicha } from '../useFicha'
+import { AcuerdosDeLaFicha } from './AcuerdosDeLaFicha'
 import { Color } from './Color'
 import { DatosDeLaFicha } from './DatosDeLaFicha'
 import type { Tema } from './FormularioDePropuesta'
@@ -133,6 +134,8 @@ export function Ficha(props: Props) {
               Proponer un cambio de función
             </button>
           </div>
+          {/* Con la cuenta en la clave: lo que dejó abierto una no lo encuentra la siguiente. */}
+          {usuario && <AcuerdosDeLaFicha key={`${usuario.id} ${institucion.id}`} institucion={institucion} />}
           {revisa && <HistorialDeLaFicha key={institucion.id} institucion={institucion.id} />}
         </>
       )}

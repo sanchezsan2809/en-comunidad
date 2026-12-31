@@ -4,6 +4,163 @@
  */
 
 export interface paths {
+    "/api/v1/acuerdos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cargar un acuerdo
+         * @description Queda pendiente hasta que acepten las dos instituciones. Si lo carga una cuenta de una de ellas, esa ya aceptó.
+         */
+        post: operations["cargar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acuerdos/{id}/baja": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dar de baja el acuerdo
+         * @description Alcanza con una de las partes. Es final.
+         */
+        post: operations["darDeBaja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acuerdos/{id}/borrado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Borrar los textos por tener datos de una persona
+         * @description También es una baja. Quedan las instituciones, las fechas y quién hizo cada cosa.
+         */
+        post: operations["borrarTextos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acuerdos/{id}/historial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Qué pasó con un acuerdo, de lo más nuevo a lo más viejo
+         * @description Solo para las dos instituciones y quienes revisan. No repite lo que decían los textos.
+         */
+        get: operations["historial_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acuerdos/{id}/partes/{institucion}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambiar el contacto de una de las partes
+         * @description No pide la conformidad de la otra.
+         */
+        put: operations["cambiarContacto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acuerdos/{id}/versiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proponer un cambio o una renovación
+         * @description Crea otra versión. La vigente no cambia hasta que acepten las dos instituciones.
+         */
+        post: operations["proponer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acuerdos/{id}/versiones/{version}/conformidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar una versión en nombre de una de las partes
+         * @description Con una cuenta que la representa, o con una constancia que registra quien revisa. Si ya había una constancia, la cuenta la ratifica.
+         */
+        post: operations["aceptar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acuerdos/{id}/versiones/{version}/rechazo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rechazar una versión pendiente */
+        post: operations["rechazar_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalogos": {
         parameters: {
             query?: never;
@@ -53,6 +210,26 @@ export interface paths {
          * @description Única ruta con contactos. Cada dato lleva su fuente, su fecha y su vigencia.
          */
         get: operations["ver_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/instituciones/{id}/acuerdos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Acuerdos de una institución
+         * @description Los mismos desde cualquiera de las dos. Lo que nunca aceptaron ambas lo ven solo ellas y quienes revisan.
+         */
+        get: operations["de"];
         put?: never;
         post?: never;
         delete?: never;
@@ -404,6 +581,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Acuerdo: {
+            /** @description Rechazadas y reemplazadas, de la más nueva a la más vieja. Vacía para quien no puede verlas */
+            anteriores: components["schemas"]["VersionDeAcuerdo"][];
+            /** Format: date-time */
+            baja: string | null;
+            /** @description true si se borraron los textos por tener datos de una persona */
+            borrado: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @description Siempre dos */
+            partes: components["schemas"]["ParteDeAcuerdo"][];
+            /** @description La que espera conformidad. null también para quien no puede verla */
+            pendiente: components["schemas"]["VersionDeAcuerdo"] | null;
+            puedeBorrarTextos: boolean;
+            /** @description Si puede proponer un cambio o una renovación */
+            puedeProponer: boolean;
+            /**
+             * @description Depende del día en que se consulta
+             * @enum {string}
+             */
+            situacion: "EN_CONFIRMACION" | "RECHAZADO" | "VIGENTE" | "POR_VENCER" | "VENCIDO" | "DE_BAJA";
+            /** @description Si quien consulta ve también el historial */
+            veHistorial: boolean;
+            /** @description La que aceptaron las dos partes. Puede estar vencida */
+            vigente: components["schemas"]["VersionDeAcuerdo"] | null;
+        };
+        AcuerdoNuevo: {
+            /** @description Confirma que los contactos son de las instituciones y no de una persona */
+            contactoInstitucional: boolean;
+            /** @description Las dos */
+            partes: components["schemas"]["ParteNueva"][];
+            proposito: string;
+            /** Format: date */
+            vencimiento?: string;
+        };
+        Acuerdos: {
+            acuerdos: components["schemas"]["Acuerdo"][];
+            /** @description Si puede cargar uno para esta institución */
+            puedeCargar: boolean;
+        };
         Alcance: {
             localidad: string | null;
             /** Format: int32 */
@@ -452,6 +669,25 @@ export interface components {
             valorNuevo: string | null;
             /** @enum {string} */
             vigencia: "CONFIRMADO" | "POR_CONFIRMAR" | "DESCARTADO";
+        };
+        CambioDeAcuerdo: {
+            /** @description null si se hizo con una cuenta */
+            constancia: components["schemas"]["Constancia"] | null;
+            /** Format: date-time */
+            fecha: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description En nombre de cuál. null si no fue en nombre de una
+             */
+            institucion: string | null;
+            /** @enum {string} */
+            que: "CARGA" | "VERSION" | "CONFORMIDAD" | "RATIFICACION" | "RECHAZO" | "CONTACTO" | "BAJA" | "BORRADO";
+            /** @description Correo de la cuenta. Solo para quienes revisan */
+            usuario: string | null;
+            /** Format: int32 */
+            version: number | null;
         };
         CambioDeClave: {
             actual: string;
@@ -506,6 +742,32 @@ export interface components {
             /** @enum {string|null} */
             gestion: "ESTATAL" | "COMUNITARIA" | "PRIVADA" | null;
         };
+        ConformidadDeAcuerdo: {
+            /** @description null si no hay, o para quien no puede verla */
+            constancia: components["schemas"]["Constancia"] | null;
+            /**
+             * @description CUENTA si la confirmó la propia institución, también si ratificó una constancia
+             * @enum {string}
+             */
+            forma: "CUENTA" | "CONSTANCIA";
+            /** Format: uuid */
+            institucion: string;
+            /** Format: date-time */
+            ratificada: string | null;
+            /** Format: date-time */
+            registrada: string;
+        };
+        Constancia: {
+            /** @description De quien lo decidió. Un cargo, sin nombres. null si se borraron los textos */
+            cargo: string | null;
+            /**
+             * Format: date
+             * @description Cuándo lo decidió
+             */
+            fecha: string;
+            /** @enum {string} */
+            medio: "NOTA" | "CORREO" | "REUNION";
+        };
         ConsultaDeRecorrido: {
             contexto?: components["schemas"]["ContextoDeRecorrido"];
             /** @description Id de la institución desde la que se consulta */
@@ -517,6 +779,17 @@ export interface components {
              * @description Sin versión, la publicada. Si no hay, y solo para quien revisa, el último borrador
              */
             version?: number;
+        };
+        ContactoDeAcuerdo: {
+            cargo: string;
+            via: string;
+        };
+        ContactoNuevo: {
+            cargo: string;
+            /** @description Falta si se hace con una cuenta de la institución */
+            constancia?: components["schemas"]["Constancia"];
+            contactoInstitucional: boolean;
+            via: string;
         };
         /** @description Todo es opcional: lo que falta es «no lo sé» */
         ContextoDeRecorrido: {
@@ -569,6 +842,15 @@ export interface components {
             /** @enum {string} */
             campo: "TELEFONO" | "CORREO" | "INSTAGRAM" | "CONTACTO" | "HORARIO" | "DIRECCION" | "DIRECCION_ANTERIOR" | "ACLARACION_DE_SEDE" | "FUNCION" | "POBLACION" | "ACTIVIDADES" | "OBSERVACIONES" | "REVISION";
             valor: string;
+        };
+        DecisionDeParte: {
+            /** @description Falta si se hace con una cuenta de la institución */
+            constancia?: components["schemas"]["Constancia"];
+            /**
+             * Format: uuid
+             * @description En nombre de cuál
+             */
+            institucion: string;
         };
         Efector: {
             /** @description true si alguno de los dos puntos es una referencia cercana */
@@ -639,6 +921,9 @@ export interface components {
             /** @description true si la ficha viene de la carga inicial, que no tiene autor */
             cargaInicial: boolean;
         };
+        HistorialDeAcuerdo: {
+            cambios: components["schemas"]["CambioDeAcuerdo"][];
+        };
         Ingreso: {
             clave: string;
             correo: string;
@@ -694,6 +979,27 @@ export interface components {
             /** @description Qué función cumple y para qué localidades. En POR_RESPALDO, la función es la de respaldo */
             cobertura: components["schemas"]["Cobertura"];
             institucion: components["schemas"]["Institucion"];
+        };
+        ParteDeAcuerdo: {
+            /**
+             * @description Cómo puede aceptar en su nombre quien consulta. null si no puede
+             * @enum {string|null}
+             */
+            acepta: "CUENTA" | "CONSTANCIA" | null;
+            /** @description null si se borraron los textos */
+            contacto: components["schemas"]["ContactoDeAcuerdo"] | null;
+            /**
+             * @description Cómo puede rechazar, cambiar el contacto o dar de baja en su nombre
+             * @enum {string|null}
+             */
+            decide: "CUENTA" | "CONSTANCIA" | null;
+            institucion: components["schemas"]["InstitucionRepresentada"];
+        };
+        ParteNueva: {
+            cargo: string;
+            /** Format: uuid */
+            institucion: string;
+            via: string;
         };
         Paso: {
             accion: string;
@@ -943,6 +1249,28 @@ export interface components {
              */
             rol: "CONSULTA" | "REVISION" | "ADMINISTRACION";
         };
+        VersionDeAcuerdo: {
+            conformidades: components["schemas"]["ConformidadDeAcuerdo"][];
+            /** Format: date-time */
+            creada: string;
+            /** @enum {string} */
+            estado: "PENDIENTE" | "VIGENTE" | "RECHAZADA" | "REEMPLAZADA";
+            /** Format: int32 */
+            numero: number;
+            /** @description null si se borraron los textos */
+            proposito: string | null;
+            vencida: boolean;
+            /**
+             * Format: date
+             * @description El último día en que vale. null si no vence
+             */
+            vencimiento: string | null;
+        };
+        VersionNueva: {
+            proposito: string;
+            /** Format: date */
+            vencimiento?: string;
+        };
         Vigencia: {
             /**
              * @description Cuándo se confirmó o se descartó, AAAA o AAAA-MM-DD. null si no se sabe
@@ -961,6 +1289,207 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cargar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcuerdoNuevo"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acuerdo"];
+                };
+            };
+        };
+    };
+    darDeBaja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionDeParte"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acuerdo"];
+                };
+            };
+        };
+    };
+    borrarTextos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acuerdo"];
+                };
+            };
+        };
+    };
+    historial_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistorialDeAcuerdo"];
+                };
+            };
+        };
+    };
+    cambiarContacto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                institucion: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactoNuevo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acuerdo"];
+                };
+            };
+        };
+    };
+    proponer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionNueva"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acuerdo"];
+                };
+            };
+        };
+    };
+    aceptar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionDeParte"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acuerdo"];
+                };
+            };
+        };
+    };
+    rechazar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionDeParte"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acuerdo"];
+                };
+            };
+        };
+    };
     catalogos: {
         parameters: {
             query?: never;
@@ -1037,6 +1566,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ficha"];
+                };
+            };
+            /** @description institucion-inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    de: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acuerdos"];
                 };
             };
             /** @description institucion-inexistente */

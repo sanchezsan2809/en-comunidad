@@ -1,5 +1,11 @@
 import type { components, paths } from './esquema'
 
+export type Acuerdo = components['schemas']['Acuerdo']
+export type Acuerdos = components['schemas']['Acuerdos']
+export type ParteDeAcuerdo = components['schemas']['ParteDeAcuerdo']
+export type VersionDeAcuerdo = components['schemas']['VersionDeAcuerdo']
+export type HistorialDeAcuerdo = components['schemas']['HistorialDeAcuerdo']
+export type Constancia = components['schemas']['Constancia']
 export type Catalogos = components['schemas']['Catalogos']
 export type Cobertura = components['schemas']['Cobertura']
 export type CoberturaPropuesta = components['schemas']['CoberturaPropuesta']
@@ -43,11 +49,13 @@ type Resultado<R extends keyof paths, M extends Metodo> = paths[R][M] extends { 
   ? Contenido<S[keyof S]>
   : undefined
 type Parametros<R extends Rutas> = paths[R]['get']['parameters'] extends { query?: infer Q extends object } ? Q : undefined
-type EnLaRuta<R extends Rutas> = paths[R]['get']['parameters'] extends { path: infer P extends object } ? P : undefined
+type EnLaRuta<R extends keyof paths, M extends Metodo | 'get'> = paths[R][M] extends { parameters: { path: infer P extends object } }
+  ? P
+  : undefined
 
 interface Opciones<R extends Rutas> {
   /** Valores de las partes variables de la ruta, como `{id}`. */
-  ruta?: EnLaRuta<R>
+  ruta?: EnLaRuta<R, 'get'>
   consulta?: Parametros<R>
   senal?: AbortSignal
 }
@@ -78,7 +86,7 @@ export async function enviar<M extends Metodo, R extends RutasCon<M>>(
   metodo: M,
   ruta: R,
   cuerpo: Cuerpo<R, M>,
-  enLaRuta?: { id: string },
+  enLaRuta?: EnLaRuta<R, M>,
   senal?: AbortSignal,
 ): Promise<Resultado<R, M>> {
   const intentar = () =>

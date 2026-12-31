@@ -1,4 +1,19 @@
-import type { Catalogos, CoberturaPropuesta, Efector, GrupoDeDatos, Institucion, Paso, Propuesta, Resolucion, Rol, Vigencia } from './api/cliente'
+import type {
+  Acuerdo,
+  Catalogos,
+  CoberturaPropuesta,
+  Constancia,
+  Efector,
+  GrupoDeDatos,
+  HistorialDeAcuerdo,
+  Institucion,
+  Paso,
+  Propuesta,
+  Resolucion,
+  Rol,
+  VersionDeAcuerdo,
+  Vigencia,
+} from './api/cliente'
 
 const KM = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
@@ -221,3 +236,39 @@ export const nombreDeLoQueCambio = (que: string) =>
   que === 'ALTA'
     ? 'Alta de la institución'
     : (({ ...NOMBRE_DE_CAMPO, ...NOMBRE_DE_ATRIBUTO, COBERTURA: 'Función en la red' }) as Record<string, string>)[que] ?? que
+
+export const NOMBRE_DE_SITUACION_DE_ACUERDO: Record<Acuerdo['situacion'], string> = {
+  EN_CONFIRMACION: 'Falta la conformidad de las dos instituciones',
+  RECHAZADO: 'Rechazado',
+  VIGENTE: 'Vigente',
+  POR_VENCER: 'Por vencer',
+  VENCIDO: 'Vencido',
+  DE_BAJA: 'Dado de baja',
+}
+
+export const NOMBRE_DE_ESTADO_DE_VERSION: Record<VersionDeAcuerdo['estado'], string> = {
+  PENDIENTE: 'Pendiente',
+  VIGENTE: 'Vigente',
+  RECHAZADA: 'Rechazada',
+  REEMPLAZADA: 'Reemplazada por otra',
+}
+
+export const NOMBRE_DE_MEDIO: Record<Constancia['medio'], string> = { NOTA: 'Nota', CORREO: 'Correo', REUNION: 'Reunión' }
+
+export const NOMBRE_DE_CAMBIO_DE_ACUERDO: Record<HistorialDeAcuerdo['cambios'][number]['que'], string> = {
+  CARGA: 'Se cargó el acuerdo',
+  VERSION: 'Se propuso un cambio',
+  CONFORMIDAD: 'Se aceptó',
+  RATIFICACION: 'La institución ratificó su constancia',
+  RECHAZO: 'Se rechazó',
+  CONTACTO: 'Cambió el contacto',
+  BAJA: 'Se dio de baja',
+  BORRADO: 'Se borraron los textos',
+}
+
+export const textoDeConformidad = (c: VersionDeAcuerdo['conformidades'][number] | undefined) =>
+  !c ? 'Falta su conformidad' : c.forma === 'CUENTA' ? 'Confirmado por la institución' : 'Confirmado por constancia'
+
+/** Sin el cargo, si se borró. */
+export const textoDeConstancia = ({ cargo, medio, fecha }: Constancia) =>
+  `Constancia: ${[cargo, NOMBRE_DE_MEDIO[medio].toLowerCase(), textoDeFecha(fecha)].filter(Boolean).join(' · ')}`
