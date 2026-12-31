@@ -6,10 +6,11 @@ const TELEFONOS = [
   { numero: '103', servicio: 'Defensa Civil' },
 ]
 
-export function Emergencias() {
+/** @param primero en un recorrido, dice que es lo primero que hay que hacer */
+export function Emergencias({ primero = false }: { primero?: boolean }) {
   return (
     <section className="emergency-section" aria-label="Contactos de emergencia">
-      <h2>Emergencias · acceso directo</h2>
+      <h2>{primero ? 'Si hay riesgo de vida, llamá primero' : 'Emergencias · acceso directo'}</h2>
       <div className="emergency-phones">
         {TELEFONOS.map(({ numero, servicio }) => (
           <a key={numero} href={`tel:${numero}`}>
@@ -19,7 +20,8 @@ export function Emergencias() {
         ))}
       </div>
       <p>
-        Disponibles desde cualquier filtro. Ante una emergencia, llamá a la línea correspondiente; la sede más cercana
+        {!primero && 'Disponibles desde cualquier filtro. '}
+        Ante una emergencia, llamá a la línea correspondiente; la sede más cercana
         no determina el despacho.
       </p>
       <a className="small" href="https://pilar.gov.ar/seguridad/app-alertas/" target="_blank" rel="noopener">

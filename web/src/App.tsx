@@ -14,6 +14,7 @@ import type { Tema } from './componentes/FormularioDePropuesta'
 import { SeccionDelMapa } from './componentes/mapa/SeccionDelMapa'
 import { PantallaDeCuentas } from './componentes/PantallaDeCuentas'
 import { PantallaDePropuestas } from './componentes/PantallaDePropuestas'
+import { PantallaDeRecorrido } from './componentes/PantallaDeRecorrido'
 import { PantallaDeRevision } from './componentes/PantallaDeRevision'
 import { Presentacion } from './componentes/Presentacion'
 import { MiRed } from './componentes/MiRed'
@@ -27,6 +28,7 @@ import { useCatalogos } from './useCatalogos'
 import { type Resultado, useDirectorio } from './useDirectorio'
 import { useMiRed } from './useMiRed'
 import { usePerimetros } from './usePerimetros'
+import { useSituaciones } from './useSituaciones'
 
 /** No hay a quién consultar: cambiar la búsqueda no ayuda, reintentar sí. */
 const SIN_DIRECTORIO = ['sin-conexion', 'directorio-no-disponible']
@@ -51,6 +53,9 @@ function Paginas() {
   const [reinicios, setReinicios] = useState(0)
   const [propuesta, setPropuesta] = useState<Tema | null>(null)
   const [envios, setEnvios] = useState(0)
+  const disponibles = useSituaciones()
+  // En memoria, y solo hasta entrar al recorrido: la dirección no puede decir desde qué escuela se consulta.
+  const [escuela, setEscuela] = useState<Institucion | null>(null)
   const tarjetaDeOrigen = useRef<HTMLDivElement>(null)
   const recienElegida = useRef<string | null>(null)
   const quienAbrio = useRef<Element | null>(null)
@@ -112,6 +117,13 @@ function Paginas() {
 
   const proponerAlta = () => {
     setPropuesta({ clase: 'ALTA' })
+  }
+
+  const hayRecorridos = disponibles.situaciones.length > 0
+  const consultarRecorrido = () => {
+    setAbierta(null)
+    setEscuela(origen)
+    cambiar({ vista: 'recorrido' })
   }
 
   const empezarDeNuevo = () => {
@@ -176,7 +188,9 @@ function Paginas() {
           }}
         />
       )}
-      {busqueda.vista === 'revision' ? (
+      {busqueda.vista === 'recorrido' ? (
+        <PantallaDeRecorrido disponibles={disponibles} inicial={escuela} alProponer={setPropuesta} alVolver={empezarDeNuevo} />
+      ) : busqueda.vista === 'revision' ? (
         <PantallaDeRevision
           catalogos={catalogos}
           alPublicar={() => {
@@ -206,7 +220,7 @@ function Paginas() {
       ) : (
         <main>
           <aside aria-label="Buscador de instituciones">
-            <Presentacion />
+            <Presentacion alConsultarRecorrido={hayRecorridos ? consultarRecorrido : undefined} />
             {sinConexion && (
               <AvisoSinDirectorio
                 mensaje={sinConexion}
@@ -257,6 +271,7 @@ function Paginas() {
                     alCerrar={cerrarFicha}
                     alUsarComoOrigen={elegir}
                     alProponer={setPropuesta}
+                    alConsultarRecorrido={hayRecorridos && ficha.id === origen?.id ? consultarRecorrido : undefined}
                   />
                 )}
                 <Resultados resultado={resultado} alAbrir={alTocar} alProponer={proponerAlta} />

@@ -988,6 +988,101 @@ main.cuentas {
   font-size: 14px;
 }
 
+/* Recorridos */
+
+.intro .principal {
+  margin-top: 16px;
+}
+
+.recorrido .emergency-section {
+  margin: 18px 0 0;
+}
+
+.recorrido p {
+  overflow-wrap: anywhere;
+}
+
+/* La lista de sugerencias se ubica respecto de su campo. */
+.con-sugerencias {
+  position: relative;
+}
+
+.con-sugerencias .suggestions {
+  left: 0;
+  right: 0;
+}
+
+.recorrido .scope {
+  clear: both;
+  flex-wrap: wrap;
+}
+
+.recorrido .scope label {
+  flex: 1 1 100px;
+}
+
+.recorrido .answer ul {
+  padding-left: 18px;
+  line-height: 1.5;
+}
+
+.pagina {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.pasos {
+  padding-left: 24px;
+}
+
+.pasos > li {
+  padding: 14px 0 14px 4px;
+  border-bottom: 1px solid #e4eae6;
+}
+
+.pasos h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.pasos h4 {
+  margin: 12px 0 4px;
+  font-size: 12px;
+}
+
+.pasos .pending-badge {
+  display: block;
+  width: fit-content;
+  margin-bottom: 0;
+}
+
+.organismos {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.recorrido .organismos ul {
+  list-style: none;
+  padding: 0;
+}
+
+.organismos > ul > li {
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid #dce6e0;
+  border-radius: 8px;
+  background: var(--blanco);
+}
+
+.organismos .save-effector {
+  margin-top: 8px;
+}
+
+.con-sugerencias > .save-effector {
+  margin-top: 10px;
+}
+
 @media print {
   /* Con el panel abierto se imprime solo la selección. */
   #raiz:has(.mi-red) > :not(.mi-red),

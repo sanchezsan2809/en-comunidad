@@ -28,11 +28,14 @@ interface Props {
   alCerrar: () => void
   alUsarComoOrigen: (institucion: Institucion) => void
   alProponer: (tema: Tema) => void
+  /** Si está, se puede consultar qué hacer ante una situación desde esta institución. */
+  alConsultarRecorrido?: (() => void) | undefined
 }
 
 /** Abre con los datos que ya trajo el listado y completa el resto con otra consulta. */
 export function Ficha(props: Props) {
   const { institucion, catalogos, esOrigen, enMiRed, persiste, alCambiarMiRed, alCerrar, alUsarComoOrigen, alProponer } = props
+  const { alConsultarRecorrido } = props
   const seccion = useRef<HTMLElement>(null)
   const { ficha, cargando, reintentar } = useFicha(institucion.id)
   const { usuario } = useSesion()
@@ -82,6 +85,11 @@ export function Ficha(props: Props) {
             }}
           >
             Usar como punto de partida
+          </button>
+        )}
+        {alConsultarRecorrido && (
+          <button type="button" className="save-effector" onClick={alConsultarRecorrido}>
+            Qué hacer ante una situación
           </button>
         )}
         {mapa ? (
