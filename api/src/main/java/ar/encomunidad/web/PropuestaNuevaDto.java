@@ -33,7 +33,8 @@ record PropuestaNuevaDto(
         @Schema(description = "En AVISO, el que no funciona. En DATO, el que se reemplaza, si reemplaza a uno") UUID dato,
         @Schema(description = "En DATO y ATRIBUTO") String valor,
         @Schema(description = "En ALTA") AltaDto alta,
-        @Schema(description = "En COBERTURA. Al responder no se puede cambiar la función ni si la retira") CoberturaPropuestaDto cobertura,
+        @Schema(description = "En COBERTURA. Al responder no se puede cambiar la función ni si la retira")
+        CoberturaPropuestaDto cobertura,
         @Schema(description = "Obligatoria salvo en AVISO") FuentePropuestaDto fuente,
         @Schema(description = "Solo al responder") String respuesta) {
 
