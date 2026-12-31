@@ -87,6 +87,52 @@ describe('Proponer', () => {
     })
   })
 
+  it('una función nueva se propone para todas las localidades, que se guardan una por una', async () => {
+    const { servidor, container, teclado } = abrir('/?origen=6')
+    const ficha = within(await abrirFicha(teclado))
+    expect((await ficha.findByRole('heading', { name: 'Funciones en la red' })).parentElement).toHaveTextContent(
+      'Servicio Local Por confirmarPara: NorteFuente: Guía ficticia',
+    )
+    await teclado.click(await boton('Proponer un cambio de función'))
+    const d = within(await dialogo('Proponer un cambio de función'))
+    await teclado.selectOptions(d.getByLabelText('Función'), 'Salud mental y consumos')
+    expect(d.getByText('La ficha no dice que cumpla esta función.')).toBeInTheDocument()
+    expect(d.queryByLabelText('Qué cambió')).not.toBeInTheDocument()
+    expect(d.getByText(/«Territorio sin informar». No significa que atienda todo Pilar/)).toBeInTheDocument()
+    await teclado.click(d.getByRole('button', { name: 'Marcar las 2' }))
+    expect(d.getByRole('checkbox', { name: 'Sur' })).toBeChecked()
+    await teclado.selectOptions(d.getByLabelText('De dónde sale'), 'De un documento o un sitio')
+    await teclado.type(d.getByLabelText('Nombre del documento o sitio'), 'Guía nueva')
+    await sinFaltas(container)
+    await teclado.click(d.getByRole('button', { name: 'Enviar la propuesta' }))
+    await d.findByText(/Recibimos/)
+    expect(servidor.enviados[0]?.cuerpo).toEqual({
+      clase: 'COBERTURA',
+      institucion: TREBOL.id,
+      cobertura: { funcion: 'salud-mental-y-consumos', localidades: ['Norte', 'Sur'], retira: false },
+      fuente: { clase: 'DOCUMENTO', nombre: 'Guía nueva', enlace: '', fecha: '' },
+    })
+  })
+
+  it('sobre una función que ya cumple, parte de lo que dice la ficha y permite retirarla', async () => {
+    const { servidor, teclado } = abrir('/?origen=6')
+    await abrirFicha(teclado)
+    await teclado.click(await boton('Proponer un cambio de función'))
+    const d = within(await dialogo('Proponer un cambio de función'))
+    await teclado.selectOptions(d.getByLabelText('Función'), 'Servicio Local')
+    expect(d.getByText('Ahora dice: Norte')).toBeInTheDocument()
+    expect(d.getByRole('checkbox', { name: 'Norte' })).toBeChecked()
+    await teclado.selectOptions(d.getByLabelText('Qué cambió'), 'Dejó de cumplir esta función')
+    expect(d.queryByRole('checkbox')).not.toBeInTheDocument()
+    await teclado.selectOptions(d.getByLabelText('De dónde sale'), 'Lo confirmó la institución')
+    await teclado.type(d.getByLabelText('Qué día lo confirmó'), '2026-12-01')
+    await teclado.click(d.getByRole('button', { name: 'Enviar la propuesta' }))
+    await d.findByText(/Recibimos/)
+    expect(servidor.enviados[0]?.cuerpo).toMatchObject({
+      cobertura: { funcion: 'servicio-local', localidades: [], retira: true },
+    })
+  })
+
   it('sin cuenta invita a ingresar y sigue donde estaba', async () => {
     const { servidor, container, teclado } = abrir('/?origen=6', { sesion: null })
     const ficha = within(await abrirFicha(teclado))
@@ -117,6 +163,8 @@ describe('Proponer', () => {
     await teclado.selectOptions(d.getByLabelText('Localidad'), 'Norte')
     await teclado.selectOptions(d.getByLabelText('Tipo'), 'Salud')
     await teclado.type(d.getByLabelText('Horarios'), 'Lunes de 9 a 10')
+    await teclado.selectOptions(d.getByLabelText('Función en la red (opcional)'), 'Servicio Local')
+    expect(d.getByText(/No significa que atienda todo Pilar/)).toBeInTheDocument()
     await teclado.selectOptions(d.getByLabelText('De dónde sale'), 'De un documento o un sitio')
     await teclado.type(d.getByLabelText('Nombre del documento o sitio'), 'Guía nueva')
     await sinFaltas(container)
@@ -139,6 +187,7 @@ describe('Proponer', () => {
         tipo: 'Salud',
         direccion: null,
         datos: [{ campo: 'HORARIO', valor: 'Lunes de 9 a 10' }],
+        cobertura: { funcion: 'servicio-local', localidades: [], retira: false },
       },
       fuente: { clase: 'DOCUMENTO', nombre: 'Guía nueva', enlace: '', fecha: '' },
     })
@@ -149,6 +198,32 @@ describe('Mis propuestas', () => {
   it('sin cuenta invita a ingresar', async () => {
     abrir('/?vista=propuestas', { sesion: null })
     expect(await boton('Ingresar con una cuenta')).toBeInTheDocument()
+  })
+
+  it('de una función pedida se corrigen las localidades, no la función', async () => {
+    const { servidor, container, teclado } = abrir('/?vista=propuestas', {
+      propuestas: [
+        propuesta({
+          clase: 'COBERTURA',
+          campo: null,
+          valor: null,
+          cobertura: { funcion: 'servicio-local', localidades: ['Norte'], retira: false },
+          estado: 'CON_DATOS_PEDIDOS',
+          pedido: '¿También en Sur?',
+        }),
+      ],
+    })
+    expect(await screen.findByText('Servicio Local')).toBeInTheDocument()
+    await teclado.click(await boton('Completar los datos de: Cambio de función'))
+    expect(screen.queryByLabelText('Función')).not.toBeInTheDocument()
+    await teclado.click(screen.getByRole('checkbox', { name: 'Sur' }))
+    await sinFaltas(container)
+    await teclado.click(await boton('Enviar la respuesta'))
+    await screen.findByText(/Recibimos tu respuesta/)
+    expect(servidor.enviados.at(-1)?.cuerpo).toMatchObject({
+      clase: 'COBERTURA',
+      cobertura: { funcion: 'servicio-local', localidades: ['Norte', 'Sur'], retira: false },
+    })
   })
 
   it('muestra el estado de cada una y permite completar los datos pedidos', async () => {

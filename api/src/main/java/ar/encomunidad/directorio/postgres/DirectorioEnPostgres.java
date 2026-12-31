@@ -100,6 +100,12 @@ class DirectorioEnPostgres implements Directorio {
                 .toList();
     }
 
+    @Override
+    public List<Funcion> funciones() {
+        return base.createQuery("select f from FilaFuncion f order by f.nombre", FilaFuncion.class).getResultStream()
+                .map(f -> new Funcion(f.codigo, f.nombre, f.siempreVisible)).toList();
+    }
+
     /** Un texto que no es un UUID no es de ninguna institución: no es un error. */
     private static Optional<UUID> identificador(String id) {
         try {
@@ -128,7 +134,7 @@ class DirectorioEnPostgres implements Directorio {
         Map<UUID, List<Atencion>> atenciones = filas(FilaAtencion.class, una, "f.institucion = :id", "f.principal desc, f.id")
                 .collect(groupingBy(a -> a.institucion,
                         mapping(a -> new Atencion(a.id, sedes.get(a.sede), a.principal), toList())));
-        Map<UUID, Set<Funcion>> funciones = funcionesPorAtencion(una, atenciones, fuentes);
+        Map<UUID, List<Cobertura>> coberturas = coberturasPorAtencion(una, atenciones, fuentes);
         Map<UUID, List<Dato>> datos = filas(FilaDato.class, una, "f.institucion = :id", "f.orden")
                 .collect(groupingBy(d -> d.institucion, mapping(d -> dato(d, fuentes), toList())));
         Map<UUID, List<String>> alias = filas(FilaAlias.class, una, "f.clave.institucion = :id", "f.clave.orden")
@@ -144,22 +150,21 @@ class DirectorioEnPostgres implements Directorio {
         return instituciones.stream().map(i -> {
             List<Atencion> propias = atenciones.getOrDefault(i.id, List.of());
             Sede principal = propias.stream().filter(Atencion::principal).findFirst().orElseThrow().sede();
+            List<Cobertura> cumplidas =
+                    propias.stream().flatMap(a -> coberturas.getOrDefault(a.id(), List.of()).stream()).toList();
             Institucion institucion = new Institucion(i.id.toString(), i.nombre, principal.localidad(),
                     new TipoInstitucion(i.tipo), principal.punto(),
-                    propias.stream().flatMap(a -> funciones.getOrDefault(a.id(), Set.of()).stream()).collect(toSet()),
+                    Cobertura.funciones(cumplidas),
                     necesidades.getOrDefault(i.id, Set.of()), recurseros.getOrDefault(i.id, Map.of()));
             return new Ficha(institucion, propias, alias.getOrDefault(i.id, List.of()), Optional.ofNullable(i.gestion),
                     generales.getOrDefault(i.id, List.of()), Optional.ofNullable(i.revisada).map(Fecha::new),
-                    datos.getOrDefault(i.id, List.of()));
+                    datos.getOrDefault(i.id, List.of()), cumplidas);
         }).toList();
     }
 
-    /** Las que dan las coberturas que no están descartadas. */
-    private Map<UUID, Set<Funcion>> funcionesPorAtencion(
+    private Map<UUID, List<Cobertura>> coberturasPorAtencion(
             Optional<UUID> una, Map<UUID, List<Atencion>> atenciones, Map<UUID, Fuente> fuentes) {
-        Map<String, Funcion> funciones = base.createQuery("select f from FilaFuncion f", FilaFuncion.class)
-                .getResultStream()
-                .collect(toMap(f -> f.codigo, f -> new Funcion(f.codigo, f.nombre, f.siempreVisible)));
+        Map<String, Funcion> funciones = funciones().stream().collect(toMap(Funcion::codigo, f -> f));
         Map<UUID, Atencion> porId = atenciones.values().stream().flatMap(List::stream).collect(toMap(Atencion::id, a -> a));
         String deUna = "select a.id from FilaAtencion a where a.institucion = :id";
         Map<UUID, Set<Localidad>> territorios = filas(FilaTerritorio.class, una,
@@ -170,8 +175,7 @@ class DirectorioEnPostgres implements Directorio {
                 .map(c -> new Cobertura(c.id, porId.get(c.atencion), funciones.get(c.funcion),
                         territorios.getOrDefault(c.id, Set.of()), Optional.ofNullable(c.fuente).map(fuentes::get),
                         vigencia(c.vigencia, c.vigenciaDesde)))
-                .filter(Cobertura::estaVigente)
-                .collect(groupingBy(c -> c.atencion().id(), mapping(Cobertura::funcion, toSet())));
+                .collect(groupingBy(c -> c.atencion().id()));
     }
 
     /** Incluye los recurseros sin localidades asignadas. */

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { esperarSinFaltas, expect, test } from './base'
 import { como, crearCuenta, type Cuenta, ingresar, pedir, POR_QUE, SIN_CUENTA } from './cuenta'
 
@@ -164,4 +164,69 @@ test('se piden datos, quien la envió los completa y vuelve a la bandeja', async
   await salir(page)
   await page.getByRole('button', { name: 'Volver al directorio' }).click()
   await expect(await abrirBandeja(page, preparado)).toContainText('En la 3')
+})
+
+test('una función se propone con una cuenta, se aprueba con otra y después se retira (RF-30)', async ({ page }) => {
+  const preparado = await preparar(page)
+  const { autora, revisora, nombre } = preparado
+  await page.goto('/')
+  await entrar(page, autora)
+  const ficha = await abrirFicha(page, nombre)
+  await expect(ficha).toContainText('Sin funciones informadas')
+
+  const proponerCambio = async (completar: (dialogo: Locator) => Promise<void>) => {
+    await ficha.getByRole('button', { name: 'Proponer un cambio de función' }).click()
+    const dialogo = page.getByRole('dialog', { name: 'Proponer un cambio de función' })
+    await dialogo.getByLabel('Función').selectOption('Servicio Local')
+    await completar(dialogo)
+    await dialogo.getByLabel('De dónde sale').selectOption('De un documento o un sitio')
+    await dialogo.getByLabel('Nombre del documento o sitio').fill('Guía nueva (ficticia)')
+    await esperarSinFaltas(page)
+    await dialogo.getByRole('button', { name: 'Enviar la propuesta' }).click()
+    await dialogo.getByRole('button', { name: 'Listo' }).click()
+    await salir(page)
+  }
+  /** Aprueba lo único pendiente de esta institución y vuelve a su ficha. */
+  const aprobar = async (comprobar: (propuesta: Locator) => Promise<void>) => {
+    await entrar(page, revisora)
+    await page.getByRole('button', { name: 'Mi cuenta' }).click()
+    await page.getByRole('button', { name: 'Revisar propuestas' }).click()
+    const propuesta = page
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: `Cambio de función · ${nombre}` }) })
+    await propuesta.getByRole('button', { name: /^Aprobar:/ }).click()
+    await comprobar(propuesta)
+    await esperarSinFaltas(page)
+    await propuesta.getByRole('button', { name: 'Aprobar y publicar' }).click()
+    await expect(page.getByText('Aprobaste la propuesta. El cambio ya está publicado.')).toBeVisible()
+    await salir(page)
+    await page.getByRole('button', { name: 'Volver al directorio' }).click()
+    await page.getByRole('button', { name: 'Ver ficha' }).click()
+  }
+  const funcion = ficha.getByRole('listitem').filter({ hasText: 'Servicio Local' })
+
+  await proponerCambio(async (dialogo) => {
+    // Con el teclado: el atajo y después una localidad menos.
+    await dialogo.getByRole('button', { name: 'Marcar las 3' }).press('Enter')
+    await dialogo.getByRole('checkbox', { name: 'Sur' }).press('Space')
+  })
+  await aprobar(async (propuesta) => {
+    await expect(propuesta).toContainText('No dice que cumpla esta función.')
+    await expect(propuesta).toContainText('Centro, Norte')
+    await propuesta.getByLabel('Vigencia').selectOption('Por confirmar: sale de un documento')
+  })
+  await expect(funcion).toContainText('Para: Centro, Norte')
+  await expect(funcion).toContainText('Por confirmar')
+  await esperarSinFaltas(page)
+
+  await entrar(page, autora)
+  await proponerCambio(async (dialogo) => {
+    await expect(dialogo).toContainText('Ahora dice: Centro, Norte')
+    await dialogo.getByLabel('Qué cambió').selectOption('Dejó de cumplir esta función')
+  })
+  await aprobar(async (propuesta) => {
+    await expect(propuesta).toContainText('Deja de cumplirla')
+    await expect(propuesta.getByLabel('Vigencia')).toBeHidden()
+  })
+  await expect(funcion).toContainText('Descartado desde')
 })

@@ -1,6 +1,7 @@
 package ar.encomunidad.directorio.postgres;
 
 import ar.encomunidad.directorio.Atributo;
+import ar.encomunidad.directorio.Cobertura;
 import ar.encomunidad.directorio.Dato;
 import ar.encomunidad.directorio.Directorio;
 import ar.encomunidad.directorio.EdicionDelDirectorio;
@@ -9,9 +10,11 @@ import ar.encomunidad.directorio.Ficha;
 import ar.encomunidad.directorio.Fuente;
 import ar.encomunidad.directorio.Gestion;
 import ar.encomunidad.directorio.Vigencia;
+import ar.encomunidad.directorio.postgres.Filas.FilaCobertura;
 import ar.encomunidad.directorio.postgres.Filas.FilaDato;
 import ar.encomunidad.directorio.postgres.Filas.FilaInstitucion;
 import ar.encomunidad.directorio.postgres.Filas.FilaSede;
+import ar.encomunidad.red.Funcion;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.net.URI;
@@ -56,6 +59,23 @@ class EdicionEnPostgres implements EdicionDelDirectorio {
     @Override
     public void descartarDato(UUID dato, Fecha desde) {
         FilaDato fila = base.find(FilaDato.class, dato);
+        fila.vigencia = Vigencia.Estado.DESCARTADO;
+        fila.vigenciaDesde = desde.iso();
+    }
+
+    @Override
+    public Optional<Funcion> funcion(String codigo) {
+        return directorio.funciones().stream().filter(f -> f.codigo().equals(codigo)).findFirst();
+    }
+
+    @Override
+    public void guardarCobertura(Cobertura cobertura) {
+        escritura.guardarCobertura(cobertura, this::fuente);
+    }
+
+    @Override
+    public void descartarCobertura(UUID cobertura, Fecha desde) {
+        FilaCobertura fila = base.find(FilaCobertura.class, cobertura);
         fila.vigencia = Vigencia.Estado.DESCARTADO;
         fila.vigenciaDesde = desde.iso();
     }

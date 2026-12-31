@@ -67,6 +67,7 @@ Con una cuenta se puede proponer una corrección o avisar que un contacto no fun
 
 - Una institución nueva no pide coordenadas: su ubicación queda pendiente.
 - Corregir la dirección suma un dato con su fuente. No mueve el punto del mapa.
+- «Proponer un cambio de función» dice qué función cumple la institución y para qué localidades, o que dejó de cumplirla. Sin localidades, la ficha muestra «Territorio sin informar»: no significa que atienda todo Pilar.
 - Los formularios piden no escribir datos de estudiantes, de familias ni contactos personales. El servidor no los detecta: los cuida quien revisa ([ADR 14](docs/adr/0014-datos-personales-en-las-propuestas.md)).
 
 ### Revisar una propuesta
@@ -79,7 +80,7 @@ Con rol de revisión o administración, «Mi cuenta» lleva a «Revisar propuest
 - **Pedir datos** se la devuelve a quien la envió, que la completa desde «Mis propuestas».
 - **Rechazar** pide un motivo de una lista. Si es «contiene datos de una persona», se borra lo que decía.
 
-El valor anterior no se pierde: un dato queda en la ficha como descartado, y un nombre, un tipo, una localidad o una gestión quedan en el historial. Corregir la localidad no cambia la dirección ni el punto del mapa.
+El valor anterior no se pierde: un dato o una función quedan en la ficha como descartados, y un nombre, un tipo, una localidad o una gestión quedan en el historial. Corregir la localidad no cambia la dirección ni el punto del mapa.
 
 La propuesta propia la aprueba otra persona, salvo que quien la envió represente a esa institución. Un alta, siempre otra persona.
 
@@ -158,10 +159,10 @@ Crea una base temporal en Docker, que se borra al terminar. Arranca en <http://l
 | Ruta | Respuesta | Filtros opcionales |
 | --- | --- | --- |
 | `GET /api/v1/instituciones` | Listado ordenado por nombre | `q`, `localidad`, `tipo`, `necesidad`, `recursero`, `conPunto` |
-| `GET /api/v1/instituciones/{id}` | Ficha completa: contactos, horarios y demás datos, con su fuente, su fecha y su vigencia | |
+| `GET /api/v1/instituciones/{id}` | Ficha completa: funciones con su territorio, contactos, horarios y demás datos, con su fuente, su fecha y su vigencia | |
 | `GET /api/v1/instituciones/{id}/red` | Red cercana de una institución | `alcance` (`localidad` o `radio`), `tipo`, `necesidad`, `recursero` |
 | `GET /api/v1/red` | Red de una localidad o de todo el partido | `localidad`, `tipo`, `necesidad`, `recursero` |
-| `GET /api/v1/catalogos` | Valores posibles de los filtros | |
+| `GET /api/v1/catalogos` | Valores posibles de los filtros y, en `funcionesAsignables`, todas las funciones que se pueden proponer | |
 | `GET /api/v1/localidades` | Perímetros en GeoJSON, `null` si no se cargaron | |
 
 Las de cuentas:
@@ -177,7 +178,7 @@ Las de propuestas:
 
 | Ruta | Quién | Para qué |
 | --- | --- | --- |
-| `POST /api/v1/propuestas` | Con cuenta | Enviar un alta, una corrección o un aviso |
+| `POST /api/v1/propuestas` | Con cuenta | Enviar un alta, una corrección, un aviso o un cambio de función |
 | `GET /api/v1/propuestas/mias` | Con cuenta | Ver las propias y su estado |
 | `GET /api/v1/propuestas/{id}` | Quien la envió y quienes revisan | Ver el detalle. Para los demás, 404 |
 | `POST /api/v1/propuestas/{id}/respuesta` | Quien la envió | Completar los datos pedidos: vuelve a pendiente |
@@ -333,6 +334,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 - **Red esencial:** quienes cumplen una función marcada como siempre visible. Una sede es principal si es la primera en al menos una de esas funciones: la más cercana, cuando se puede medir.
 - **Atención:** una institución en una sede. La principal la ubica en la consulta. Una sede puede alojar a varias instituciones.
 - **Cobertura:** qué función se cumple en una atención y para qué localidades. Sin localidades, el territorio no está informado: no significa «todo Pilar».
+- **Respaldo:** la función a la que se recurre donde nadie cumple otra. El de Servicio Local es Servicio Zonal.
 - **Alcance:** hasta dónde llega una consulta: la localidad, un radio en kilómetros o todo el partido.
 
 ### Reglas y pruebas
@@ -351,6 +353,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 | RF-25 | Cada cambio guarda fecha, autor, revisor y su rol, fuente, valor anterior y valor nuevo. No se edita ni se borra. | `RevisionTest.aprobarCorreccion`, `EsquemaTest.historialIntacto` |
 | RF-26 | El servidor decide qué puede cada rol, también si se llama a la API sin la web. | `PermisosTest` |
 | RF-28 | Cada dato tiene una vigencia: confirmado, por confirmar o descartado. | `DirectorioEnArchivoTest.datosConFuente` |
+| RF-30 | Cada función que cumple una institución dice para qué localidades, o que no está informado. Se cambia con una propuesta. | `RevisionTest.cambiosDeCobertura`, `RevisionTest.coberturaModificada`, `FichaTest.funcionesDeLasCoberturas` |
 | RF-36 | Se puede avisar que un dato no funciona. Al aprobarse, queda descartado. | `RevisionTest.aprobarAviso` |
 
 `ParidadConMvpTest` comprueba RF-03, RF-04, RF-07 y RF-12 contra las respuestas del MVP, y `ParidadPorHttpTest` repite los casos a través de la API.

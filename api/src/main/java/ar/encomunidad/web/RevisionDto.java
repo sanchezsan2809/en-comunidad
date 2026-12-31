@@ -4,14 +4,17 @@ import ar.encomunidad.auditoria.Cambio;
 import ar.encomunidad.cuentas.Rol;
 import ar.encomunidad.cuentas.Usuario;
 import ar.encomunidad.directorio.Campo;
+import ar.encomunidad.directorio.Cobertura;
 import ar.encomunidad.directorio.Ficha;
 import ar.encomunidad.directorio.Vigencia;
 import ar.encomunidad.propuestas.Contenido.Alta;
+import ar.encomunidad.propuestas.Contenido.CambioDeCobertura;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeAtributo;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeDato;
 import ar.encomunidad.propuestas.MotivoDeRechazo;
 import ar.encomunidad.propuestas.Propuesta;
 import ar.encomunidad.propuestas.RevisionDePropuestas.Decision;
+import ar.encomunidad.web.FichaDto.CoberturaDto;
 import ar.encomunidad.web.FichaDto.DatoDto;
 import ar.encomunidad.web.FichaDto.FuenteDto;
 import ar.encomunidad.web.UsuarioDto.Representada;
@@ -42,6 +45,8 @@ final class RevisionDto {
             @Schema(description = "En DATO, el que se reemplaza o, si no reemplaza a ninguno, los vigentes del mismo campo. "
                     + "En AVISO, el que no funciona") List<DatoDto> actuales,
             @Schema(nullable = true, description = "En ATRIBUTO, lo que dice la ficha ahora") String valorActual,
+            @Schema(description = "En COBERTURA, la que dice la ficha ahora. null si no cumple esa función",
+                    types = {"object", "null"}) CoberturaDto coberturaActual,
             @Schema(description = "En ALTA, las que ya están y se llaman igual") List<Representada> mismoNombre) {
 
         /** @param fichas todas, para encontrar las del mismo nombre */
@@ -54,11 +59,14 @@ final class RevisionDto {
                     .map(DatoDto::de).toList();
             String actual = p.contenido() instanceof CorreccionDeAtributo c
                     ? ficha.flatMap(c.atributo()::de).orElse(null) : null;
+            CoberturaDto cobertura = p.contenido() instanceof CambioDeCobertura c
+                    ? ficha.flatMap(f -> f.cobertura(c.funcion())).filter(Cobertura::estaVigente).map(CoberturaDto::de).orElse(null)
+                    : null;
             List<Representada> iguales = !(p.contenido() instanceof Alta alta) ? List.of() : fichas.values().stream()
                     .filter(f -> f.seLlama(alta.nombre()))
                     .map(f -> new Representada(f.institucion().id(), f.institucion().nombre())).toList();
             return new PorRevisarDto(propuesta, correos.get(p.autor()), p.autor().equals(quien.id()), p.laPuedeAprobar(quien),
-                    tieneContactos(p), actuales, actual, iguales);
+                    tieneContactos(p), actuales, actual, cobertura, iguales);
         }
 
 
@@ -74,7 +82,7 @@ final class RevisionDto {
     @Schema(name = AprobacionDto.NOMBRE, requiredProperties = "version")
     record AprobacionDto(
             Long version,
-            @Schema(description = "CONFIRMADO solo si se comprobó con la institución. Obligatoria salvo en AVISO",
+            @Schema(description = "CONFIRMADO solo si se comprobó con la institución. Obligatoria salvo en AVISO y al retirar una función",
                     allowableValues = {"CONFIRMADO", "POR_CONFIRMAR"}) Vigencia.Estado vigencia,
             @Schema(description = "Obligatorio si tiene contactos") Boolean contactoInstitucional) {
 
@@ -108,7 +116,7 @@ final class RevisionDto {
     record CambioDto(
             UUID id,
             Instant fecha,
-            @Schema(description = "ALTA, un campo o un atributo") String que,
+            @Schema(description = "ALTA, COBERTURA, un campo o un atributo") String que,
             @Schema(nullable = true) String valorAnterior,
             @Schema(nullable = true, description = "null si solo se descartó") String valorNuevo,
             Vigencia.Estado vigencia,

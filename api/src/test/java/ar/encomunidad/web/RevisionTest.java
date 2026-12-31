@@ -303,11 +303,135 @@ class RevisionTest {
         assertEquals(400, revisora.pedir("GET", RUTA + "?estado=OTRO").estado());
     }
 
+    @Test
+    @DisplayName("RF-30: una función se asigna, cambia de territorio, se retira y se vuelve a asignar")
+    void cambiosDeCobertura() throws Exception {
+        String institucion = alta("HORARIO", "Lunes de 9 a 10");
+        Map<String, Object> decision = Map.of("vigencia", "CONFIRMADO");
+        JsonNode asignar = enviar(autora, cobertura(institucion, false));
+        assertTrue(asignar.get("anterior").isNull());
+        assertTrue(ficha(institucion).get("coberturas").isEmpty(), "enviarla no la publica");
+        assertEquals("dato-invalido", aprobar(asignar, Map.of()).codigo());
+        assertEquals(200, aprobar(asignar, decision).estado());
+        JsonNode cobertura = ficha(institucion).at("/coberturas/0");
+        assertEquals("servicio-local", cobertura.at("/funcion/codigo").asString());
+        assertEquals("Guía ficticia", cobertura.at("/fuente/nombre").asString());
+        assertEquals("CONFIRMADO", cobertura.at("/vigencia/estado").asString());
+        assertCambio(institucion, null, "Servicio Local: territorio sin informar");
+
+        // Un territorio que comparte una localidad con el anterior.
+        for (List<String> localidades : List.of(List.of("Sur", "Norte"), List.of("Norte", "Centro"))) {
+            assertEquals(200, aprobar(enviar(autora, cobertura(institucion, false, localidades.toArray(String[]::new))),
+                    decision).estado());
+            assertEquals(localidades.stream().sorted().toList(), localidades(institucion));
+        }
+        assertCambio(institucion, "Servicio Local: Norte, Sur", "Servicio Local: Centro, Norte");
+        assertEquals("servicio-local", ficha(institucion).at("/institucion/funciones/0/codigo").asString());
+
+        // Al retirarla no hay vigencia que elegir, y queda como antecedente.
+        JsonNode retirar = enviar(autora, cobertura(institucion, true));
+        assertEquals("Servicio Local: Centro, Norte", retirar.get("anterior").asString());
+        assertEquals(200, aprobar(retirar, Map.of()).estado());
+        assertTrue(ficha(institucion).at("/institucion/funciones").isEmpty());
+        assertEquals("DESCARTADO", ficha(institucion).at("/coberturas/0/vigencia/estado").asString());
+        assertCambio(institucion, "Servicio Local: Centro, Norte", null);
+
+        // Volver a asignarla actualiza la misma fila: es única por atención y función.
+        assertEquals(200, aprobar(enviar(autora, cobertura(institucion, false, "Sur")), Map.of("vigencia", "POR_CONFIRMAR")).estado());
+        assertEquals(1, ficha(institucion).get("coberturas").size());
+        assertEquals(List.of("Sur"), localidades(institucion));
+        assertTrue(ficha(institucion).at("/coberturas/0/vigencia/desde").isNull());
+        assertCambio(institucion, null, "Servicio Local: Sur");
+    }
+
+    @Test
+    @DisplayName("Si la cobertura cambió después de enviada la propuesta, responde 409. Otra función no molesta")
+    void coberturaModificada() throws Exception {
+        String institucion = alta("HORARIO", "Lunes de 9 a 10");
+        Map<String, Object> decision = Map.of("vigencia", "CONFIRMADO");
+        JsonNode primera = enviar(autora, cobertura(institucion, false, "Norte"));
+        JsonNode segunda = enviar(autora, cobertura(institucion, false, "Sur"));
+        Map<String, Object> deOtra = Map.of("clase", "COBERTURA", "institucion", institucion, "fuente", DOCUMENTO,
+                "cobertura", Map.of("funcion", "salud-mental-y-consumos", "localidades", List.of(), "retira", false));
+        JsonNode otra = enviar(autora, deOtra);
+        assertEquals(200, aprobar(primera, decision).estado());
+        JsonNode retiro = enviar(autora, cobertura(institucion, true));
+        JsonNode cambia = enviar(autora, cobertura(institucion, false, "Norte", "Sur"));
+        assertEquals("dato-modificado", aprobar(segunda, decision).codigo());
+        assertEquals(200, aprobar(otra, decision).estado());
+        assertEquals(200, aprobar(cambia, decision).estado());
+        Respuesta r = aprobar(retiro, Map.of());
+        assertEquals(409, r.estado());
+        assertEquals("dato-modificado", r.codigo());
+        assertEquals(List.of("Norte", "Sur"), localidades(institucion));
+    }
+
+    @Test
+    @DisplayName("Si no se puede registrar el historial, la cobertura y su territorio quedan como estaban")
+    void coberturaTodoONada() throws Exception {
+        String institucion = alta("HORARIO", "Lunes de 9 a 10");
+        assertEquals(200, aprobar(enviar(autora, cobertura(institucion, false, "Norte")), Map.of("vigencia", "CONFIRMADO")).estado());
+        JsonNode p = enviar(autora, cobertura(institucion, false, "Sur"));
+        String antes = ficha(institucion).toString();
+        base.execute("alter table cambio add constraint falla check (valor_nuevo <> 'Servicio Local: Sur')");
+        try {
+            assertEquals(500, aprobar(p, Map.of("vigencia", "CONFIRMADO")).estado());
+        } finally {
+            base.execute("alter table cambio drop constraint falla");
+        }
+        assertEquals(antes, ficha(institucion).toString());
+    }
+
+    @Test
+    @DisplayName("Un alta con función la publica con su territorio, y deja un solo cambio")
+    void altaConFuncion() throws Exception {
+        String nombre = "Institución " + UUID.randomUUID() + " (ficticia)";
+        JsonNode p = enviar(autora, conFuncion(nombre, "Norte", "Sur"));
+        assertEquals("servicio-local", p.at("/alta/cobertura/funcion").asString());
+        assertEquals(200, aprobar(p, Map.of("vigencia", "POR_CONFIRMAR")).estado());
+        String institucion = buscar(nombre);
+        assertEquals(List.of("Norte", "Sur"), localidades(institucion));
+        assertEquals("Guía ficticia", ficha(institucion).at("/coberturas/0/fuente/nombre").asString());
+        assertEquals(1, historial(institucion).get("cambios").size());
+    }
+
+    @Test
+    @DisplayName("Al rechazar por datos de una persona se borra también la cobertura propuesta (ADR 14)")
+    void borrarCobertura() throws Exception {
+        String institucion = alta("HORARIO", "Lunes de 9 a 10");
+        for (Map<String, Object> cuerpo : List.of(cobertura(institucion, false, "Norte"), conFuncion("Nueva (ficticia)", "Sur"))) {
+            JsonNode p = enviar(autora, cuerpo);
+            assertEquals(200, resolver(revisora, p, "rechazo", Map.of("version", 0, "motivo", "DATOS_DE_UNA_PERSONA")).estado());
+            assertEquals(1, base.queryForObject("select count(*) from propuesta where id = ?::uuid"
+                    + " and num_nonnulls(funcion, localidades, retira, valor_visto) = 0", Integer.class, p.get("id").asString()));
+            JsonNode borrada = enLaBandeja(p, "RECHAZADA").get("propuesta");
+            assertEquals("BORRADA", borrada.get("clase").asString());
+            assertTrue(borrada.get("cobertura").isNull());
+        }
+    }
+
+    @Test
+    @DisplayName("La bandeja trae la cobertura que dice la ficha ahora, y null si no cumple la función")
+    void coberturaEnLaBandeja() throws Exception {
+        String institucion = alta("HORARIO", "Lunes de 9 a 10");
+        JsonNode primera = enviar(autora, cobertura(institucion, false, "Norte"));
+        assertTrue(enLaBandeja(primera, "PENDIENTE").get("coberturaActual").isNull());
+        assertEquals(200, aprobar(primera, Map.of("vigencia", "POR_CONFIRMAR")).estado());
+        JsonNode segunda = enLaBandeja(enviar(autora, cobertura(institucion, false, "Norte", "Sur")), "PENDIENTE");
+        assertEquals("Norte", segunda.at("/coberturaActual/localidades/0").asString());
+        assertEquals(2, segunda.at("/propuesta/cobertura/localidades").size());
+        assertFalse(segunda.get("tieneContactos").asBoolean());
+    }
+
     /** Crea su propia institución: así ninguna prueba depende de lo que publicó otra. */
     private String alta(String campo, String valor) throws Exception {
         String nombre = "Institución " + UUID.randomUUID() + " (ficticia)";
         JsonNode p = enviar(autora, cuerpoDeAlta(nombre, campo, valor));
         assertEquals(200, aprobar(p, Map.of("vigencia", "POR_CONFIRMAR", "contactoInstitucional", true)).estado());
+        return buscar(nombre);
+    }
+
+    private String buscar(String nombre) throws Exception {
         for (JsonNode i : revisora.pedir("GET", "/api/v1/instituciones?conPunto=false").cuerpo().get("instituciones")) {
             if (i.get("nombre").asString().equals(nombre)) {
                 return i.get("id").asString();
@@ -397,6 +521,35 @@ class RevisionTest {
 
     private static Map<String, Object> atributo(String institucion, String atributo, String valor) {
         return Map.of("clase", "ATRIBUTO", "institucion", institucion, "atributo", atributo, "valor", valor, "fuente", DOCUMENTO);
+    }
+
+    /** De la función «Servicio Local». */
+    private static Map<String, Object> cobertura(String institucion, boolean retira, String... localidades) {
+        return Map.of("clase", "COBERTURA", "institucion", institucion, "fuente", DOCUMENTO, "cobertura",
+                Map.of("funcion", "servicio-local", "localidades", List.of(localidades), "retira", retira));
+    }
+
+    private static Map<String, Object> conFuncion(String nombre, String... localidades) {
+        return Map.of("clase", "ALTA", "fuente", DOCUMENTO, "alta", Map.of("nombre", nombre, "localidad", "Norte", "tipo", "Salud",
+                "datos", List.of(), "cobertura", Map.of("funcion", "servicio-local", "localidades", List.of(localidades))));
+    }
+
+    private List<String> localidades(String institucion) throws Exception {
+        List<String> nombres = new ArrayList<>();
+        for (JsonNode c : ficha(institucion).get("coberturas")) {
+            if (c.at("/funcion/codigo").asString().equals("servicio-local")) {
+                c.get("localidades").forEach(l -> nombres.add(l.asString()));
+            }
+        }
+        return nombres;
+    }
+
+    /** Busca entre todos: el orden depende del reloj. */
+    private void assertCambio(String institucion, String anterior, String nuevo) throws Exception {
+        List<String> cambios = new ArrayList<>();
+        historial(institucion).get("cambios").forEach(c -> cambios.add(c.get("que").asString() + " | "
+                + c.get("valorAnterior").asString(null) + " | " + c.get("valorNuevo").asString(null)));
+        assertTrue(cambios.contains("COBERTURA | " + anterior + " | " + nuevo), cambios.toString());
     }
 
     private static Map<String, Object> aviso(String institucion, JsonNode dato) {

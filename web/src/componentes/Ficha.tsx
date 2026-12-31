@@ -115,6 +115,15 @@ export function Ficha(props: Props) {
             >
               Proponer una corrección
             </button>
+            <button
+              type="button"
+              className="save-effector"
+              onClick={() => {
+                alProponer({ clase: 'COBERTURA', ficha })
+              }}
+            >
+              Proponer un cambio de función
+            </button>
           </div>
           {revisa && <HistorialDeLaFicha key={institucion.id} institucion={institucion.id} />}
         </>

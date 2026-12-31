@@ -3,6 +3,7 @@ package ar.encomunidad.web;
 import static ar.encomunidad.web.Numeros.id;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -104,7 +105,12 @@ class ApiDeLecturaTest {
                 .andExpect(jsonPath("$.institucion.funciones", hasSize(1)))
                 .andExpect(jsonPath("$.institucion.funciones[0].codigo").value("desarrollo-social"))
                 .andExpect(jsonPath("$.institucion.funciones[0].nombre").value("Desarrollo social"))
-                .andExpect(jsonPath("$.institucion.funciones[0].siempreVisible").value(true));
+                .andExpect(jsonPath("$.institucion.funciones[0].siempreVisible").value(true))
+                .andExpect(jsonPath("$.coberturas", hasSize(1)))
+                .andExpect(jsonPath("$.coberturas[0].funcion.codigo").value("desarrollo-social"))
+                .andExpect(jsonPath("$.coberturas[0].localidades", hasSize(0)))
+                .andExpect(jsonPath("$.coberturas[0].fuente").value(nullValue()))
+                .andExpect(jsonPath("$.coberturas[0].vigencia.estado").value("POR_CONFIRMAR"));
     }
 
     @ParameterizedTest
@@ -167,7 +173,10 @@ class ApiDeLecturaTest {
                 .andExpect(jsonPath("$.recurseros[*].clave", contains("delviso", "villarosa", "derqui")))
                 .andExpect(jsonPath("$.recurseros[2].anio").value(nullValue()))
                 .andExpect(jsonPath("$.funciones[*].codigo", contains("cultura", "desarrollo-social", "ninez")))
-                .andExpect(jsonPath("$.funciones[*].nombre", contains("Cultura", "Desarrollo social", "Niñez")));
+                .andExpect(jsonPath("$.funciones[*].nombre", contains("Cultura", "Desarrollo social", "Niñez")))
+                // Las que no cumple nadie van aparte: no sirven para filtrar ni para mostrar.
+                .andExpect(jsonPath("$.funcionesAsignables", hasSize(9)))
+                .andExpect(jsonPath("$.funcionesAsignables[*].codigo", hasItem("servicio-local")));
     }
 
     @Test
@@ -215,7 +224,8 @@ class ApiDeLecturaTest {
     void camposDeLaFicha() throws Exception {
         for (Ficha f : directorio.fichas()) {
             JsonNode ficha = leer("/api/v1/instituciones/{id}", f.institucion().id());
-            campos(ficha, "institucion", "fuentes", "revisada", "datos");
+            campos(ficha, "institucion", "fuentes", "revisada", "datos", "coberturas");
+            ficha.get("coberturas").forEach(c -> campos(c, "funcion", "localidades", "fuente", "vigencia"));
             ficha.get("fuentes").forEach(fuente -> campos(fuente, "nombre", "enlace", "fecha"));
             int cantidad = 0;
             for (JsonNode grupo : ficha.get("datos")) {

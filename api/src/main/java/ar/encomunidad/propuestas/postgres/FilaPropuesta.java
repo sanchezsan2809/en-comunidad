@@ -23,12 +23,12 @@ import java.util.UUID;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 
-/** Una sola tabla para los cuatro contenidos: cada clase usa sus columnas, y la base comprueba que sean esas. */
+/** Una sola tabla para todos los contenidos: cada clase usa sus columnas, y la base comprueba que sean esas. */
 @Entity(name = "FilaPropuesta")
 @Table(name = "propuesta")
 class FilaPropuesta {
 
-    enum Clase { ALTA, DATO, ATRIBUTO, AVISO }
+    enum Clase { ALTA, DATO, ATRIBUTO, AVISO, COBERTURA }
 
     @Id
     UUID id;
@@ -52,6 +52,10 @@ class FilaPropuesta {
     String localidad;
     String tipo;
     String direccion;
+    String funcion;
+    /** Vacías si el territorio no está informado, {@code null} si no hay una función. */
+    String[] localidades;
+    Boolean retira;
     @Column(name = "fuente_nombre")
     String fuenteNombre;
     @Column(name = "fuente_enlace")

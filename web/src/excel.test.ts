@@ -11,6 +11,7 @@ const conTelefono = (cambios: Partial<Dato>, institucion = CEIBOS): Ficha => ({
   institucion,
   fuentes: [],
   revisada: null,
+  coberturas: [],
   datos: [
     {
       campo: 'TELEFONO',
@@ -61,7 +62,7 @@ describe('Excel de «Mi red»', () => {
       expect(formato).toContain('numFmtId="49"')
       return { encabezado: fila === '1', negrita: fuentes[Number(/fontId="(\d+)"/.exec(formato)?.[1] ?? 0)] }
     })
-    expect(celdas).toHaveLength(8 * 14)
+    expect(celdas).toHaveLength(9 * 14)
     expect(celdas.filter((c) => c.negrita !== c.encabezado)).toEqual([])
     expect(hoja).toMatch(/<pane [^>]*ySplit="1"[^>]*state="frozen"/)
     const anchos = [...hoja.matchAll(/<col [^>]*width="(\d+)"/g)].map(([, ancho]) => Number(ancho))
@@ -77,6 +78,7 @@ describe('Excel de «Mi red»', () => {
     const guia = ['Guía ficticia', '2024', '']
     const { filas } = await abrir(elegida(ficha(TREBOL)))
     expect(filas.slice(1)).toEqual([
+      fila('Función en la red', 'Servicio Local: Norte', 'Por confirmar', '', ...guia, ''),
       fila('Teléfono', '0230-400-0001', 'Descartado', '', ...guia, ''),
       fila('Teléfono', '0230-400-0002', 'Confirmado', '2026-12-01', ...sitio, ''),
       fila('Teléfono', '0230-400-0003', 'Por confirmar', '', 'Sin informar', '', '', 'Solo por la mañana.'),

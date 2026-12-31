@@ -10,15 +10,19 @@ import {
   NOMBRE_DE_ATRIBUTO,
   NOMBRE_DE_CAMPO,
   NOMBRE_DE_GESTION,
+  nombreDeFuncion,
   textoDeFecha,
+  textoDeTerritorio,
 } from '../textos'
 import { useSesion } from '../sesion'
+import { Localidades } from './CamposDeCobertura'
 import { AreaDeTexto, Campo, Formulario, Opciones } from './Formulario'
 
 /** Sobre qué es la propuesta. Al responder sale de la que ya se envió, y no se puede cambiar. */
 export type Tema =
   | { clase: 'ALTA' }
   | { clase: 'CORRECCION'; ficha: Ficha }
+  | { clase: 'COBERTURA'; ficha: Ficha }
   | { clase: 'AVISO'; ficha: Ficha; campo: CampoDeFicha; dato: string; valor: string }
 
 interface Props {
@@ -45,6 +49,7 @@ export function FormularioDePropuesta({ tema, catalogos, alEnviar }: Props) {
     <div ref={cuerpo}>
       {tema.clase === 'ALTA' && <FormularioDeAlta catalogos={catalogos} alMandar={mandar} />}
       {tema.clase === 'CORRECCION' && <FormularioDeCorreccion ficha={tema.ficha} catalogos={catalogos} alMandar={mandar} />}
+      {tema.clase === 'COBERTURA' && <FormularioDeCobertura ficha={tema.ficha} catalogos={catalogos} alMandar={mandar} />}
       {tema.clase === 'AVISO' && (
         <Formulario
           boton="Avisar que no funciona"
@@ -74,6 +79,9 @@ export function FormularioDeRespuesta(props: { propuesta: Propuesta; catalogos: 
 
   if (propuesta.clase === 'ALTA') {
     return <FormularioDeAlta previa={propuesta} catalogos={catalogos} alMandar={mandar} />
+  }
+  if (propuesta.clase === 'COBERTURA') {
+    return <FormularioDeCobertura previa={propuesta} catalogos={catalogos} alMandar={mandar} />
   }
   return propuesta.clase === 'AVISO' ? (
     <RespuestaAUnAviso alMandar={(respuesta) => mandar({ clase: 'AVISO', dato: propuesta.dato ?? '', respuesta })} />
@@ -160,6 +168,73 @@ function FormularioDeCorreccion({ ficha, previa, catalogos, alMandar }: Correcci
   )
 }
 
+/** Sobre una función que ya cumple hay que decir qué pasó. Una nueva solo se puede sumar. */
+function FormularioDeCobertura({ ficha, previa, catalogos, alMandar }: CorreccionProps) {
+  const [funcion, setFuncion] = useState(previa?.cobertura?.funcion ?? '')
+  const [retira, setRetira] = useState(previa?.cobertura?.retira ? 'si' : '')
+  const [localidades, setLocalidades] = useState(previa?.cobertura?.localidades ?? [])
+  const [fuente, setFuente] = useState(() => fuenteInicial(previa))
+  const [respuesta, setRespuesta] = useState('')
+  const cumplidas = ficha?.coberturas.filter((c) => c.vigencia.estado !== 'DESCARTADO') ?? []
+  const actual = cumplidas.find((c) => c.funcion.codigo === funcion)
+
+  return (
+    <Formulario
+      boton={previa ? 'Enviar la respuesta' : 'Enviar la propuesta'}
+      alEnviar={() =>
+        alMandar({
+          clase: 'COBERTURA',
+          ...(ficha && { institucion: ficha.institucion.id }),
+          cobertura: { funcion, localidades: retira === 'si' ? [] : localidades, retira: retira === 'si' },
+          fuente: aFuente(fuente),
+          ...(previa && { respuesta }),
+        })
+      }
+    >
+      <Advertencia />
+      {previa ? (
+        <>
+          <p>
+            Función: <strong>{nombreDeFuncion(funcion, catalogos)}</strong>
+          </p>
+          <Respuesta valor={respuesta} alEscribir={setRespuesta} />
+        </>
+      ) : (
+        <Opciones
+          etiqueta="Función"
+          valor={funcion}
+          alElegir={(nueva) => {
+            setFuncion(nueva)
+            setRetira('')
+            setLocalidades(cumplidas.find((c) => c.funcion.codigo === nueva)?.localidades ?? [])
+          }}
+          opciones={(catalogos?.funcionesAsignables ?? []).map((f) => [f.codigo, f.nombre])}
+        />
+      )}
+      {!previa && funcion && (
+        <p className="small">
+          {actual ? `Ahora dice: ${textoDeTerritorio(actual.localidades)}` : 'La ficha no dice que cumpla esta función.'}
+        </p>
+      )}
+      {actual && (
+        <Opciones
+          etiqueta="Qué cambió"
+          valor={retira}
+          alElegir={setRetira}
+          opciones={[
+            ['no', 'Las localidades que atiende'],
+            ['si', 'Dejó de cumplir esta función'],
+          ]}
+        />
+      )}
+      {funcion && retira !== 'si' && (
+        <Localidades todas={catalogos?.localidades ?? []} marcadas={localidades} alMarcar={setLocalidades} />
+      )}
+      <DatosDeLaFuente fuente={fuente} alCambiar={setFuente} />
+    </Formulario>
+  )
+}
+
 function valorActual({ institucion }: Ficha, atributo: Atributo): string {
   switch (atributo) {
     case 'NOMBRE':
@@ -237,6 +312,8 @@ function FormularioDeAlta({ previa, catalogos, alMandar }: Omit<CorreccionProps,
   const [datos, setDatos] = useState<DatosDelAlta>(() =>
     Object.fromEntries(alta?.datos.map((d) => [d.campo, d.valor]) ?? []),
   )
+  const [funcion, setFuncion] = useState(alta?.cobertura?.funcion ?? '')
+  const [atiende, setAtiende] = useState(alta?.cobertura?.localidades ?? [])
   const [fuente, setFuente] = useState(() => fuenteInicial(previa))
   const [respuesta, setRespuesta] = useState('')
 
@@ -252,6 +329,7 @@ function FormularioDeAlta({ previa, catalogos, alMandar }: Omit<CorreccionProps,
           const valor = datos[campo]?.trim()
           return valor ? [{ campo, valor }] : []
         }),
+        cobertura: funcion ? { funcion, localidades: atiende, retira: false } : null,
       },
       fuente: aFuente(fuente),
       ...(previa && { respuesta }),
@@ -290,6 +368,17 @@ function FormularioDeAlta({ previa, catalogos, alMandar }: Omit<CorreccionProps,
           />
         ))}
       </fieldset>
+      <Opciones
+        etiqueta="Función en la red (opcional)"
+        valor={funcion}
+        ninguna="Ninguna o no lo sé"
+        alElegir={(nueva) => {
+          setFuncion(nueva)
+          setAtiende([])
+        }}
+        opciones={(catalogos?.funcionesAsignables ?? []).map((f) => [f.codigo, f.nombre])}
+      />
+      {funcion && <Localidades todas={catalogos?.localidades ?? []} marcadas={atiende} alMarcar={setAtiende} />}
       <DatosDeLaFuente fuente={fuente} alCambiar={setFuente} />
     </Formulario>
   )

@@ -138,6 +138,16 @@ class PropuestasTest {
                 alta(Map.of("nombre", "X", "localidad", "Norte", "tipo", "Salud", "datos",
                         List.of(Map.of("campo", "HORARIO", "valor", "a"), Map.of("campo", "HORARIO", "valor", "b")))),
                 altaConInstitucion,
+                Map.of("clase", "COBERTURA", "institucion", Numeros.id("0"), "fuente", DOCUMENTO),
+                cobertura("0", Map.of("localidades", List.of(), "retira", false)),
+                cobertura("0", Map.of("funcion", "inventada", "retira", false)),
+                cobertura("0", Map.of("funcion", "servicio-local", "localidades", List.of("Oeste"))),
+                cobertura("0", Map.of("funcion", "servicio-local", "localidades", List.of(" "))),
+                // No la cumple, así que no se puede retirar. La otra ya la cumple, sin territorio informado.
+                cobertura("0", Map.of("funcion", "servicio-local", "retira", true)),
+                cobertura("0", Map.of("funcion", "ninez", "localidades", List.of())),
+                cobertura("0", Map.of("funcion", "ninez", "localidades", List.of("Norte"), "retira", true)),
+                alta(Map.of("nombre", "X", "localidad", "Norte", "tipo", "Salud", "cobertura", Map.of("funcion", "inventada"))),
                 Map.of("clase", "DATO", "institucion", UUID.randomUUID().toString(), "campo", "TELEFONO", "valor", "107", "fuente", DOCUMENTO),
                 Map.of());
         for (Map<String, Object> caso : casos) {
@@ -190,6 +200,24 @@ class PropuestasTest {
         assertEquals("Lunes de 9 a 11", r.cuerpo().get("valor").asString());
         assertEquals("Lo dice en la página 3.", r.cuerpo().get("respuesta").asString());
         assertEquals(r.cuerpo(), autora.pedir("GET", RUTA + "/" + id).cuerpo());
+    }
+
+    @Test
+    @DisplayName("Con datos pedidos se corrige el territorio de una función, no la función ni si se retira")
+    void responderCobertura() throws Exception {
+        String id = enviar(cobertura("0", Map.of("funcion", "ninez", "localidades", List.of("Norte")))).cuerpo()
+                .get("id").asString();
+        pedirDatos(id);
+        for (Map<String, Object> otroTema : List.<Map<String, Object>>of(Map.of("funcion", "cultura", "localidades", List.of("Norte")),
+                Map.of("funcion", "ninez", "retira", true))) {
+            assertEquals("dato-invalido",
+                    autora.pedir("POST", RUTA + "/" + id + "/respuesta", cobertura("0", otroTema)).codigo());
+        }
+        Respuesta r = autora.pedir("POST", RUTA + "/" + id + "/respuesta",
+                cobertura("0", Map.of("funcion", "ninez", "localidades", List.of("Sur", "Centro"))));
+        assertEquals(200, r.estado());
+        assertEquals("[\"Centro\",\"Sur\"]", r.cuerpo().at("/cobertura/localidades").toString());
+        assertEquals("Niñez: territorio sin informar", r.cuerpo().get("anterior").asString());
     }
 
     @Test
@@ -270,6 +298,10 @@ class PropuestasTest {
 
     private static Map<String, Object> atributo(String numero, String atributo, String valor) {
         return Map.of("clase", "ATRIBUTO", "institucion", Numeros.id(numero), "atributo", atributo, "valor", valor, "fuente", DOCUMENTO);
+    }
+
+    private static Map<String, Object> cobertura(String numero, Map<String, Object> cobertura) {
+        return Map.of("clase", "COBERTURA", "institucion", Numeros.id(numero), "cobertura", cobertura, "fuente", DOCUMENTO);
     }
 
     private static Map<String, Object> aviso(String numero, JsonNode dato) {

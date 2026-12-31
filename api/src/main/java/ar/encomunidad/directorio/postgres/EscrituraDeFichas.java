@@ -1,15 +1,16 @@
 package ar.encomunidad.directorio.postgres;
 
 import ar.encomunidad.directorio.Atencion;
+import ar.encomunidad.directorio.Cobertura;
 import ar.encomunidad.directorio.Dato;
 import ar.encomunidad.directorio.Fecha;
 import ar.encomunidad.directorio.Ficha;
 import ar.encomunidad.directorio.Fuente;
 import ar.encomunidad.directorio.Sede;
-import ar.encomunidad.directorio.Vigencia;
 import ar.encomunidad.directorio.postgres.Filas.ClaveDeAsignacion;
 import ar.encomunidad.directorio.postgres.Filas.ClaveDeNecesidad;
 import ar.encomunidad.directorio.postgres.Filas.ClaveDeRecursero;
+import ar.encomunidad.directorio.postgres.Filas.ClaveDeTerritorio;
 import ar.encomunidad.directorio.postgres.Filas.FilaAlias;
 import ar.encomunidad.directorio.postgres.Filas.FilaAsignacion;
 import ar.encomunidad.directorio.postgres.Filas.FilaAtencion;
@@ -21,15 +22,19 @@ import ar.encomunidad.directorio.postgres.Filas.FilaInstitucion;
 import ar.encomunidad.directorio.postgres.Filas.FilaNecesidad;
 import ar.encomunidad.directorio.postgres.Filas.FilaRecurseroDeInstitucion;
 import ar.encomunidad.directorio.postgres.Filas.FilaSede;
+import ar.encomunidad.directorio.postgres.Filas.FilaTerritorio;
 import ar.encomunidad.directorio.postgres.Filas.Posicion;
 import ar.encomunidad.red.Coordenada;
-import ar.encomunidad.red.Funcion;
 import ar.encomunidad.red.Institucion;
 import ar.encomunidad.red.Localidad;
 import jakarta.persistence.EntityManager;
 import java.net.URI;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /** Guarda fichas completas. La usan la carga inicial y las altas que se aprueban. */
@@ -59,6 +64,7 @@ class EscrituraDeFichas {
         guardarAtenciones(id, ficha);
         guardarRelaciones(id, ficha, fuentes);
         ficha.datos().forEach(d -> guardarDato(id, d, fuentes));
+        ficha.coberturas().forEach(c -> guardarCobertura(c, fuentes));
     }
 
     void guardarDato(UUID institucion, Dato d, Function<Fuente, UUID> fuentes) {
@@ -72,6 +78,36 @@ class EscrituraDeFichas {
         fila.vigenciaDesde = d.vigencia().desde().map(Fecha::iso).orElse(null);
         fila.aclaracion = d.aclaracion().orElse(null);
         base.persist(fila);
+    }
+
+    /** La reemplaza si ya está: hay una sola por atención y función. */
+    void guardarCobertura(Cobertura c, Function<Fuente, UUID> fuentes) {
+        FilaCobertura fila = Optional.ofNullable(base.find(FilaCobertura.class, c.id())).orElseGet(FilaCobertura::new);
+        fila.id = c.id();
+        fila.atencion = c.atencion().id();
+        fila.funcion = c.funcion().codigo();
+        fila.fuente = c.fuente().map(fuentes).orElse(null);
+        fila.vigencia = c.vigencia().estado();
+        fila.vigenciaDesde = c.vigencia().desde().map(Fecha::iso).orElse(null);
+        base.persist(fila);
+        guardarTerritorio(c);
+    }
+
+    /** Toca solo las localidades que cambian. */
+    private void guardarTerritorio(Cobertura c) {
+        Set<ClaveDeTerritorio> nuevas = c.localidades().stream().map(l -> new ClaveDeTerritorio(c.id(), l.nombre()))
+                .collect(Collectors.toCollection(HashSet::new));
+        base.createQuery("select t from FilaTerritorio t where t.clave.cobertura = :id", FilaTerritorio.class)
+                .setParameter("id", c.id()).getResultList().forEach(anterior -> {
+                    if (!nuevas.remove(anterior.clave)) {
+                        base.remove(anterior);
+                    }
+                });
+        nuevas.forEach(clave -> {
+            FilaTerritorio fila = new FilaTerritorio();
+            fila.clave = clave;
+            base.persist(fila);
+        });
     }
 
     UUID guardarFuente(Fuente f) {
@@ -102,20 +138,7 @@ class EscrituraDeFichas {
             atencion.sede = s.id();
             atencion.principal = a.principal();
             base.persist(atencion);
-            if (a.principal()) {
-                ficha.institucion().funciones().forEach(f -> guardarCobertura(a, f));
-            }
         }
-    }
-
-    /** El archivo no informa para qué localidades se cumple la función ni de dónde sale: quedan vacías. */
-    private void guardarCobertura(Atencion atencion, Funcion funcion) {
-        FilaCobertura fila = new FilaCobertura();
-        fila.id = UUID.randomUUID();
-        fila.atencion = atencion.id();
-        fila.funcion = funcion.codigo();
-        fila.vigencia = Vigencia.Estado.POR_CONFIRMAR;
-        base.persist(fila);
     }
 
     private void guardarRelaciones(UUID institucion, Ficha ficha, Function<Fuente, UUID> fuentes) {

@@ -52,6 +52,7 @@ class ContratoTest {
         assertEquals(Set.of("revisada"), anulables(esquemas.get("Ficha")));
         assertEquals(Set.of(), anulables(esquemas.get("GrupoDeDatos")));
         assertEquals(Set.of("fuente", "aclaracion"), anulables(esquemas.get("Dato")));
+        assertEquals(Set.of("fuente"), anulables(esquemas.get("Cobertura")));
         assertEquals(Set.of("enlace", "fecha"), anulables(esquemas.get("Fuente")));
         assertEquals(Set.of("desde"), anulables(esquemas.get("Vigencia")));
         assertEquals(10, esquemas.at("/Institucion/required").size());

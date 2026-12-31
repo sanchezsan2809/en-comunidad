@@ -4,6 +4,7 @@ import ar.encomunidad.directorio.Directorio;
 import ar.encomunidad.directorio.Ficha;
 import ar.encomunidad.directorio.Perimetro;
 import ar.encomunidad.directorio.Recursero;
+import ar.encomunidad.red.Funcion;
 import ar.encomunidad.red.Localidad;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -11,6 +12,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -104,5 +106,12 @@ public final class DirectorioEnArchivo implements Directorio {
     @Override
     public List<Recursero> recurseros() {
         return recurseros;
+    }
+
+    /** El archivo no trae un catálogo: son las que cumple alguien. */
+    @Override
+    public List<Funcion> funciones() {
+        return fichas.values().stream().flatMap(f -> f.institucion().funciones().stream()).distinct()
+                .sorted(Comparator.comparing(Funcion::nombre)).toList();
     }
 }

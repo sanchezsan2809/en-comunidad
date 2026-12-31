@@ -2,6 +2,8 @@ package ar.encomunidad.propuestas;
 
 import ar.encomunidad.directorio.Atributo;
 import ar.encomunidad.directorio.Campo;
+import ar.encomunidad.directorio.Cobertura;
+import ar.encomunidad.directorio.Ficha;
 import ar.encomunidad.red.Localidad;
 import ar.encomunidad.red.TipoInstitucion;
 import java.util.EnumMap;
@@ -21,9 +23,13 @@ public sealed interface Contenido {
     /** Si habla de lo mismo que el otro: al responder se puede corregir lo propuesto, no cambiar de tema. */
     boolean mismoTema(Contenido otro);
 
-    /** Una institución que no está. No lleva coordenadas: se la publica con la ubicación pendiente. */
+    /**
+     * Una institución que no está. No lleva coordenadas: se la publica con la ubicación pendiente.
+     *
+     * @param cobertura la función que cumple. Vacía si no se sabe o no cumple ninguna
+     */
     record Alta(String nombre, Localidad localidad, TipoInstitucion tipo, Optional<String> direccion,
-            Map<Campo, String> datos) implements Contenido {
+            Map<Campo, String> datos, Optional<CambioDeCobertura> cobertura) implements Contenido {
 
         public Alta {
             nombre = Texto.corto("el nombre", nombre);
@@ -36,6 +42,9 @@ public sealed interface Contenido {
                 revisados.put(proponible(campo), Texto.de(campo, valor));
             });
             datos = Map.copyOf(revisados);
+            if (cobertura.filter(CambioDeCobertura::retira).isPresent()) {
+                throw PropuestaRechazada.invalida("Una institución nueva todavía no cumple funciones que se puedan retirar.");
+            }
         }
 
         @Override
@@ -84,6 +93,35 @@ public sealed interface Contenido {
         @Override
         public boolean mismoTema(Contenido otro) {
             return equals(otro);
+        }
+    }
+
+    /**
+     * Que la institución cumple una función, con su territorio, o que dejó de cumplirla. Es sobre su atención principal.
+     *
+     * @param funcion     código de la función
+     * @param localidades las que atiende. Vacías si no se sabe: no significa «todo Pilar»
+     */
+    record CambioDeCobertura(String funcion, Set<Localidad> localidades, boolean retira) implements Contenido {
+
+        public CambioDeCobertura {
+            if (funcion == null || funcion.isBlank()) {
+                throw PropuestaRechazada.invalida("Falta elegir la función.");
+            }
+            localidades = Set.copyOf(localidades);
+            if (retira && !localidades.isEmpty()) {
+                throw PropuestaRechazada.invalida("Si deja de cumplir la función, no lleva localidades.");
+            }
+        }
+
+        @Override
+        public boolean mismoTema(Contenido otro) {
+            return otro instanceof CambioDeCobertura c && c.funcion.equals(funcion) && c.retira == retira;
+        }
+
+        /** La que tiene hoy la ficha. Vacía si no cumple esa función. */
+        Optional<Cobertura> actual(Ficha ficha) {
+            return ficha.cobertura(funcion).filter(Cobertura::estaVigente);
         }
     }
 

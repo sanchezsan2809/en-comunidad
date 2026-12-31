@@ -851,6 +851,18 @@ header > .light-button + .light-button {
   margin: 0;
 }
 
+.localidades {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  clear: both;
+}
+
+.localidades button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
 .filtro-de-estado {
   display: flex;
   flex-wrap: wrap;

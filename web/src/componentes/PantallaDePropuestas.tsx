@@ -5,7 +5,9 @@ import {
   NOMBRE_DE_CAMPO,
   NOMBRE_DE_ESTADO_DE_PROPUESTA,
   NOMBRE_DE_MOTIVO,
+  nombreDeFuncion,
   plural,
+  textoDeCobertura,
   textoDeDia,
   textoDeValor,
   tituloDePropuesta,
@@ -127,11 +129,23 @@ function Enviada(props: { propuesta: Propuesta; catalogos: Catalogos | null; alR
       <dl className="facts">
         {p.anterior && <Renglon nombre={p.clase === 'AVISO' ? 'No funciona' : 'Decía'} valor={textoDeValor(p, p.anterior)} />}
         {p.valor && <Renglon nombre="Propusiste" valor={textoDeValor(p, p.valor)} />}
+        {p.cobertura && (
+          <>
+            <Renglon nombre="Función" valor={nombreDeFuncion(p.cobertura.funcion, catalogos)} />
+            <Renglon nombre="Propusiste" valor={textoDeCobertura(p.cobertura)} />
+          </>
+        )}
         {p.alta && (
           <>
             <Renglon nombre="Localidad" valor={p.alta.localidad} />
             <Renglon nombre="Tipo" valor={p.alta.tipo} />
             {p.alta.direccion && <Renglon nombre="Dirección" valor={p.alta.direccion} />}
+            {p.alta.cobertura && (
+              <>
+                <Renglon nombre="Función" valor={nombreDeFuncion(p.alta.cobertura.funcion, catalogos)} />
+                <Renglon nombre="Para" valor={textoDeCobertura(p.alta.cobertura)} />
+              </>
+            )}
             {p.alta.datos.map((d) => (
               <Renglon key={d.campo} nombre={NOMBRE_DE_CAMPO[d.campo]} valor={d.valor} />
             ))}

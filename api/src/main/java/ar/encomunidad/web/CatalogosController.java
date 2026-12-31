@@ -41,7 +41,8 @@ class CatalogosController {
                         .map(r -> new RecurseroDto(r.clave(), r.nombre(),
                                 r.anio().isPresent() ? r.anio().getAsInt() : null))
                         .toList(),
-                FuncionDto.de(instituciones().flatMap(i -> i.funciones().stream())));
+                FuncionDto.de(instituciones().flatMap(i -> i.funciones().stream())),
+                FuncionDto.de(directorio.funciones().stream()));
     }
 
     @GetMapping("/localidades")

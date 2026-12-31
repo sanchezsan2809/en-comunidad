@@ -1,5 +1,6 @@
 package ar.encomunidad.directorio;
 
+import ar.encomunidad.red.Funcion;
 import ar.encomunidad.red.Localidad;
 import java.util.List;
 import java.util.Optional;
@@ -17,4 +18,7 @@ public interface Directorio {
     Optional<Perimetro> perimetro(Localidad localidad);
 
     List<Recursero> recurseros();
+
+    /** El catálogo completo, por nombre: también las que todavía no cumple nadie. */
+    List<Funcion> funciones();
 }

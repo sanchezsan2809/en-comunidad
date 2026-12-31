@@ -11,9 +11,9 @@ import java.util.UUID;
 /**
  * Un cambio publicado en el directorio (RF-25). No se edita ni se borra.
  *
- * @param que           {@link #ALTA}, un campo de la ficha o un atributo
+ * @param que           {@link #ALTA}, {@link #COBERTURA}, un campo de la ficha o un atributo
  * @param valorAnterior vacío si no había
- * @param valorNuevo    vacío si solo se descartó un dato
+ * @param valorNuevo    vacío si solo se descartó un dato o una función
  * @param rolDelRevisor el que tenía al aprobar
  */
 public record Cambio(UUID id, UUID institucion, UUID propuesta, String que, Optional<String> valorAnterior,
@@ -21,6 +21,8 @@ public record Cambio(UUID id, UUID institucion, UUID propuesta, String que, Opti
         Instant fecha) {
 
     public static final String ALTA = "ALTA";
+    /** No se llama «FUNCION»: ese es el campo con el texto que la describe. */
+    public static final String COBERTURA = "COBERTURA";
 
     public Cambio {
         Objects.requireNonNull(id);

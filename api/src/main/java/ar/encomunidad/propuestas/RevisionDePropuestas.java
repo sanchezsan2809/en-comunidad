@@ -5,6 +5,7 @@ import ar.encomunidad.auditoria.Historial;
 import ar.encomunidad.cuentas.Usuario;
 import ar.encomunidad.directorio.Atencion;
 import ar.encomunidad.directorio.Campo;
+import ar.encomunidad.directorio.Cobertura;
 import ar.encomunidad.directorio.Dato;
 import ar.encomunidad.directorio.EdicionDelDirectorio;
 import ar.encomunidad.directorio.Fecha;
@@ -15,6 +16,7 @@ import ar.encomunidad.directorio.Vigencia;
 import ar.encomunidad.propuestas.Contenido.Alta;
 import ar.encomunidad.propuestas.Contenido.AvisoDeDato;
 import ar.encomunidad.propuestas.Contenido.Borrado;
+import ar.encomunidad.propuestas.Contenido.CambioDeCobertura;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeAtributo;
 import ar.encomunidad.propuestas.Contenido.CorreccionDeDato;
 import ar.encomunidad.propuestas.PropuestaRechazada.Motivo;
@@ -57,7 +59,7 @@ public final class RevisionDePropuestas {
     /**
      * Lo que decide quien aprueba.
      *
-     * @param vigencia              vacía en un aviso: el dato queda descartado
+     * @param vigencia              vacía en un aviso o al retirar una función: lo que había queda descartado
      * @param contactoInstitucional si comprobó que el contacto no es de una persona (ADR 14)
      */
     public record Decision(Optional<Vigencia.Estado> vigencia, boolean contactoInstitucional) {
@@ -142,6 +144,26 @@ public final class RevisionDePropuestas {
                 yield cambio(p, revisor, p.institucion().orElseThrow(), dato.campo().name(), Optional.of(dato.valor()),
                         Optional.empty(), Vigencia.Estado.DESCARTADO);
             }
+            case CambioDeCobertura c -> {
+                Ficha ficha = paraEditar(p);
+                Optional<Cobertura> actual = c.actual(ficha);
+                Optional<String> descripcion = actual.map(Cobertura::descripcion);
+                if (!descripcion.equals(p.valorVisto())) {
+                    throw modificado("La ficha cambió después de que se envió la propuesta.");
+                }
+                UUID institucion = p.institucion().orElseThrow();
+                if (c.retira()) {
+                    directorio.descartarCobertura(actual.orElseThrow().id(), hoy());
+                    yield cambio(p, revisor, institucion, Cambio.COBERTURA, descripcion, Optional.empty(),
+                            Vigencia.Estado.DESCARTADO);
+                }
+                // Si la había cumplido antes, es la misma cobertura que vuelve a valer.
+                UUID id = ficha.cobertura(c.funcion()).map(Cobertura::id).orElseGet(UUID::randomUUID);
+                Cobertura nueva = cobertura(id, ficha.atencionPrincipal(), c, fuente, vigencia(decision));
+                directorio.guardarCobertura(nueva);
+                yield cambio(p, revisor, institucion, Cambio.COBERTURA, descripcion, Optional.of(nueva.descripcion()),
+                        nueva.vigencia().estado());
+            }
             case Borrado borrado -> throw new IllegalStateException("una propuesta borrada ya está rechazada");
         };
     }
@@ -150,15 +172,23 @@ public final class RevisionDePropuestas {
         return p.institucion().flatMap(directorio::paraEditar).orElseThrow();
     }
 
-    /** Lo que no se informó queda vacío: coordenadas, gestión, funciones y necesidades. */
-    private static Ficha ficha(Alta alta, Fuente fuente, Vigencia vigencia) {
-        Institucion institucion = new Institucion(UUID.randomUUID().toString(), alta.nombre(), alta.localidad(), alta.tipo(),
-                Optional.empty(), Set.of(), Set.of(), Map.of());
+    /** Lo que no se informó queda vacío: coordenadas, gestión y necesidades. */
+    private Ficha ficha(Alta alta, Fuente fuente, Vigencia vigencia) {
         Sede sede = new Sede(UUID.randomUUID(), alta.localidad(), alta.direccion(), Optional.empty(), Optional.empty());
+        Atencion principal = new Atencion(UUID.randomUUID(), sede, true);
+        List<Cobertura> coberturas = alta.cobertura().stream()
+                .map(c -> cobertura(UUID.randomUUID(), principal, c, fuente, vigencia)).toList();
+        Institucion institucion = new Institucion(UUID.randomUUID().toString(), alta.nombre(), alta.localidad(), alta.tipo(),
+                Optional.empty(), Cobertura.funciones(coberturas), Set.of(), Map.of());
         List<Dato> datos = alta.datos().entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .map(d -> dato(d.getKey(), d.getValue(), fuente, vigencia)).toList();
-        return new Ficha(institucion, List.of(new Atencion(UUID.randomUUID(), sede, true)), List.of(), Optional.empty(),
-                List.of(fuente), Optional.empty(), datos);
+        return new Ficha(institucion, List.of(principal), List.of(), Optional.empty(), List.of(fuente), Optional.empty(), datos,
+                coberturas);
+    }
+
+    private Cobertura cobertura(UUID id, Atencion atencion, CambioDeCobertura c, Fuente fuente, Vigencia vigencia) {
+        return new Cobertura(id, atencion, directorio.funcion(c.funcion()).orElseThrow(), c.localidades(), Optional.of(fuente),
+                vigencia);
     }
 
     private static Dato dato(Campo campo, String valor, Fuente fuente, Vigencia vigencia) {

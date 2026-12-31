@@ -46,7 +46,7 @@ class PropuestasController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Proponer un alta, una corrección o un aviso",
+    @Operation(summary = "Proponer un alta, una corrección, un aviso o un cambio de función",
             description = "Queda pendiente. No se publica hasta que alguien la revise.")
     PropuestaDto enviar(@RequestBody PropuestaNuevaDto nueva, @Parameter(hidden = true) @AuthenticationPrincipal Usuario usuario) {
         return describir(envio.enviar(usuario.id(), Optional.ofNullable(nueva.institucion()), nueva.aContenido(),
