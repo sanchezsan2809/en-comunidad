@@ -1,7 +1,6 @@
-import { randomUUID } from 'node:crypto'
 import type { Locator, Page } from '@playwright/test'
 import { esperarSinFaltas, expect, test } from './base'
-import { como, crearCuenta, type Cuenta, ingresar, pedir, POR_QUE, SIN_CUENTA } from './cuenta'
+import { crearCuenta, type Cuenta, entrar, POR_QUE, publicarInstitucion, salir, SIN_CUENTA } from './cuenta'
 
 test.skip(SIN_CUENTA, POR_QUE)
 
@@ -15,33 +14,8 @@ interface Preparado {
 async function preparar(page: Page): Promise<Preparado> {
   const autora = await crearCuenta(page)
   const revisora = await crearCuenta(page, 'REVISION')
-  const nombre = `Centro ${randomUUID().slice(0, 8)} (ficticio)`
-  const alta = await como(page, autora, () =>
-    pedir<{ id: string; version: number }>(page, 'POST', '/api/v1/propuestas', {
-      clase: 'ALTA',
-      alta: { nombre, localidad: 'Norte', tipo: 'Salud', datos: [{ campo: 'TELEFONO', valor: '0230-400-0100' }] },
-      fuente: { clase: 'DOCUMENTO', nombre: 'Guía ficticia' },
-    }),
-  )
-  await como(page, revisora, () =>
-    pedir(page, 'POST', `/api/v1/propuestas/${alta.id}/aprobacion`, {
-      version: alta.version,
-      vigencia: 'POR_CONFIRMAR',
-      contactoInstitucional: true,
-    }),
-  )
+  const nombre = await publicarInstitucion(page, autora, revisora, { localidad: 'Norte', tipo: 'Salud' })
   return { autora, revisora, nombre }
-}
-
-async function entrar(page: Page, cuenta: Cuenta) {
-  await ingresar(page, cuenta)
-  await expect(page.getByRole('dialog')).toBeHidden()
-}
-
-async function salir(page: Page) {
-  await page.getByRole('button', { name: 'Mi cuenta' }).click()
-  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
 }
 
 async function abrirFicha(page: Page, nombre: string) {

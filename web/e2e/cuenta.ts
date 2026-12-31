@@ -71,3 +71,39 @@ export async function crearCuenta(page: Page, rol: 'CONSULTA' | 'REVISION' = 'CO
   )
   return { correo, clave }
 }
+
+export async function entrar(page: Page, cuenta: Cuenta) {
+  await ingresar(page, cuenta)
+  await expect(page.getByRole('dialog')).toBeHidden()
+}
+
+export async function salir(page: Page) {
+  await page.getByRole('button', { name: 'Mi cuenta' }).click()
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+}
+
+/** Publica una institución con nombre propio y un teléfono: la propone una cuenta y la aprueba otra. */
+export async function publicarInstitucion(
+  page: Page,
+  autora: Cuenta,
+  revisora: Cuenta,
+  { localidad, tipo }: { localidad: string; tipo: string },
+): Promise<string> {
+  const nombre = `Centro ${randomUUID().slice(0, 8)} (ficticio)`
+  const alta = await como(page, autora, () =>
+    pedir<{ id: string; version: number }>(page, 'POST', '/api/v1/propuestas', {
+      clase: 'ALTA',
+      alta: { nombre, localidad, tipo, datos: [{ campo: 'TELEFONO', valor: '0230-400-0100' }] },
+      fuente: { clase: 'DOCUMENTO', nombre: 'Guía ficticia' },
+    }),
+  )
+  await como(page, revisora, () =>
+    pedir(page, 'POST', `/api/v1/propuestas/${alta.id}/aprobacion`, {
+      version: alta.version,
+      vigencia: 'POR_CONFIRMAR',
+      contactoInstitucional: true,
+    }),
+  )
+  return nombre
+}
