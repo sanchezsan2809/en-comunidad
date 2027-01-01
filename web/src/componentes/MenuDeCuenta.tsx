@@ -7,10 +7,11 @@ interface Props {
   alVerCuentas: () => void
   alVerPropuestas: () => void
   alRevisar: () => void
+  alMantener: () => void
 }
 
 /** «Ingresar» o, con la sesión abierta, lo que se puede hacer con la cuenta. */
-export function MenuDeCuenta({ alVerCuentas, alVerPropuestas, alRevisar }: Props) {
+export function MenuDeCuenta({ alVerCuentas, alVerPropuestas, alRevisar, alMantener }: Props) {
   const { usuario, pedirIngreso, pedirCambioDeClave, salir } = useSesion()
   const [abierto, setAbierto] = useState(false)
   const [error, setError] = useState('')
@@ -93,6 +94,18 @@ export function MenuDeCuenta({ alVerCuentas, alVerPropuestas, alRevisar }: Props
                 }}
               >
                 Gestionar cuentas
+              </button>
+            )}
+            {usuario.rol === 'ADMINISTRACION' && !usuario.debeCambiarClave && (
+              <button
+                type="button"
+                className="save-effector"
+                onClick={() => {
+                  cerrar()
+                  alMantener()
+                }}
+              >
+                Mantener recorridos
               </button>
             )}
             <button

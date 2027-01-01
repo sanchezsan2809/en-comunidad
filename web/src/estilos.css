@@ -1041,6 +1041,77 @@ main.cuentas {
   font-size: 14px;
 }
 
+/* Mantener recorridos */
+
+.mantenimiento section > .light-button,
+.mantenimiento > .light-button + .light-button {
+  margin-top: 18px;
+}
+
+.mantenimiento h3 {
+  margin: 22px 0 0;
+  font-size: 15px;
+}
+
+.mantenimiento .formulario h3,
+.mantenimiento .lista-de-cuentas h3 {
+  margin: 0;
+}
+
+.mantenimiento h4 {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.mantenimiento h5 {
+  margin: 0 0 4px;
+  font-size: 12px;
+}
+
+.contenido-de-version li {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+
+.contenido-de-version li p {
+  margin: 0;
+}
+
+.parte-del-editor {
+  display: grid;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e4eae6;
+}
+
+.pasos-del-editor {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pasos-del-editor > li {
+  padding: 14px;
+  margin-bottom: 8px;
+  border: 1px solid #dce6e0;
+  border-radius: 8px;
+  background: var(--blanco);
+}
+
+.pasos-del-editor .parte-del-editor {
+  margin-top: 14px;
+}
+
+.mantenimiento .popup-actions [aria-disabled='true'] {
+  border-style: dashed;
+  cursor: default;
+}
+
+.diferencias section {
+  margin-top: 16px;
+}
+
 /* Recorridos */
 
 .intro .principal {

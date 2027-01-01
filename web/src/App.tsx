@@ -13,6 +13,7 @@ import { Filtros } from './componentes/Filtros'
 import type { Tema } from './componentes/FormularioDePropuesta'
 import { SeccionDelMapa } from './componentes/mapa/SeccionDelMapa'
 import { PantallaDeCuentas } from './componentes/PantallaDeCuentas'
+import { PantallaDeMantenimiento } from './componentes/PantallaDeMantenimiento'
 import { PantallaDePropuestas } from './componentes/PantallaDePropuestas'
 import { PantallaDeRecorrido } from './componentes/PantallaDeRecorrido'
 import { PantallaDeRevision } from './componentes/PantallaDeRevision'
@@ -150,6 +151,9 @@ function Paginas() {
         alRevisar={() => {
           cambiar({ vista: 'revision' })
         }}
+        alMantener={() => {
+          cambiar({ vista: 'mantener' })
+        }}
       />
       {/* Con el panel abierto, lo de afuera no se anuncia: el aviso va adentro. */}
       <p className="solo-lectores" role="status">
@@ -207,6 +211,14 @@ function Paginas() {
           catalogos={catalogos}
           envios={envios}
           alProponer={proponerAlta}
+          alVolver={() => {
+            cambiar({ vista: undefined })
+          }}
+        />
+      ) : busqueda.vista === 'mantener' ? (
+        <PantallaDeMantenimiento
+          catalogos={catalogos}
+          alPublicar={disponibles.reintentar}
           alVolver={() => {
             cambiar({ vista: undefined })
           }}

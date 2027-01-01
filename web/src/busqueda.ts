@@ -32,23 +32,55 @@ export function escribirBusqueda(busqueda: Busqueda): string {
 }
 
 const oyentes = new Set<() => void>()
+const avisar = () => {
+  oyentes.forEach((oyente) => {
+    oyente()
+  })
+}
+
+/** Lo pone una pantalla con algo sin guardar. Dice si se puede salir. */
+let permiso: (() => boolean) | null = null
+let direccion = ''
+
+/** Pregunta antes de cambiar de pantalla, también con el botón de volver del navegador. Devuelve cómo dejar de preguntar. */
+export function preguntarAntesDeSalir(seSale: () => boolean) {
+  permiso = seSale
+  direccion = window.location.pathname + window.location.search
+  return () => {
+    permiso = null
+  }
+}
+
+/** Para salir de algo sin guardar sin cambiar de pantalla. */
+export const sePuedeSalir = () => !permiso || permiso()
+
+function alVolver() {
+  if (!sePuedeSalir()) {
+    // El navegador ya cambió la dirección: se la repone antes de que alguien la lea.
+    window.history.pushState(null, '', direccion)
+    return
+  }
+  avisar()
+}
 
 function suscribir(oyente: () => void) {
+  if (oyentes.size === 0) {
+    window.addEventListener('popstate', alVolver)
+  }
   oyentes.add(oyente)
-  window.addEventListener('popstate', oyente)
   return () => {
     oyentes.delete(oyente)
-    window.removeEventListener('popstate', oyente)
+    if (oyentes.size === 0) {
+      window.removeEventListener('popstate', alVolver)
+    }
   }
 }
 
 function navegar(busqueda: Busqueda) {
   const destino = escribirBusqueda(busqueda)
-  if (destino !== window.location.search) {
+  if (destino !== window.location.search && sePuedeSalir()) {
     window.history.pushState(null, '', window.location.pathname + destino)
-    oyentes.forEach((avisar) => {
-      avisar()
-    })
+    avisar()
   }
 }
 

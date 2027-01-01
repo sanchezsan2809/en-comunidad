@@ -3,6 +3,8 @@ import type {
   Catalogos,
   CoberturaPropuesta,
   Constancia,
+  DetalleDeVersion,
+  DiferenciasDeRecorrido,
   Efector,
   GrupoDeDatos,
   HistorialDeAcuerdo,
@@ -11,6 +13,7 @@ import type {
   Propuesta,
   Resolucion,
   Rol,
+  Situacion,
   VersionDeAcuerdo,
   Vigencia,
 } from './api/cliente'
@@ -272,3 +275,29 @@ export const textoDeConformidad = (c: VersionDeAcuerdo['conformidades'][number] 
 /** Sin el cargo, si se borró. */
 export const textoDeConstancia = ({ cargo, medio, fecha }: Constancia) =>
   `Constancia: ${[cargo, NOMBRE_DE_MEDIO[medio].toLowerCase(), textoDeFecha(fecha)].filter(Boolean).join(' · ')}`
+
+export const NOMBRE_DE_ESTADO_DE_RECORRIDO: Record<Situacion['estado'], string> = {
+  BORRADOR: 'Borrador',
+  PUBLICADO: 'Publicada',
+  RETIRADO: 'Retirada',
+}
+
+export const NOMBRE_DE_CAMBIO_DE_RECORRIDO: Record<DetalleDeVersion['cambios'][number]['que'], string> = {
+  CREACION: 'Se creó',
+  PUBLICACION: 'Se publicó',
+  RETIRO: 'Se retiró',
+}
+
+export const NOMBRE_DE_DIFERENCIA: Record<DiferenciasDeRecorrido['pasos'][number]['que'][number], string> = {
+  NUEVO: 'Nuevo',
+  QUITADO: 'Se quitó',
+  CAMBIADO: 'Cambió',
+  MOVIDO: 'Se movió',
+}
+
+/** Cuándo corresponde un paso. Vacía si corresponde siempre. */
+export const textosDeCondicion = (condicion: Paso['condicion']) => [
+  ...(condicion.edad ? [textoDePregunta('EDAD', condicion)] : []),
+  ...(condicion.gestion ? [textoDePregunta('GESTION', condicion)] : []),
+  ...(condicion.conEquipoDeOrientacion !== null ? [textoDePregunta('EQUIPO_DE_ORIENTACION', condicion)] : []),
+]

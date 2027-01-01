@@ -470,6 +470,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recorridos/versiones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Todas las versiones, en cualquier estado */
+        get: operations["todas"];
+        put?: never;
+        /** Crear un borrador a partir de otra versión */
+        post: operations["crear_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recorridos/versiones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El contenido completo de una versión, y quién la creó, la publicó o la retiró */
+        get: operations["detalle"];
+        /**
+         * Guardar un borrador entero
+         * @description Reemplaza todo el contenido. El orden de los pasos es el de la lista. Responde 409 edicion-vencida si otra persona lo guardó después de abrirlo, y 409 no-es-borrador si ya se publicó.
+         */
+        put: operations["guardar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recorridos/versiones/{id}/diferencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qué cambió desde otra versión de la misma situación */
+        get: operations["diferencias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recorridos/versiones/{id}/publicacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publicar un borrador
+         * @description Lo ve cualquiera, sin cuenta, y retira la versión anterior. Responde 409 si cambió el borrador (edicion-vencida) o la versión publicada (publicacion-vencida), o si ya se publicó una más nueva (borrador-anterior).
+         */
+        post: operations["publicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recorridos/versiones/{id}/retiro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar la versión publicada
+         * @description La situación queda sin recorrido público. Es final.
+         */
+        post: operations["retirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/red": {
         parameters: {
             query?: never;
@@ -651,6 +747,17 @@ export interface components {
         Bandeja: {
             propuestas: components["schemas"]["PropuestaPorRevisar"][];
         };
+        BorradorDeRecorrido: {
+            cuidados: components["schemas"]["Cuidado"][];
+            /**
+             * Format: int32
+             * @description La que se abrió para editar
+             */
+            edicion: number;
+            fuente: components["schemas"]["FuenteDeRecorrido"];
+            /** @description Todos, en su orden */
+            pasos: components["schemas"]["PasoNuevo"][];
+        };
         Cambio: {
             autor: string;
             /** Format: date-time */
@@ -704,6 +811,26 @@ export interface components {
             institucion?: string | null;
             /** @enum {string} */
             rol?: "CONSULTA" | "REVISION" | "ADMINISTRACION";
+        };
+        CambioDeFuente: {
+            antes: components["schemas"]["Fuente"];
+            despues: components["schemas"]["Fuente"];
+        };
+        CambioDePaso: {
+            /** @description null si es nuevo */
+            antes: components["schemas"]["PasoDeVersion"] | null;
+            /** @description null si se quitó */
+            despues: components["schemas"]["PasoDeVersion"] | null;
+            /** @description Un paso se puede cambiar y mover a la vez */
+            que: ("NUEVO" | "QUITADO" | "CAMBIADO" | "MOVIDO")[];
+        };
+        CambioDeRecorrido: {
+            /** Format: date-time */
+            fecha: string;
+            /** @enum {string} */
+            que: "CREACION" | "PUBLICACION" | "RETIRO";
+            /** @description Correo de la cuenta */
+            usuario: string;
         };
         Catalogos: {
             /** @description Las que cumple alguien */
@@ -852,6 +979,34 @@ export interface components {
              */
             institucion: string;
         };
+        DetalleDeVersion: {
+            /** @description De lo más nuevo a lo más viejo. Vacía si vino con la aplicación */
+            cambios: components["schemas"]["CambioDeRecorrido"][];
+            cuidados: components["schemas"]["Cuidado"][];
+            /**
+             * Format: int32
+             * @description Se manda al guardar y al publicar, para no pisar lo que hizo otra persona
+             */
+            edicion: number;
+            fuente: components["schemas"]["Fuente"];
+            pasos: components["schemas"]["PasoDeVersion"][];
+            /**
+             * Format: uuid
+             * @description La que se retira si se publica esta. null si no hay
+             */
+            publicada: string | null;
+            /** @description false si no es un borrador, o si ya se publicó una versión más nueva */
+            sePuedePublicar: boolean;
+            version: components["schemas"]["VersionDeRecorrido"];
+        };
+        DiferenciasDeRecorrido: {
+            cuidadosNuevos: components["schemas"]["Cuidado"][];
+            cuidadosQuitados: components["schemas"]["Cuidado"][];
+            /** @description null si es la misma */
+            fuente: components["schemas"]["CambioDeFuente"] | null;
+            /** @description Solo los que cambiaron, en el orden de la versión nueva. Los quitados van al final */
+            pasos: components["schemas"]["CambioDePaso"][];
+        };
         Efector: {
             /** @description true si alguno de los dos puntos es una referencia cercana */
             distanciaAproximada: boolean;
@@ -884,6 +1039,12 @@ export interface components {
              * @example 2024
              */
             fecha: string | null;
+            nombre: string;
+        };
+        FuenteDeRecorrido: {
+            enlace?: string;
+            /** @description AAAA o AAAA-MM-DD */
+            fecha?: string;
             nombre: string;
         };
         FuentePropuesta: {
@@ -1021,6 +1182,39 @@ export interface components {
             /** @description Qué conviene saber antes de llamar. No se carga en la aplicación */
             tenerAMano: string[];
         };
+        PasoDeVersion: {
+            accion: string;
+            /**
+             * Format: uuid
+             * @description La misma en las versiones que salen de esta
+             */
+            clave: string;
+            condicion: components["schemas"]["Condicion"];
+            /** @description null si el paso no pide recurrir a nadie */
+            destino: components["schemas"]["Funcion"] | null;
+            /** Format: int32 */
+            orden: number;
+            /**
+             * Format: int32
+             * @description La impresa en la fuente
+             */
+            pagina: number;
+            tenerAMano: string[];
+        };
+        PasoNuevo: {
+            accion: string;
+            /**
+             * Format: uuid
+             * @description Falta si el paso es nuevo
+             */
+            clave?: string;
+            condicion?: components["schemas"]["Condicion"];
+            /** @description Código de la función. Falta si no hay que recurrir a nadie */
+            destino?: string;
+            /** Format: int32 */
+            pagina: number;
+            tenerAMano?: string[];
+        };
         PedidoDeDatos: {
             pedido: string;
             /** Format: int64 */
@@ -1154,6 +1348,27 @@ export interface components {
         Propuestas: {
             propuestas: components["schemas"]["Propuesta"][];
         };
+        PublicacionDeRecorrido: {
+            /** @description De quien lo validó. Un cargo, sin nombres */
+            cargo: string;
+            /**
+             * Format: int32
+             * @description La que se revisó
+             */
+            edicion: number;
+            /**
+             * Format: date
+             * @description Cuándo lo validó
+             */
+            fecha: string;
+            /**
+             * Format: uuid
+             * @description La versión que se retira. Falta si no había ninguna publicada
+             */
+            publicada?: string;
+            /** @description Confirma que no hay nombres ni datos de personas: después no se puede cambiar */
+            sinDatosDePersonas: boolean;
+        };
         Punto: {
             /** Format: double */
             latitud: number;
@@ -1266,10 +1481,30 @@ export interface components {
              */
             vencimiento: string | null;
         };
+        VersionDeRecorrido: {
+            /** Format: uuid */
+            id: string;
+            situacion: components["schemas"]["Situacion"];
+            /** Format: date */
+            validado: string | null;
+            /** @description Cargo de quien lo validó. null en un borrador */
+            validadoPor: string | null;
+        };
         VersionNueva: {
             proposito: string;
             /** Format: date */
             vencimiento?: string;
+        };
+        VersionNuevaDeRecorrido: {
+            /**
+             * Format: uuid
+             * @description Id de la versión que se copia, en cualquier estado
+             */
+            desde: string;
+        };
+        VersionesDeRecorridos: {
+            /** @description Por situación y, en cada una, de la más nueva a la más vieja */
+            versiones: components["schemas"]["VersionDeRecorrido"][];
         };
         Vigencia: {
             /**
@@ -1948,6 +2183,171 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Situaciones"];
+                };
+            };
+        };
+    };
+    todas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionesDeRecorridos"];
+                };
+            };
+        };
+    };
+    crear_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionNuevaDeRecorrido"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleDeVersion"];
+                };
+            };
+        };
+    };
+    detalle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleDeVersion"];
+                };
+            };
+        };
+    };
+    guardar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BorradorDeRecorrido"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleDeVersion"];
+                };
+            };
+        };
+    };
+    diferencias: {
+        parameters: {
+            query: {
+                /** @description Id de la versión con la que se compara, que se toma como la anterior */
+                con: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiferenciasDeRecorrido"];
+                };
+            };
+        };
+    };
+    publicar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicacionDeRecorrido"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleDeVersion"];
+                };
+            };
+        };
+    };
+    retirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalleDeVersion"];
                 };
             };
         };
