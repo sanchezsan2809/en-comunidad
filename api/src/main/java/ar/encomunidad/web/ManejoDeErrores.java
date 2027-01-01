@@ -4,6 +4,7 @@ import ar.encomunidad.acuerdos.AcuerdoRechazado;
 import ar.encomunidad.cuentas.CuentaRechazada;
 import ar.encomunidad.cuentas.Usuario;
 import ar.encomunidad.propuestas.PropuestaRechazada;
+import ar.encomunidad.recorridos.RecorridoRechazado;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -46,6 +47,11 @@ class ManejoDeErrores extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ProblemDetail acuerdoRechazado(AcuerdoRechazado e) {
+        return errorDeConsulta(ErrorDeConsulta.de(e));
+    }
+
+    @ExceptionHandler
+    ProblemDetail recorridoRechazado(RecorridoRechazado e) {
         return errorDeConsulta(ErrorDeConsulta.de(e));
     }
 
