@@ -47,6 +47,7 @@ final class Filas {
         @Column(name = "validado_por")
         String validadoPor;
         LocalDate validado;
+        int edicion;
     }
 
     @Entity(name = "FilaPaso")
@@ -55,6 +56,7 @@ final class Filas {
         @Id
         UUID id;
         UUID recorrido;
+        UUID clave;
         int orden;
         String accion;
         int pagina;

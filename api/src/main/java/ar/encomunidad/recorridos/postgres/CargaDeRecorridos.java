@@ -23,8 +23,8 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Suma los recorridos que trae la aplicación, como borradores. A diferencia del directorio, corre en cada arranque: una
- * versión nueva tiene que llegar también a una base en uso.
+ * Suma las situaciones que trae la aplicación, con un primer borrador. A diferencia del directorio, corre en cada arranque:
+ * una situación nueva tiene que llegar también a una base en uso. Las que ya están se mantienen en la web (ADR 15).
  */
 @Component
 class CargaDeRecorridos implements SmartInitializingSingleton {

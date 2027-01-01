@@ -57,12 +57,12 @@ class CargaDeRecorridosTest {
         assertEquals(1, segunda.size());
         assertEquals("Corregido en la base", segunda.getFirst().pasos().getFirst().accion());
 
-        // Una versión nueva sí se suma.
+        // Otra versión del archivo no se suma: el número podría ser el de una que se creó en la web. Una situación nueva, sí.
         String nueva = guardar(Files.readString(INCLUIDO).replace("\"version\": 1", "\"version\": 2"));
-        List<Recorrido> tercera = levantarYLeer(nueva);
-        assertEquals(List.of(1, 2), tercera.stream().map(Recorrido::version).toList());
-        assertEquals("Corregido en la base", tercera.getFirst().pasos().getFirst().accion());
-        assertEquals(consumo.pasos(), tercera.getLast().pasos());
+        assertEquals(segunda, levantarYLeer(nueva));
+        String otra = guardar(Files.readString(INCLUIDO).replace("\"consumo-problematico\"", "\"otra-ficticia\""));
+        assertEquals(List.of("consumo-problematico 1", "otra-ficticia 1"), levantarYLeer(otra).stream()
+                .map(r -> r.situacion().codigo() + " " + r.version()).toList());
     }
 
     @ParameterizedTest(name = "{2}")
