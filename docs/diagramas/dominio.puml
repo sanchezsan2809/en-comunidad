@@ -340,6 +340,44 @@ package "ar.encomunidad.recorridos" {
     + todos() : List<Recorrido>
   }
 
+  class EdicionDeRecorridos <<final>> {
+    + todas() : List<VersionDeRecorrido>
+    + detalle(id : UUID) : Detalle
+    + diferencias(antes : UUID, despues : UUID) : Diferencias
+    + crear(desde : UUID, quien : Usuario) : VersionDeRecorrido
+    + guardar(id : UUID, edicion : int, contenido : ContenidoEscrito) : VersionDeRecorrido
+    + publicar(id : UUID, visto : Visto, cargo : String, fecha : LocalDate, sinPersonas : boolean, quien : Usuario) : VersionDeRecorrido
+    + retirar(id : UUID, quien : Usuario) : VersionDeRecorrido
+  }
+
+  interface VersionesDeRecorridos {
+    + todas() : List<VersionDeRecorrido>
+    + porId(id : UUID) : Optional<VersionDeRecorrido>
+    + paraCambiar(id : UUID) : List<VersionDeRecorrido>
+    + agregar(nueva : VersionDeRecorrido)
+    + guardarBorrador(version : VersionDeRecorrido)
+    + guardarEstado(version : VersionDeRecorrido)
+  }
+
+  class VersionDeRecorrido <<record>> {
+    + id : UUID
+    + edicion : int
+  }
+
+  class ContenidoEscrito <<record>> {
+    ~ en(borrador : Recorrido, funciones : Map<String, Funcion>) : Recorrido
+  }
+
+  class Diferencias <<record>> {
+    + {static} entre(antes : Recorrido, despues : Recorrido) : Diferencias
+  }
+
+  class DePaso <<record>> {
+    + que : Set<Que>
+    + antes : Optional<Paso>
+    + despues : Optional<Paso>
+  }
+
   class ResolutorDeOrganismos <<final>> {
     ~ quienCumple(funcion : Funcion, localidad : Localidad) : Resolucion
   }
@@ -347,6 +385,8 @@ package "ar.encomunidad.recorridos" {
   class Recorrido <<record>> {
     + version : int
     --
+    + copiar(nueva : int) : Recorrido
+    + editar(fuente : Fuente, pasos : List<Paso>, cuidados : List<Cuidado>) : Recorrido
     + publicar(por : Validacion) : Recorrido
     + retirar() : Recorrido
     + esBorrador() : boolean
@@ -377,6 +417,7 @@ package "ar.encomunidad.recorridos" {
   }
 
   class Paso <<record>> {
+    + clave : UUID
     + orden : int
     + accion : String
     + pagina : int
@@ -444,6 +485,20 @@ package "ar.encomunidad.auditoria" {
     + autor : UUID
     + revisor : UUID
     + rolDelRevisor : Rol
+    + fecha : Instant
+  }
+
+  interface HistorialDeRecorridos {
+    + registrar(cambio : CambioDeRecorrido)
+    + de(recorrido : UUID) : List<CambioDeRecorrido>
+  }
+
+  class CambioDeRecorrido <<record>> {
+    + id : UUID
+    + recorrido : UUID
+    + que : Que
+    + usuario : UUID
+    + rol : Rol
     + fecha : Instant
   }
 
@@ -628,6 +683,15 @@ ConsultaDeRecorrido ..> RecorridoLocal : «create»
 ResolutorDeOrganismos --> Directorio
 ResolutorDeOrganismos ..> ResolucionDePaso : «create»
 Recorridos ..> Recorrido
+EdicionDeRecorridos --> VersionesDeRecorridos : bloquea y guarda
+EdicionDeRecorridos --> Directorio : funciones del catálogo
+EdicionDeRecorridos --> HistorialDeRecorridos : registra en
+EdicionDeRecorridos ..> ContenidoEscrito : valida
+EdicionDeRecorridos ..> Diferencias : calcula
+HistorialDeRecorridos ..> CambioDeRecorrido
+VersionesDeRecorridos ..> VersionDeRecorrido
+VersionDeRecorrido --> "recorrido\n1" Recorrido
+Diferencias *--> "pasos\n*" DePaso
 Recorrido --> "situacion\n1" Situacion
 Recorrido --> "estado\n1" EstadoDeRecorrido
 Recorrido --> "fuente\n1" Fuente
@@ -723,6 +787,11 @@ end note
 
 note bottom of ConsultaDeRecorrido
   No guarda ni registra la consulta (ADR 12).
+end note
+
+note bottom of EdicionDeRecorridos
+  Solo se edita un borrador. Publicar retira la
+  anterior, todo o nada (ADR 15).
 end note
 
 note bottom of GestionDeAcuerdos

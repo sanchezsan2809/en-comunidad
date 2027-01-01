@@ -6,7 +6,7 @@ Directorio territorial de instituciones de Pilar. A partir de una escuela u orga
 
 ![Red cercana de una escuela ficticia, con el mapa y el radio de 5 km](docs/captura.png)
 
-**Estado:** entregables 1, 2 y 3 completos. Los dos primeros son la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. En el tercero, el directorio pasa a PostgreSQL y se corrige con propuestas que otra cuenta revisa, con su historial. Del quinto, ya se puede [consultar qué hacer ante una situación](#qué-hacer-ante-una-situación) y registrar [acuerdos entre instituciones](#acuerdos-entre-instituciones); falta mantener los recorridos desde la web. El cuarto está empezado: las funciones ya tienen territorio. Todo listo para usar con Docker. Todavía no hay un servidor público.
+**Estado:** entregables 1, 2, 3 y 5 completos. Los dos primeros son la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. En el tercero, el directorio pasa a PostgreSQL y se corrige con propuestas que otra cuenta revisa, con su historial. En el quinto se [consulta qué hacer ante una situación](#qué-hacer-ante-una-situación), se registran [acuerdos entre instituciones](#acuerdos-entre-instituciones) y se [mantienen los recorridos](#mantener-los-recorridos) desde la web. El cuarto está empezado: las funciones ya tienen territorio. Todo listo para usar con Docker. Todavía no hay un servidor público.
 
 ## Usarlo
 
@@ -55,7 +55,7 @@ Desde «Mi cuenta», administración crea las demás. Cada una recibe una clave 
 | --- | --- |
 | Consulta | Lo mismo que sin cuenta y, además, [proponer cambios](#proponer-un-cambio) y ver los [acuerdos](#acuerdos-entre-instituciones). Si representa a una institución, decide sobre los suyos |
 | Revisión | Además, [revisar las propuestas](#revisar-una-propuesta), ver el historial de cada ficha y registrar constancias en los acuerdos |
-| Administración | Además, gestionar las cuentas |
+| Administración | Además, gestionar las cuentas y [mantener los recorridos](#mantener-los-recorridos) |
 
 **En una red local, sin HTTPS, la clave viaja sin cifrar:** usá solo cuentas de prueba. Antes de publicar en internet son obligatorios el HTTPS, con `ENCOMUNIDAD_COOKIE_SEGURA=true`, y un límite de intentos de ingreso, que todavía no existe.
 
@@ -67,6 +67,18 @@ Desde el inicio, o desde la ficha del punto de partida, se eligen la escuela y l
 - **Tres preguntas opcionales** (edad, gestión y EOE) quitan los pasos que no corresponden. Sin respuesta, cada paso dice de qué depende. No se evalúa la gravedad.
 - **Cada organismo dice con qué certeza figura:** atiende la localidad, no está informado qué localidades atiende, corresponde como respaldo, o falta cargarlo. Si falta, se puede proponer desde ahí. La propuesta no menciona la situación ni la escuela.
 - **Un borrador lo ven solo revisión y administración**, con un aviso fijo de que no está validado. Hoy el único recorrido, el de consumo problemático, es un borrador: sin una de esas cuentas, el acceso no aparece.
+
+### Mantener los recorridos
+
+Con rol de administración, «Mi cuenta» lleva a «Mantener recorridos»: todas las versiones de cada situación ([ADR 15](docs/adr/0015-los-recorridos-son-datos-versionados.md)).
+
+- **Corregir:** se crea un borrador a partir de otra versión y se editan la fuente, los pasos y los cuidados. Los pasos se pueden mover, sumar y quitar, y cada uno lleva su página. Si dos personas editan el mismo borrador, la segunda en guardar recibe un aviso y no pisa a la otra.
+- **Comparar** dos versiones dice qué pasos son nuevos, cuáles se quitaron, cambiaron o se movieron.
+- **Publicar** muestra antes todo el contenido y qué cambia. Pide el cargo de quien lo validó, la fecha, y confirmar que no hay nombres ni datos de personas. La versión anterior queda retirada en el mismo momento.
+- **Retirar** deja la situación sin recorrido público.
+- **Lo publicado no se edita ni se borra.** Si tiene un error, se retira o se publica otra versión; el texto queda en la base, y lo ve solo administración.
+
+El nombre de una situación y su aclaración no se cambian desde acá. Una situación nueva entra con un archivo.
 
 ### Proponer un cambio
 
@@ -195,10 +207,17 @@ Las de recorridos:
 | --- | --- | --- |
 | `GET /api/v1/recorridos/situaciones` | Todos | Las que tienen un recorrido publicado. Quienes revisan ven también el último borrador |
 | `POST /api/v1/recorridos/consulta` | Todos | Los pasos ante una situación, con los organismos que corresponden a la escuela |
+| `GET /api/v1/recorridos/versiones` | Administración | Todas las versiones, en cualquier estado |
+| `POST /api/v1/recorridos/versiones` | Administración | Crear un borrador a partir de otra versión |
+| `GET` y `PUT /api/v1/recorridos/versiones/{id}` | Administración | Ver una versión entera y guardar un borrador |
+| `GET /api/v1/recorridos/versiones/{id}/diferencias` | Administración | Qué cambió desde otra versión, que va en `con` |
+| `POST /api/v1/recorridos/versiones/{id}/publicacion` y `/retiro` | Administración | Publicar, que retira la anterior, y retirar |
 
 La consulta va en el cuerpo de un `POST` y no se guarda en ningún lado, tampoco en los registros ([ADR 12](docs/adr/0012-la-situacion-consultada-no-deja-rastro.md)). Una situación que no existe y un borrador que no se puede ver responden lo mismo: 404 `recorrido-inexistente`.
 
-Los recorridos salen de `api/src/main/resources/recorridos/` y se cargan como borrador. Una versión que ya está en la base no se vuelve a leer: para corregir el archivo hay que subir su `version` ([ADR 15](docs/adr/0015-los-recorridos-son-datos-versionados.md)).
+Las direcciones de mantenimiento llevan el id de la versión y nunca la situación. Guardar y publicar mandan la `edicion` que se vio, y publicar, también la versión que se reemplaza: si algo cambió mientras tanto responden 409, con `edicion-vencida` o `publicacion-vencida`.
+
+Cada archivo de `api/src/main/resources/recorridos/` carga una situación con su primer borrador. Si la situación ya está en la base, no se vuelve a leer: se corrige desde la web ([ADR 15](docs/adr/0015-los-recorridos-son-datos-versionados.md)).
 
 Las de cuentas:
 
@@ -350,7 +369,7 @@ Dependabot propone cada semana las actualizaciones de Maven, de npm y de las acc
 | `herramientas/` | Datos ficticios, exportadores del directorio y de los casos de paridad, y sus pruebas |
 | `mvp/` | Código y diseño (`mvp/diseno/`) de la versión original, que se usan como referencia |
 
-Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demás, `propuestas` usa `auditoria`, `cuentas`, `directorio` y `red`, `auditoria` usa `cuentas` y `directorio`, `acuerdos` usa `auditoria`, `cuentas` y `directorio`, `recorridos` usa `directorio` y `red`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
+Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demás, `propuestas` usa `auditoria`, `cuentas`, `directorio` y `red`, `auditoria` usa `cuentas` y `directorio`, `acuerdos` usa `auditoria`, `cuentas` y `directorio`, `recorridos` usa `auditoria`, `cuentas`, `directorio` y `red`, y `directorio` usa `red`. `ArquitecturaTest` lo comprueba.
 
 | Paquete | Responsabilidad |
 | --- | --- |
@@ -364,10 +383,10 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demá
 | `ar.encomunidad.propuestas.postgres` | Propuestas en PostgreSQL |
 | `ar.encomunidad.acuerdos` | Acuerdos, sus versiones, la conformidad de cada parte y quién puede qué |
 | `ar.encomunidad.acuerdos.postgres` | Acuerdos en PostgreSQL |
-| `ar.encomunidad.auditoria` | Historial de lo que se publicó y de los acuerdos. Solo suma: no se edita ni se borra |
+| `ar.encomunidad.auditoria` | Historial de lo que se publicó, de los acuerdos y de los recorridos. Solo suma: no se edita ni se borra |
 | `ar.encomunidad.auditoria.postgres` | Historial en PostgreSQL |
-| `ar.encomunidad.recorridos` | Situaciones, pasos con sus condiciones y qué organismo corresponde a cada escuela |
-| `ar.encomunidad.recorridos.postgres` | Recorridos en PostgreSQL y carga de los borradores |
+| `ar.encomunidad.recorridos` | Situaciones, pasos con sus condiciones, qué organismo corresponde a cada escuela, y las versiones con sus diferencias |
+| `ar.encomunidad.recorridos.postgres` | Recorridos en PostgreSQL y carga del primer borrador |
 | `ar.encomunidad.registro` | Escribe las excepciones sin su mensaje |
 | `ar.encomunidad.web` | Controladores, DTO, errores, sesión y permisos |
 
@@ -378,6 +397,7 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demá
 - **ConsultaDeRed** arma el resultado. La red esencial se devuelve siempre, sin importar alcance ni filtros, y una institución aparece una sola vez aunque cumpla varias funciones.
 - **RevisionDePropuestas** es la única que cambia el directorio. Aprobar cambia el estado, publica y registra en una sola transacción; el dominio la pide con la interfaz `Transaccion`, sin conocer Spring.
 - **ConsultaDeRecorrido** combina un recorrido, igual para todas las escuelas, con lo que el directorio dice de una localidad. No guarda nada: el resultado existe solo en la respuesta.
+- **EdicionDeRecorridos** mantiene las versiones. Publicar retira la anterior y registra quién lo hizo en una sola transacción. Está separada de la consulta: **Recorridos**, lo que usa la consulta, no sabe pedir una versión ni escribir.
 - **GestionDeAcuerdos** decide quién puede hacer qué, y **Acuerdo**, qué cambios son válidos. Cada cambio devuelve otro acuerdo, y se guarda junto con su registro en una sola transacción.
 - **Necesidad** (enum), **Localidad**, **TipoInstitucion**, **Funcion** y **Coordenada** (value objects) reemplazan los textos sueltos.
 
@@ -393,6 +413,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 - **Cobertura:** qué función se cumple en una atención y para qué localidades. Sin localidades, el territorio no está informado: no significa «todo Pilar».
 - **Respaldo:** la función a la que se recurre donde nadie cumple otra. El de Servicio Local es Servicio Zonal.
 - **Recorrido:** los pasos ante una situación, según una guía. Tiene versiones: borrador, publicada o retirada.
+- **Edición:** cuántas veces se guardó un borrador. Sirve para no pisar lo que guardó otra persona.
 - **Situación:** lo que motiva la consulta, por ejemplo un consumo problemático. Nunca un caso ni una persona.
 - **Contexto:** las respuestas sobre edad, gestión y EOE. Lo que no se contesta no descarta ningún paso.
 - **Organismo:** quien cumple la función que pide un paso, con la cobertura que lo respalda.
@@ -425,7 +446,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 | RF-34 | Se ve qué tener a mano, sin campos para completar. | `recorrido.test.tsx` |
 | RF-35 | Se registran acuerdos entre dos instituciones. Valen con la conformidad de ambas, y se ven en sus fichas y en los recorridos. | `AcuerdoTest`, `AcuerdosTest`, `MigracionDeAcuerdosTest.reglas`, `acuerdos.test.tsx`, `acuerdos.e2e.ts` |
 | RF-36 | Se puede avisar que un dato no funciona. Al aprobarse, queda descartado. | `RevisionTest.aprobarAviso` |
-| RF-38 | Los recorridos tienen versiones. Un borrador no se presenta como válido, y se publica con quien lo validó. | `RecorridoTest.transiciones`, `ConsultaDeRecorridoTest.visibilidad`, `RecorridosTest.borradorOculto` |
+| RF-38 | Los recorridos tienen versiones. Un borrador no se presenta como válido, y se publica con quien lo validó. | `RecorridoTest.transiciones`, `ConsultaDeRecorridoTest.visibilidad`, `RecorridosTest.borradorOculto`, `EdicionDeRecorridosTest`, `DiferenciasTest`, `mantenimiento.test.tsx`, `mantener.e2e.ts` |
 
 Que la consulta de un recorrido no deja rastro lo comprueban `RecorridosTest.sinRastro`, en los registros, y `recorrido.test.tsx` y `recorrido.e2e.ts`, en el navegador.
 
