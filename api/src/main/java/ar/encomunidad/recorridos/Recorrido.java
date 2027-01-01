@@ -29,6 +29,22 @@ public record Recorrido(Situacion situacion, int version, EstadoDeRecorrido esta
                 .equals(pasos.stream().map(Paso::orden).toList())) {
             throw new IllegalArgumentException("Los pasos van en orden, desde el 1 y sin saltos");
         }
+        if (pasos.stream().map(Paso::clave).distinct().count() < pasos.size()) {
+            throw new IllegalArgumentException("Dos pasos no pueden ser el mismo");
+        }
+    }
+
+    /** Otra versión, para corregir esta. Empieza igual y sin validar. */
+    public Recorrido copiar(int nueva) {
+        return new Recorrido(situacion, nueva, EstadoDeRecorrido.BORRADOR, fuente, Optional.empty(), pasos, cuidados);
+    }
+
+    /** La situación no cambia: es la misma para todas las versiones. */
+    public Recorrido editar(Fuente otra, List<Paso> otrosPasos, List<Cuidado> otrosCuidados) {
+        if (!esBorrador()) {
+            throw new IllegalStateException("Un recorrido " + estado + " no se edita");
+        }
+        return new Recorrido(situacion, version, estado, otra, validacion, otrosPasos, otrosCuidados);
     }
 
     public Recorrido publicar(Validacion por) {

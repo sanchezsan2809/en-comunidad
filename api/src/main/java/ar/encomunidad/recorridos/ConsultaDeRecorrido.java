@@ -13,7 +13,7 @@ import java.util.stream.Stream;
  * Qué hacer ante una situación desde una escuela. No guarda ni registra nada de lo que se consulta (ADR 12), y no evalúa
  * la gravedad (RN-08).
  *
- * <p>Los borradores solo aparecen si se piden. Quién puede pedirlos lo decide {@code web}: este módulo no conoce cuentas.
+ * <p>Los borradores solo aparecen si se piden. Quién puede pedirlos lo decide {@code web}.
  */
 public final class ConsultaDeRecorrido {
 
