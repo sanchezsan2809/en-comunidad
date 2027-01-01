@@ -45,10 +45,10 @@ test('administración corrige un recorrido, lo publica, lo ve cualquiera y lo re
   const numero = /\d+$/.exec(await titulo.innerText())?.[0] ?? ''
 
   // Con el teclado: se corrige el primer paso y el segundo pasa adelante.
-  await page.getByRole('button', { name: 'Editar el paso 1' }).press('Enter')
+  await page.getByRole('button', { name: 'Editar el paso 1', exact: true }).press('Enter')
   await page.getByLabel('Acción').fill('Escuchar con calma (ficticio)')
-  await page.getByRole('button', { name: 'Subir el paso 2' }).press('Enter')
-  await expect(page.getByRole('button', { name: 'Subir el paso 1' })).toBeFocused()
+  await page.getByRole('button', { name: 'Subir el paso 2', exact: true }).press('Enter')
+  await expect(page.getByRole('button', { name: 'Subir el paso 1', exact: true })).toBeFocused()
   await expect(page.getByRole('heading', { name: '2. Escuchar con calma (ficticio)' })).toBeVisible()
   await esperarSinFaltas(page)
 
