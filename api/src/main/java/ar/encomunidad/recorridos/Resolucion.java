@@ -1,5 +1,6 @@
 package ar.encomunidad.recorridos;
 
+import ar.encomunidad.directorio.Organismo;
 import ar.encomunidad.red.Funcion;
 import java.util.List;
 import java.util.Objects;
