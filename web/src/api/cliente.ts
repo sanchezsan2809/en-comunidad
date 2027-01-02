@@ -35,6 +35,7 @@ export type DiferenciasDeRecorrido = components['schemas']['DiferenciasDeRecorri
 export type PasoDeVersion = components['schemas']['PasoDeVersion']
 export type VersionDeRecorrido = components['schemas']['VersionDeRecorrido']
 export type Situacion = components['schemas']['Situacion']
+export type Relevamiento = components['schemas']['Relevamiento']
 export type Red = components['schemas']['Red']
 export type Vigencia = components['schemas']['Vigencia']
 export type CodigoDeNecesidad = Institucion['necesidades'][number]

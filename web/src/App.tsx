@@ -21,6 +21,7 @@ import { Presentacion } from './componentes/Presentacion'
 import { MiRed } from './componentes/MiRed'
 import { PuntoDePartida } from './componentes/PuntoDePartida'
 import { Referentes } from './componentes/Referentes'
+import { Relevamiento } from './componentes/Relevamiento'
 import { Resultados } from './componentes/Resultados'
 import { esCelular, llevarA } from './desplazar'
 import { agregar, type Guardada, quitar } from './miRed'
@@ -116,8 +117,8 @@ function Paginas() {
     }
   }
 
-  const proponerAlta = () => {
-    setPropuesta({ clase: 'ALTA' })
+  const proponerAlta = (localidad?: string) => {
+    setPropuesta({ clase: 'ALTA', ...(localidad && { localidad }) })
   }
 
   const hayRecorridos = disponibles.situaciones.length > 0
@@ -210,7 +211,9 @@ function Paginas() {
         <PantallaDePropuestas
           catalogos={catalogos}
           envios={envios}
-          alProponer={proponerAlta}
+          alProponer={() => {
+            proponerAlta()
+          }}
           alVolver={() => {
             cambiar({ vista: undefined })
           }}
@@ -286,8 +289,21 @@ function Paginas() {
                     alConsultarRecorrido={hayRecorridos && ficha.id === origen?.id ? consultarRecorrido : undefined}
                   />
                 )}
-                <Resultados resultado={resultado} alAbrir={alTocar} alProponer={proponerAlta} />
+                <Resultados
+                  resultado={resultado}
+                  alAbrir={alTocar}
+                  alProponer={() => {
+                    proponerAlta()
+                  }}
+                />
               </div>
+            )}
+            {!sinConexion && catalogos && (
+              <Relevamiento
+                catalogos={catalogos}
+                buscada={origen?.localidad ?? busqueda.localidad ?? ''}
+                alProponer={proponerAlta}
+              />
             )}
           </aside>
           <SeccionDelMapa

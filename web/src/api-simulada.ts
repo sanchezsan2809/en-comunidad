@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest'
-import type { Acuerdo, Catalogos, Cobertura, Dato, DetalleDeVersion, DiferenciasDeRecorrido, Efector, Ficha, Historial, HistorialDeAcuerdo, Institucion, ParteDeAcuerdo, PasoDeVersion, Perimetros, PorRevisar, Propuesta, Recorrido, Red, Resolucion, Usuario, VersionDeAcuerdo } from './api/cliente'
+import type { Acuerdo, Catalogos, Cobertura, Dato, DetalleDeVersion, DiferenciasDeRecorrido, Efector, Ficha, Historial, HistorialDeAcuerdo, Institucion, ParteDeAcuerdo, PasoDeVersion, Perimetros, PorRevisar, Propuesta, Recorrido, Red, Relevamiento, Resolucion, Usuario, VersionDeAcuerdo } from './api/cliente'
 
 /** Respuestas ficticias con la forma del contrato. Si la API cambia, dejan de compilar. */
 
@@ -598,6 +598,47 @@ async function responderRecorridos(servidor: Servidor, cuerpo: Record<string, un
   return Response.json({ ...elegido, pasos } satisfies Recorrido)
 }
 
+/** Un caso de cada estado. En el Sur, Servicio Local se resuelve con el respaldo. */
+function relevamiento(localidad: string | null): Relevamiento {
+  const estados = (todos: Relevamiento['funciones'][number]['estados']) =>
+    todos.filter((e) => !localidad || !e.localidad || e.localidad === localidad)
+  return {
+    localidad,
+    fichas: localidad ? 3 : 4,
+    sinCoordenadas: 1,
+    necesidades: [
+      { necesidad: 'SALUD', fichas: 2 },
+      { necesidad: 'ALIMENTACION_Y_APOYO_MATERIAL', fichas: 0 },
+    ],
+    funciones: [
+      {
+        funcion: FUNCION_CULTURA,
+        distrital: false,
+        instituciones: [{ id: CULTURA.id, nombre: CULTURA.nombre, territorio: [] }],
+        estados: estados([
+          { localidad: 'Norte', estado: 'SIN_TERRITORIO', respaldo: null },
+          { localidad: 'Sur', estado: 'SIN_TERRITORIO', respaldo: null },
+        ]),
+      },
+      {
+        funcion: { codigo: 'mediacion', nombre: 'Mediación', siempreVisible: false },
+        distrital: true,
+        instituciones: [],
+        estados: [{ localidad: null, estado: 'SIN_CARGAR', respaldo: null }],
+      },
+      {
+        funcion: FUNCION_LOCAL,
+        distrital: false,
+        instituciones: localidad === 'Sur' ? [] : [{ id: TREBOL.id, nombre: TREBOL.nombre, territorio: ['Norte'] }],
+        estados: estados([
+          { localidad: 'Norte', estado: 'CUBIERTA', respaldo: null },
+          { localidad: 'Sur', estado: 'SIN_CARGAR', respaldo: FUNCION_ZONAL },
+        ]),
+      },
+    ],
+  }
+}
+
 /** Reemplaza `fetch` por una API mínima. Devuelve las rutas pedidas, en orden. */
 export function simularApi(servidor: Servidor = { sesion: null, usuarios: [], enviados: [] }): string[] {
   document.cookie = 'XSRF-TOKEN=token-de-prueba'
@@ -622,6 +663,9 @@ export function simularApi(servidor: Servidor = { sesion: null, usuarios: [], en
           (!q || i.nombre.toLowerCase().includes(q)) && (!conPunto || String(i.punto !== null) === conPunto),
       )
       return Response.json({ total: instituciones.length, instituciones })
+    }
+    if (pathname === '/api/v1/relevamiento') {
+      return Response.json(relevamiento(searchParams.get('localidad')))
     }
     if (pathname === '/api/v1/red') {
       return Response.json(red(null, url))

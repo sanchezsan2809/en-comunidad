@@ -11,6 +11,7 @@ import type {
   Institucion,
   Paso,
   Propuesta,
+  Relevamiento,
   Resolucion,
   Rol,
   Situacion,
@@ -45,6 +46,12 @@ export const nombreDeFuncion = (codigo: string, catalogos: Catalogos | null) =>
 
 /** Sin localidades no quiere decir «todo Pilar»: quiere decir que no se sabe. */
 export const textoDeTerritorio = (localidades: readonly string[]) => localidades.join(', ') || 'Territorio sin informar'
+
+export const NOMBRE_DE_COBERTURA: Record<Relevamiento['funciones'][number]['estados'][number]['estado'], string> = {
+  CUBIERTA: 'Cubierta',
+  SIN_TERRITORIO: 'Territorio sin informar',
+  SIN_CARGAR: 'Falta cargar',
+}
 
 export const textoDeCobertura = ({ localidades, retira }: CoberturaPropuesta) =>
   retira ? 'Deja de cumplirla' : textoDeTerritorio(localidades)
