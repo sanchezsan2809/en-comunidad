@@ -150,10 +150,14 @@ class CargaInicialTest {
         // Uno escrito igual y otro con el mismo código y distinta mayúscula.
         ((ObjectNode) demo.get("instituciones").get(2)).put("servicioEsencial", "Servicio Local");
         ((ObjectNode) demo.get("instituciones").get(3)).put("servicioEsencial", "Salud Mental y Consumos");
+        ((ObjectNode) demo.get("instituciones").get(6)).put("servicioEsencial", "Mediación");
         try (ConfigurableApplicationContext api = levantar(guardar(demo))) {
             assertEquals(1, contar("funcion where codigo = 'servicio-local' and siempre_visible and respaldo = 'servicio-zonal'"));
             assertEquals(1, contar("funcion where nombre = 'Salud mental y consumos' and siempre_visible"));
-            assertEquals(4, contar("funcion where not siempre_visible"));
+            assertEquals(5, contar("funcion where not siempre_visible"));
+            // El archivo no dice si es distrital: se conserva lo que sembró la migración.
+            assertEquals(1, contar("funcion where nombre = 'Mediación' and siempre_visible and distrital"));
+            assertEquals(5, contar("funcion where distrital"));
             assertTrue(api.getBean(Directorio.class).porId(NumeroDelMvp.aIdentificador("2").toString()).orElseThrow()
                     .institucion().esEsencial());
         }
@@ -170,7 +174,7 @@ class CargaInicialTest {
                 sembradas.put(r.getString(2), r.getString(1));
             }
         }
-        assertEquals(6, sembradas.size());
+        assertEquals(8, sembradas.size());
         ObjectNode demo = demo();
         for (Map.Entry<String, String> f : sembradas.entrySet()) {
             ((ObjectNode) demo.get("instituciones").get(2)).put("servicioEsencial", f.getKey());

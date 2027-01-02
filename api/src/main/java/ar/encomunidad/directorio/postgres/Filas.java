@@ -57,6 +57,7 @@ final class Filas {
         String codigo;
         String nombre;
         boolean siempreVisible;
+        boolean distrital;
         String respaldo;
     }
 

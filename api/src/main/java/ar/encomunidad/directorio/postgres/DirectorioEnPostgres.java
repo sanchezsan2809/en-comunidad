@@ -213,7 +213,7 @@ class DirectorioEnPostgres implements Directorio {
     }
 
     private static Funcion funcion(FilaFuncion f) {
-        return new Funcion(f.codigo, f.nombre, f.siempreVisible);
+        return new Funcion(f.codigo, f.nombre, f.siempreVisible, f.distrital);
     }
 
     private static Dato dato(FilaDato d, Map<UUID, Fuente> fuentes) {
