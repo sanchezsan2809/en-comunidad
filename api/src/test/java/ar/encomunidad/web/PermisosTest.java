@@ -59,6 +59,13 @@ class PermisosTest {
             Map.entry("POST /api/v1/propuestas/{id}/rechazo", Quien.REVISION),
             Map.entry("POST /api/v1/propuestas/{id}/pedido-de-datos", Quien.REVISION),
             Map.entry("GET /api/v1/instituciones/{id}/historial", Quien.REVISION),
+            Map.entry("GET /api/v1/recorridos/versiones", Quien.ADMINISTRACION),
+            Map.entry("GET /api/v1/recorridos/versiones/{id}", Quien.ADMINISTRACION),
+            Map.entry("GET /api/v1/recorridos/versiones/{id}/diferencias", Quien.ADMINISTRACION),
+            Map.entry("POST /api/v1/recorridos/versiones", Quien.ADMINISTRACION),
+            Map.entry("PUT /api/v1/recorridos/versiones/{id}", Quien.ADMINISTRACION),
+            Map.entry("POST /api/v1/recorridos/versiones/{id}/publicacion", Quien.ADMINISTRACION),
+            Map.entry("POST /api/v1/recorridos/versiones/{id}/retiro", Quien.ADMINISTRACION),
             Map.entry("GET /api/v1/usuarios", Quien.ADMINISTRACION),
             Map.entry("POST /api/v1/usuarios", Quien.ADMINISTRACION),
             Map.entry("PATCH /api/v1/usuarios/{id}", Quien.ADMINISTRACION));

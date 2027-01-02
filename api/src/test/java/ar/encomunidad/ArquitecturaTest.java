@@ -39,8 +39,8 @@ class ArquitecturaTest {
 
     @ArchTest
     static final ArchRule LOS_RECORRIDOS_NO_USAN_FRAMEWORKS = classes().that().resideInAPackage("ar.encomunidad.recorridos")
-            .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.recorridos", "ar.encomunidad.directorio",
-                    "ar.encomunidad.red", "java..");
+            .should().onlyDependOnClassesThat().resideInAnyPackage("ar.encomunidad.recorridos", "ar.encomunidad.auditoria",
+                    "ar.encomunidad.cuentas", "ar.encomunidad.directorio", "ar.encomunidad.red", "java..");
 
     /** Un recorrido lee el directorio. El directorio no sabe que hay recorridos. */
     @ArchTest
@@ -58,6 +58,13 @@ class ArquitecturaTest {
     static final ArchRule SOLO_LA_WEB_USA_LOS_ACUERDOS = noClasses()
             .that().resideOutsideOfPackages("ar.encomunidad.acuerdos..", "ar.encomunidad.web..")
             .should().dependOnClassesThat().resideInAPackage("ar.encomunidad.acuerdos..");
+
+    /** Consultar no puede terminar en un registro: la consulta no llega al historial ni a las cuentas (ADR 12). */
+    @ArchTest
+    static final ArchRule LA_CONSULTA_NO_CONOCE_CUENTAS_NI_HISTORIAL = noClasses()
+            .that().haveSimpleNameStartingWith("ConsultaDeRecorrido").or().haveSimpleName("RecorridosController")
+            .should().dependOnClassesThat().resideInAPackage("ar.encomunidad.auditoria..")
+            .orShould().dependOnClassesThat().haveSimpleName("EdicionDeRecorridos");
 
     /** Todo cambio al directorio entra como propuesta: no hay otra ruta de escritura. */
     @ArchTest

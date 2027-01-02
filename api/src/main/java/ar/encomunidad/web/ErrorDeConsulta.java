@@ -4,6 +4,7 @@ import ar.encomunidad.acuerdos.AcuerdoRechazado;
 import ar.encomunidad.cuentas.Clave;
 import ar.encomunidad.cuentas.CuentaRechazada;
 import ar.encomunidad.propuestas.PropuestaRechazada;
+import ar.encomunidad.recorridos.RecorridoRechazado;
 import org.springframework.http.HttpStatus;
 
 /** Error que puede resolver quien consulta. El código es parte del contrato: la web lo usa para decidir qué mostrar. */
@@ -101,6 +102,21 @@ final class ErrorDeConsulta extends RuntimeException {
             case CONFORMIDAD_REPETIDA -> new ErrorDeConsulta(HttpStatus.CONFLICT, "conformidad-repetida", "Conformidad repetida",
                     detalle);
             case DE_BAJA -> new ErrorDeConsulta(HttpStatus.CONFLICT, "acuerdo-de-baja", "Acuerdo dado de baja", detalle);
+        };
+    }
+
+    static ErrorDeConsulta de(RecorridoRechazado e) {
+        String detalle = e.getMessage();
+        return switch (e.motivo()) {
+            case INVALIDO -> datoInvalido(detalle);
+            case INEXISTENTE -> new ErrorDeConsulta(HttpStatus.NOT_FOUND, "version-inexistente", "Versión inexistente", detalle);
+            case EDICION_VENCIDA -> new ErrorDeConsulta(HttpStatus.CONFLICT, "edicion-vencida", "Borrador modificado", detalle);
+            case PUBLICACION_VENCIDA -> new ErrorDeConsulta(HttpStatus.CONFLICT, "publicacion-vencida",
+                    "Cambió la versión publicada", detalle);
+            case NO_ES_BORRADOR -> new ErrorDeConsulta(HttpStatus.CONFLICT, "no-es-borrador", "Ya no es un borrador", detalle);
+            case NO_ESTA_PUBLICADO -> new ErrorDeConsulta(HttpStatus.CONFLICT, "no-esta-publicado", "No está publicada", detalle);
+            case BORRADOR_ANTERIOR -> new ErrorDeConsulta(HttpStatus.CONFLICT, "borrador-anterior", "Hay una versión más nueva",
+                    detalle);
         };
     }
 

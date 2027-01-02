@@ -62,6 +62,24 @@ class RecorridoTest {
     }
 
     @Test
+    @DisplayName("Solo se edita un borrador. Copiar uno publicado da un borrador sin validar, con los mismos pasos")
+    void edicion() {
+        Recorrido borrador = borrador(1, 2);
+        Recorrido editado = borrador.editar(borrador.fuente(), borrador(1).pasos(), List.of());
+        assertEquals(1, editado.pasos().size());
+        Recorrido publicado = borrador.publicar(VALIDACION);
+        assertThrows(IllegalStateException.class, () -> publicado.editar(borrador.fuente(), borrador.pasos(), List.of()));
+        assertThrows(IllegalStateException.class,
+                () -> publicado.retirar().editar(borrador.fuente(), borrador.pasos(), List.of()));
+        Recorrido copia = publicado.copiar(2);
+        assertEquals(borrador.copiar(2), copia);
+        assertEquals(Optional.empty(), copia.validacion());
+        Paso uno = borrador.pasos().getFirst();
+        assertThrows(IllegalArgumentException.class, () -> borrador.editar(borrador.fuente(), List.of(uno, new Paso(uno.clave(), 2,
+                "Otro", 1, Condicion.SIEMPRE, Optional.empty(), List.of())), List.of()));
+    }
+
+    @Test
     @DisplayName("Rechaza uno publicado sin validar, un borrador validado, y pasos desordenados o sin página")
     void invalidos() {
         Recorrido valido = borrador(1);

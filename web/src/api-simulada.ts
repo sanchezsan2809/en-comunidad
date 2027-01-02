@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest'
-import type { Acuerdo, Catalogos, Cobertura, Dato, Efector, Ficha, Historial, HistorialDeAcuerdo, Institucion, ParteDeAcuerdo, Perimetros, PorRevisar, Propuesta, Recorrido, Red, Resolucion, Usuario, VersionDeAcuerdo } from './api/cliente'
+import type { Acuerdo, Catalogos, Cobertura, Dato, DetalleDeVersion, DiferenciasDeRecorrido, Efector, Ficha, Historial, HistorialDeAcuerdo, Institucion, ParteDeAcuerdo, PasoDeVersion, Perimetros, PorRevisar, Propuesta, Recorrido, Red, Resolucion, Usuario, VersionDeAcuerdo } from './api/cliente'
 
 /** Respuestas ficticias con la forma del contrato. Si la API cambia, dejan de compilar. */
 
@@ -342,6 +342,9 @@ export interface Servidor {
   /** Si está, la consulta de un recorrido la espera antes de responder. */
   demora?: (cuerpo: Record<string, unknown>) => Promise<void> | undefined
   sinRecorridos?: boolean
+  /** Las que ve administración, con su contenido. */
+  versiones?: DetalleDeVersion[]
+  diferencias?: DiferenciasDeRecorrido
   /** Los de cualquier institución. Lo que puede hacer la cuenta ya viene en cada uno. */
   acuerdos?: Acuerdo[]
   puedeCargarAcuerdos?: boolean
@@ -350,6 +353,98 @@ export interface Servidor {
   conflicto?: string
   /** Lo que se mandó, en orden. */
   enviados: { metodo: string; ruta: string; cuerpo: unknown }[]
+}
+
+const SIEMPRE: PasoDeVersion['condicion'] = { edad: null, gestion: null, conEquipoDeOrientacion: null }
+
+export const pasoDeVersion = (orden: number, accion: string, cambios: Partial<PasoDeVersion> = {}): PasoDeVersion => ({
+  clave: `clave-${accion}`,
+  orden,
+  accion,
+  pagina: 100 + orden,
+  condicion: SIEMPRE,
+  destino: null,
+  tenerAMano: [],
+  ...cambios,
+})
+
+/** La versión `numero` de la situación ficticia. Su id es `v` y el número. */
+export const detalleDeVersion = (
+  numero: number,
+  estado: DetalleDeVersion['version']['situacion']['estado'] = 'BORRADOR',
+  cambios: Partial<DetalleDeVersion> = {},
+): DetalleDeVersion => {
+  const { situacion, fuente, cuidados } = recorrido({ version: numero, estado })
+  const validada = estado !== 'BORRADOR'
+  return {
+    version: {
+      id: `v${String(numero)}`,
+      situacion,
+      validadoPor: validada ? 'Coordinación (ficticia)' : null,
+      validado: validada ? '2026-12-30' : null,
+    },
+    edicion: 1,
+    fuente,
+    pasos: [
+      pasoDeVersion(1, 'Escuchar'),
+      pasoDeVersion(2, 'Avisar', {
+        condicion: { edad: 'MENOR_DE_18', gestion: null, conEquipoDeOrientacion: false },
+        destino: FUNCION_LOCAL,
+        tenerAMano: ['Edad', 'Con quién cuenta'],
+      }),
+      pasoDeVersion(3, 'Acompañar'),
+    ],
+    cuidados,
+    publicada: null,
+    sePuedePublicar: !validada,
+    cambios: [],
+    ...cambios,
+  }
+}
+
+/** Como el servidor, pero sin sus reglas: los conflictos se piden con `conflicto`. */
+function responderVersiones(servidor: Servidor, metodo: string, ruta: string, cuerpo: Record<string, unknown>): Response {
+  const todas = (servidor.versiones ??= [])
+  const partes = ruta.split(/[/?]/)
+  const id = partes[5]
+  if (!id) {
+    if (metodo === 'GET') {
+      return Response.json({ versiones: todas.map((v) => v.version) })
+    }
+    const nueva = detalleDeVersion(todas.length + 1, 'BORRADOR', {
+      publicada: todas.find((v) => v.version.situacion.estado === 'PUBLICADO')?.version.id ?? null,
+      cambios: [{ fecha: '2026-12-30T15:00:00Z', que: 'CREACION', usuario: 'admin@example.com' }],
+    })
+    servidor.versiones = [nueva, ...todas]
+    return Response.json(nueva, { status: 201 })
+  }
+  const version = todas.find((v) => v.version.id === id)
+  if (!version) {
+    return problema(404, 'version-inexistente')
+  }
+  if (partes[6] === 'diferencias') {
+    return Response.json(servidor.diferencias ?? { fuente: null, pasos: [], cuidadosNuevos: [], cuidadosQuitados: [] })
+  }
+  if (metodo === 'GET') {
+    return Response.json(version)
+  }
+  if (servidor.conflicto) {
+    return Response.json({ codigo: servidor.conflicto, detail: 'Otra persona cambió esta versión.' }, { status: 409 })
+  }
+  if (metodo === 'PUT') {
+    const pasos = (cuerpo.pasos as (Partial<PasoDeVersion> & { accion: string })[]).map((p, i) =>
+      pasoDeVersion(i + 1, p.accion, { ...p, destino: p.destino ? FUNCION_LOCAL : null }),
+    )
+    const guardada = { ...version, pasos, edicion: version.edicion + 1 }
+    servidor.versiones = todas.map((v) => (v === version ? guardada : v))
+    return Response.json(guardada)
+  }
+  const numero = version.version.situacion.version
+  const nueva = detalleDeVersion(numero, partes[6] === 'retiro' ? 'RETIRADO' : 'PUBLICADO')
+  servidor.versiones = todas.map((v) =>
+    v === version ? nueva : v.version.situacion.estado === 'PUBLICADO' ? detalleDeVersion(v.version.situacion.version, 'RETIRADO') : v,
+  )
+  return Response.json(nueva)
 }
 
 /** No imita las reglas del servidor: después de un cambio, el acuerdo queda vigente o dado de baja y sin nada para hacer. */
@@ -397,6 +492,9 @@ function responderCuentas(servidor: Servidor, metodo: string, ruta: string, cuer
   }
   if (!servidor.sesion) {
     return problema(401, 'sin-sesion')
+  }
+  if (ruta.includes('/versiones') && !ruta.includes('/acuerdos')) {
+    return responderVersiones(servidor, metodo, ruta, cuerpo)
   }
   if (ruta.includes('/acuerdos')) {
     return responderAcuerdos(servidor, metodo, ruta)
@@ -543,7 +641,7 @@ export function simularApi(servidor: Servidor = { sesion: null, usuarios: [], en
   vi.stubGlobal(
     'fetch',
     vi.fn((ruta: string, pedido?: RequestInit) => {
-      if (/sesion|usuarios|propuestas|historial|acuerdos/.test(ruta)) {
+      if (/sesion|usuarios|propuestas|historial|acuerdos|recorridos\/versiones/.test(ruta)) {
         const metodo = pedido?.method ?? 'GET'
         const cuerpo = typeof pedido?.body === 'string' ? (JSON.parse(pedido.body) as Record<string, unknown>) : {}
         if (metodo !== 'GET') {

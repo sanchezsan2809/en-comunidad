@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 const COMPUTADORA = { width: 1366, height: 768 }
 const CELULAR = { width: 390, height: 844 }
-const APARTE = ['sin-api.e2e.ts', 'primera-cuenta.e2e.ts']
+const APARTE = ['sin-api.e2e.ts', 'primera-cuenta.e2e.ts', 'mantener.e2e.ts']
 
 /** Prueba la aplicación ya levantada con `docker compose up`. */
 export default defineConfig({
@@ -26,11 +26,24 @@ export default defineConfig({
       dependencies: ['primera-cuenta'],
       use: { viewport: CELULAR, isMobile: true, hasTouch: true },
     },
+    // Publica un recorrido, que cambia lo que ve todo el mundo: van después de las demás y de a una.
+    {
+      name: 'mantener',
+      testMatch: 'mantener.e2e.ts',
+      dependencies: ['computadora', 'celular'],
+      use: { viewport: COMPUTADORA },
+    },
+    {
+      name: 'mantener-celular',
+      testMatch: 'mantener.e2e.ts',
+      dependencies: ['mantener'],
+      use: { viewport: CELULAR, isMobile: true, hasTouch: true },
+    },
     // Detiene la API, así que espera a que terminen las demás.
     {
       name: 'sin-api',
       testMatch: 'sin-api.e2e.ts',
-      dependencies: ['computadora', 'celular'],
+      dependencies: ['mantener-celular'],
       use: { viewport: CELULAR, isMobile: true, hasTouch: true },
     },
   ],

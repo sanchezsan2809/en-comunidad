@@ -49,6 +49,8 @@ class Seguridad {
                         .requestMatchers(HttpMethod.POST, "/api/v1/recorridos/consulta").permitAll()
                         // También con la clave temporal: es lo único que se puede hacer con ella.
                         .requestMatchers(HttpMethod.PUT, "/api/v1/sesion/clave").authenticated()
+                        .requestMatchers("/api/v1/recorridos/versiones", "/api/v1/recorridos/versiones/**")
+                        .hasRole(Rol.ADMINISTRACION.name())
                         .requestMatchers("/api/v1/usuarios", "/api/v1/usuarios/{id}").hasRole(Rol.ADMINISTRACION.name())
                         .requestMatchers(HttpMethod.POST, "/api/v1/propuestas", "/api/v1/propuestas/{id}/respuesta")
                         .hasRole(Rol.CONSULTA.name())

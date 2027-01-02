@@ -8,6 +8,10 @@ import ar.encomunidad.web.ConsultaDeRecorridoDto.ContextoDto;
 import ar.encomunidad.web.CuentasDto.CambioDeCuentaDto;
 import ar.encomunidad.web.PropuestaNuevaDto.FuentePropuestaDto;
 import ar.encomunidad.web.RevisionDto.AprobacionDto;
+import ar.encomunidad.web.VersionDeRecorridoDto.BorradorDto;
+import ar.encomunidad.web.VersionDeRecorridoDto.FuenteNuevaDto;
+import ar.encomunidad.web.VersionDeRecorridoDto.PasoNuevoDto;
+import ar.encomunidad.web.VersionDeRecorridoDto.PublicacionDto;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.models.media.JsonSchema;
@@ -37,7 +41,8 @@ class ConfiguracionDeOpenApi {
     private static final Set<String> INCOMPLETOS = Set.of("ProblemDetail", CambioDeCuentaDto.NOMBRE,
             PropuestaNuevaDto.NOMBRE, FuentePropuestaDto.NOMBRE, AprobacionDto.NOMBRE,
             ConsultaDeRecorridoDto.NOMBRE, ContextoDto.NOMBRE,
-            AcuerdoNuevoDto.NOMBRE, VersionNuevaDto.NOMBRE, DecisionDto.NOMBRE, ContactoNuevoDto.NOMBRE);
+            AcuerdoNuevoDto.NOMBRE, VersionNuevaDto.NOMBRE, DecisionDto.NOMBRE, ContactoNuevoDto.NOMBRE,
+            BorradorDto.NOMBRE, FuenteNuevaDto.NOMBRE, PasoNuevoDto.NOMBRE, PublicacionDto.NOMBRE);
 
     /**
      * Hace que el contrato diga lo mismo que las respuestas, porque la web genera sus tipos a partir de él:
