@@ -586,6 +586,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/relevamiento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Qué falta relevar
+         * @description Cuenta fichas, no consultas. Un cero significa que falta cargar, no que el servicio no exista. Sin localidad, abarca todo el partido. No incluye contactos.
+         */
+        get: operations["relevamiento"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sesion": {
         parameters: {
             query?: never;
@@ -918,6 +938,12 @@ export interface components {
             contactoInstitucional: boolean;
             via: string;
         };
+        Conteo: {
+            /** Format: int32 */
+            fichas: number;
+            /** @enum {string} */
+            necesidad: "CONTINUIDAD_EDUCATIVA" | "ALIMENTACION_Y_APOYO_MATERIAL" | "SALUD" | "PROTECCION_Y_ACCESO_A_DERECHOS" | "CULTURA_Y_LECTURA" | "DEPORTE_Y_RECREACION" | "PARTICIPACION_Y_ACOMPANAMIENTO_COMUNITARIO" | "RESPUESTA_A_EMERGENCIAS";
+        };
         /** @description Todo es opcional: lo que falta es «no lo sé» */
         ContextoDeRecorrido: {
             conEquipoDeOrientacion?: boolean;
@@ -1017,6 +1043,14 @@ export interface components {
             distanciaMetros: number | null;
             institucion: components["schemas"]["Institucion"];
         };
+        EstadoDeFuncion: {
+            /** @enum {string} */
+            estado: "CUBIERTA" | "SIN_TERRITORIO" | "SIN_CARGAR";
+            /** @description null si la función es distrital */
+            localidad: string | null;
+            /** @description A quién se recurre mientras falte cargarla */
+            respaldo: components["schemas"]["Funcion"] | null;
+        };
         Ficha: {
             /** @description Qué funciones cumple, por nombre. Las descartadas van al final */
             coberturas: components["schemas"]["Cobertura"][];
@@ -1063,6 +1097,14 @@ export interface components {
             nombre: string;
             /** @description true si quienes la cumplen se muestran en todas las consultas */
             siempreVisible: boolean;
+        };
+        FuncionRelevada: {
+            /** @description true si se cumple para todo el partido */
+            distrital: boolean;
+            /** @description Uno por localidad o, si es distrital, uno solo */
+            estados: components["schemas"]["EstadoDeFuncion"][];
+            funcion: components["schemas"]["Funcion"];
+            instituciones: components["schemas"]["QuienCumple"][];
         };
         Geometria: {
             /** @description Polígonos, anillos y puntos [longitud, latitud] */
@@ -1377,6 +1419,12 @@ export interface components {
             /** @enum {string|null} */
             precision: "MUNICIPAL" | "FUENTE" | "REFERENCIA" | null;
         };
+        QuienCumple: {
+            id: string;
+            nombre: string;
+            /** @description Las localidades que atiende. Vacío si no está informado: no significa «todo Pilar» */
+            territorio: string[];
+        };
         Rechazo: {
             /** @enum {string} */
             motivo: "NO_SE_PUDO_COMPROBAR" | "YA_FIGURA" | "NO_CORRESPONDE" | "DATOS_DE_UNA_PERSONA";
@@ -1416,6 +1464,17 @@ export interface components {
             otrasSedes: components["schemas"]["Efector"][];
             /** @description Las sedes más cercanas al origen en al menos una de sus funciones siempre visibles */
             principales: components["schemas"]["Efector"][];
+        };
+        Relevamiento: {
+            /** Format: int32 */
+            fichas: number;
+            funciones: components["schemas"]["FuncionRelevada"][];
+            /** @description null si es de todo el partido */
+            localidad: string | null;
+            /** @description Todas, también las que dan cero. Una ficha puede contar en varias */
+            necesidades: components["schemas"]["Conteo"][];
+            /** Format: int32 */
+            sinCoordenadas: number;
         };
         Resolucion: {
             /** @description La que pide el paso */
@@ -2373,6 +2432,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Red"];
+                };
+            };
+            /** @description parametro-invalido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    relevamiento: {
+        parameters: {
+            query?: {
+                localidad?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Relevamiento"];
                 };
             };
             /** @description parametro-invalido */

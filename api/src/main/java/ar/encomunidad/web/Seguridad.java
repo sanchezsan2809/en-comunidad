@@ -28,6 +28,7 @@ class Seguridad {
             "/api/v1/catalogos",
             "/api/v1/localidades",
             "/api/v1/red",
+            "/api/v1/relevamiento",
             "/api/v1/instituciones",
             "/api/v1/instituciones/{id}",
             "/api/v1/instituciones/{id}/red",

@@ -31,6 +31,7 @@ class PermisosTest {
             Map.entry("GET /api/v1/catalogos", Quien.TODOS),
             Map.entry("GET /api/v1/localidades", Quien.TODOS),
             Map.entry("GET /api/v1/red", Quien.TODOS),
+            Map.entry("GET /api/v1/relevamiento", Quien.TODOS),
             Map.entry("GET /api/v1/instituciones", Quien.TODOS),
             Map.entry("GET /api/v1/instituciones/{id}", Quien.TODOS),
             Map.entry("GET /api/v1/instituciones/{id}/red", Quien.TODOS),

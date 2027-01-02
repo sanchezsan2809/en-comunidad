@@ -1,10 +1,10 @@
 package ar.encomunidad.web;
 
 import ar.encomunidad.directorio.Gestion;
+import ar.encomunidad.directorio.Organismo;
 import ar.encomunidad.recorridos.Condicion;
 import ar.encomunidad.recorridos.Edad;
 import ar.encomunidad.recorridos.EstadoDeRecorrido;
-import ar.encomunidad.recorridos.Organismo;
 import ar.encomunidad.recorridos.Paso;
 import ar.encomunidad.recorridos.Pregunta;
 import ar.encomunidad.recorridos.Recorrido;

@@ -90,7 +90,8 @@ class CargaInicial implements SmartInitializingSingleton {
 
     /**
      * Puede estar sembrada por una migración. Alcanza con buscarla por código: sale del nombre, así que dos nombres iguales
-     * dan el mismo. Se conserva el nombre del catálogo, y si es siempre visible lo decide el archivo.
+     * dan el mismo. Se conserva el nombre del catálogo, y si es distrital, que el archivo no dice;
+     * si es siempre visible lo decide el archivo.
      */
     private void guardarFuncion(Funcion f) {
         FilaFuncion fila = base.find(FilaFuncion.class, f.codigo());

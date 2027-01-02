@@ -43,6 +43,8 @@ class ErroresTest {
             "/api/v1/instituciones/{id}/red, necesidad, Salud",
             "/api/v1/instituciones/{id}/red, recursero, otro",
             "/api/v1/red, localidad, Oeste",
+            "/api/v1/relevamiento, localidad, Oeste",
+            "/api/v1/relevamiento, localidad, ''",
             "/api/v1/red, tipo, Kioscos",
             "/api/v1/red, necesidad, VIVIENDA",
             "/api/v1/red, recursero, otro"})

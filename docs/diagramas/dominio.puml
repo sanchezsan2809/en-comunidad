@@ -58,6 +58,7 @@ package "ar.encomunidad.red" {
     + codigo : String
     + nombre : String
     + siempreVisible : boolean
+    + distrital : boolean
   }
 
   class Coordenada <<record>> <<value object>> {
@@ -163,6 +164,35 @@ package "ar.encomunidad.directorio" {
     + direccion : Optional<String>
     + punto : Optional<Coordenada>
     + precision : Optional<Precision>
+  }
+
+  class Organismo <<record>>
+
+  class QuienesCumplen <<final>> {
+    + la(funcion : Funcion) : List<Organismo>
+    + enLaLocalidad(funcion : Funcion, localidad : Localidad) : List<Organismo>
+    + sinTerritorio(funcion : Funcion) : List<Organismo>
+  }
+
+  class Relevamiento <<record>> {
+    + fichas : int
+    + sinCoordenadas : int
+    + porNecesidad : Map<Necesidad, Integer>
+    --
+    + {static} de(directorio : Directorio, localidad : Optional<Localidad>) : Relevamiento
+  }
+
+  class FuncionRelevada <<record>>
+
+  class EstadoEnLocalidad <<record>> {
+    + localidad : Optional<Localidad>
+    + respaldo : Optional<Funcion>
+  }
+
+  enum "Estado" as EstadoDeRelevamiento {
+    CUBIERTA
+    SIN_TERRITORIO
+    SIN_CARGAR
   }
 
   class Cobertura <<record>> {
@@ -465,7 +495,6 @@ package "ar.encomunidad.recorridos" {
     FALTA_CARGAR
   }
 
-  class Organismo <<record>>
 }
 
 package "ar.encomunidad.auditoria" {
@@ -647,6 +676,17 @@ Vigencia --> "estado\n1" Estado
 Vigencia --> "desde\n0..1" Fecha
 Fuente --> "fecha\n0..1" Fecha
 
+' --- Relevamiento ---
+Relevamiento ..> Directorio : lee
+Relevamiento ..> QuienesCumplen : usa
+Relevamiento *--> "funciones\n*" FuncionRelevada
+FuncionRelevada --> "funcion\n1" Funcion
+FuncionRelevada *--> "quienes\n*" Organismo
+FuncionRelevada *--> "estados\n1..*" EstadoEnLocalidad
+EstadoEnLocalidad --> "estado\n1" EstadoDeRelevamiento
+QuienesCumplen ..> Ficha : busca en
+QuienesCumplen ..> Organismo : «create»
+
 ' --- Propuestas ---
 EnvioDePropuestas --> Propuestas : guarda en
 EnvioDePropuestas ..> Directorio : comprueba con
@@ -681,6 +721,7 @@ ConsultaDeRecorrido --> Directorio : lee
 ConsultaDeRecorrido ..> ResolutorDeOrganismos : usa
 ConsultaDeRecorrido ..> RecorridoLocal : «create»
 ResolutorDeOrganismos --> Directorio
+ResolutorDeOrganismos --> QuienesCumplen
 ResolutorDeOrganismos ..> ResolucionDePaso : «create»
 Recorridos ..> Recorrido
 EdicionDeRecorridos --> VersionesDeRecorridos : bloquea y guarda

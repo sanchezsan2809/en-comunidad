@@ -175,7 +175,7 @@ class ApiDeLecturaTest {
                 .andExpect(jsonPath("$.funciones[*].codigo", contains("cultura", "desarrollo-social", "ninez")))
                 .andExpect(jsonPath("$.funciones[*].nombre", contains("Cultura", "Desarrollo social", "Niñez")))
                 // Las que no cumple nadie van aparte: no sirven para filtrar ni para mostrar.
-                .andExpect(jsonPath("$.funcionesAsignables", hasSize(9)))
+                .andExpect(jsonPath("$.funcionesAsignables", hasSize(11)))
                 .andExpect(jsonPath("$.funcionesAsignables[*].codigo", hasItem("servicio-local")));
     }
 
@@ -271,13 +271,53 @@ class ApiDeLecturaTest {
     }
 
     @Test
+    @DisplayName("RF-19: el relevamiento cuenta las fichas por necesidad, también las que dan cero")
+    void conteos() throws Exception {
+        JsonNode todo = leer("/api/v1/relevamiento");
+        assertTrue(todo.get("localidad").isNull());
+        assertEquals(13, todo.get("fichas").asInt());
+        assertEquals(2, todo.get("sinCoordenadas").asInt());
+        // En el orden de Necesidad, que es el del MVP.
+        assertEquals(List.of(2, 2, 2, 4, 3, 1, 1, 0), conteos(todo));
+        JsonNode norte = leer("/api/v1/relevamiento?localidad=Norte");
+        assertEquals("Norte", norte.get("localidad").asString());
+        assertEquals(4, norte.get("fichas").asInt());
+        assertEquals(1, norte.get("sinCoordenadas").asInt());
+        assertEquals(List.of(1, 1, 0, 0, 1, 1, 0, 0), conteos(norte));
+    }
+
+    @Test
+    @DisplayName("RF-37: el relevamiento dice qué funciones faltan en cada localidad, sin contactos")
+    void funcionesSinCubrir() throws Exception {
+        mvc.perform(get("/api/v1/relevamiento"))
+                .andExpect(jsonPath("$.funciones", hasSize(11)))
+                // El archivo no informa territorios.
+                .andExpect(jsonPath("$.funciones[?(@.funcion.codigo == 'cultura')].estados[*].localidad", contains("Centro", "Norte", "Sur")))
+                .andExpect(jsonPath("$.funciones[?(@.funcion.codigo == 'cultura')].estados[*].estado",
+                        contains("SIN_TERRITORIO", "SIN_TERRITORIO", "SIN_TERRITORIO")))
+                .andExpect(jsonPath("$.funciones[?(@.funcion.codigo == 'cultura')].instituciones[*].id", contains(id("4"), id("5"))))
+                .andExpect(jsonPath("$.funciones[?(@.distrital == true)].funcion.codigo", contains("defensoria-del-pueblo",
+                        "inspeccion-de-nivel-o-modalidad", "inspeccion-de-psicologia-comunitaria-y-pedagogia-social",
+                        "jefatura-distrital-de-educacion", "mediacion")))
+                .andExpect(jsonPath("$.funciones[?(@.funcion.codigo == 'mediacion')].estados[*].estado", contains("SIN_CARGAR")));
+        String cuerpo = leer("/api/v1/relevamiento").toString().toLowerCase(Locale.ROOT);
+        CONTACTOS.forEach(c -> assertFalse(cuerpo.contains(c), c));
+    }
+
+    private static List<Integer> conteos(JsonNode relevamiento) {
+        List<Integer> conteos = new ArrayList<>();
+        relevamiento.get("necesidades").forEach(n -> conteos.add(n.get("fichas").asInt()));
+        return conteos;
+    }
+
+    @Test
     @DisplayName("OpenAPI describe estos endpoints y ninguno más")
     void openApi() throws Exception {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths.keys()", containsInAnyOrder("/api/v1/instituciones",
                         "/api/v1/instituciones/{id}", "/api/v1/instituciones/{id}/red", "/api/v1/red",
-                        "/api/v1/catalogos", "/api/v1/localidades",
+                        "/api/v1/catalogos", "/api/v1/localidades", "/api/v1/relevamiento",
                         "/api/v1/recorridos/situaciones", "/api/v1/recorridos/consulta",
                         "/api/v1/recorridos/versiones", "/api/v1/recorridos/versiones/{id}",
                         "/api/v1/recorridos/versiones/{id}/publicacion", "/api/v1/recorridos/versiones/{id}/retiro",

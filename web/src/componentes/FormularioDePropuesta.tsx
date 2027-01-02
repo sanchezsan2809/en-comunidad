@@ -20,7 +20,7 @@ import { AreaDeTexto, Campo, Formulario, Opciones } from './Formulario'
 
 /** Sobre qué es la propuesta. Al responder sale de la que ya se envió, y no se puede cambiar. */
 export type Tema =
-  | { clase: 'ALTA'; funcion?: string }
+  | { clase: 'ALTA'; funcion?: string; localidad?: string }
   | { clase: 'CORRECCION'; ficha: Ficha }
   | { clase: 'COBERTURA'; ficha: Ficha; funcion?: string }
   | { clase: 'AVISO'; ficha: Ficha; campo: CampoDeFicha; dato: string; valor: string }
@@ -47,7 +47,7 @@ export function FormularioDePropuesta({ tema, catalogos, alEnviar }: Props) {
 
   return (
     <div ref={cuerpo}>
-      {tema.clase === 'ALTA' && <FormularioDeAlta funcion={tema.funcion} catalogos={catalogos} alMandar={mandar} />}
+      {tema.clase === 'ALTA' && <FormularioDeAlta funcion={tema.funcion} enLocalidad={tema.localidad} catalogos={catalogos} alMandar={mandar} />}
       {tema.clase === 'CORRECCION' && <FormularioDeCorreccion ficha={tema.ficha} catalogos={catalogos} alMandar={mandar} />}
       {tema.clase === 'COBERTURA' && (
         <FormularioDeCobertura ficha={tema.ficha} funcion={tema.funcion} catalogos={catalogos} alMandar={mandar} />
@@ -310,10 +310,11 @@ function ValorDeCampo({ campo, etiqueta, requerido = false, valor, alEscribir }:
 
 type DatosDelAlta = Partial<Record<CampoDeFicha, string>>
 
-function FormularioDeAlta({ funcion: inicial = '', previa, catalogos, alMandar }: Omit<CorreccionProps, 'ficha'> & ConFuncion) {
+function FormularioDeAlta(props: Omit<CorreccionProps, 'ficha'> & ConFuncion & { enLocalidad?: string | undefined }) {
+  const { funcion: inicial = '', enLocalidad = '', previa, catalogos, alMandar } = props
   const alta = previa?.alta
   const [nombre, setNombre] = useState(alta?.nombre ?? '')
-  const [localidad, setLocalidad] = useState(alta?.localidad ?? '')
+  const [localidad, setLocalidad] = useState(alta?.localidad ?? enLocalidad)
   const [tipo, setTipo] = useState(alta?.tipo ?? '')
   const [direccion, setDireccion] = useState(alta?.direccion ?? '')
   const [datos, setDatos] = useState<DatosDelAlta>(() =>
