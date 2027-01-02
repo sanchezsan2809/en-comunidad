@@ -6,7 +6,7 @@ Directorio territorial de instituciones de Pilar. A partir de una escuela u orga
 
 ![Red cercana de una escuela ficticia, con el mapa y el radio de 5 km](docs/captura.png)
 
-**Estado:** entregables 1, 2, 3 y 5 completos. Los dos primeros son la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. En el tercero, el directorio pasa a PostgreSQL y se corrige con propuestas que otra cuenta revisa, con su historial. En el quinto se [consulta qué hacer ante una situación](#qué-hacer-ante-una-situación), se registran [acuerdos entre instituciones](#acuerdos-entre-instituciones) y se [mantienen los recorridos](#mantener-los-recorridos) desde la web. El cuarto está empezado: las funciones ya tienen territorio. Todo listo para usar con Docker. Todavía no hay un servidor público.
+**Estado:** entregables 1, 2, 3 y 5 completos. Los dos primeros son la consulta de red, una API de solo lectura y una web con buscador, filtros, listado y mapa, fichas con contactos, fuentes y vigencia, y una selección que se descarga y se imprime. En el tercero, el directorio pasa a PostgreSQL y se corrige con propuestas que otra cuenta revisa, con su historial. En el quinto se [consulta qué hacer ante una situación](#qué-hacer-ante-una-situación), se registran [acuerdos entre instituciones](#acuerdos-entre-instituciones) y se [mantienen los recorridos](#mantener-los-recorridos) desde la web. El cuarto está empezado: las funciones ya tienen territorio y se ve [qué falta relevar](#qué-falta-relevar). Todo listo para usar con Docker. Todavía no hay un servidor público.
 
 ## Usarlo
 
@@ -79,6 +79,14 @@ Con rol de administración, «Mi cuenta» lleva a «Mantener recorridos»: todas
 - **Lo publicado no se edita ni se borra.** Si tiene un error, se retira o se publica otra versión; el texto queda en la base, y lo ve solo administración.
 
 El nombre de una situación y su aclaración no se cambian desde acá. Una situación nueva entra con un archivo.
+
+### Qué falta relevar
+
+Al final del listado, «Qué falta relevar» dice, para una localidad o para todo Pilar, cuántas fichas hay, cuántas no tienen coordenadas, cuántas ayudan en cada temática y qué funciones de la red faltan. No pide cuenta ni muestra contactos.
+
+- **Un cero significa que falta cargar,** no que el servicio no exista. Una institución puede contar en varias temáticas.
+- **Cada función está** «Cubierta», si alguien la cumple para esa localidad; con «Territorio sin informar», si alguien la cumple pero no se sabe dónde; o «Falta cargar». Si mientras tanto corresponde otra, como el Servicio Zonal, lo dice.
+- **Las funciones distritales**, como la Jefatura, tienen un solo estado para todo el partido. Al lado de cada institución figura qué territorio informó: «Cubierta» no significa que atienda todo Pilar.
 
 ### Proponer un cambio
 
@@ -199,6 +207,7 @@ Crea una base temporal en Docker, que se borra al terminar. Arranca en <http://l
 | `GET /api/v1/instituciones/{id}/red` | Red cercana de una institución | `alcance` (`localidad` o `radio`), `tipo`, `necesidad`, `recursero` |
 | `GET /api/v1/red` | Red de una localidad o de todo el partido | `localidad`, `tipo`, `necesidad`, `recursero` |
 | `GET /api/v1/catalogos` | Valores posibles de los filtros y, en `funcionesAsignables`, todas las funciones que se pueden proponer | |
+| `GET /api/v1/relevamiento` | Cuántas fichas hay por necesidad y qué funciones faltan, sin contactos | `localidad` |
 | `GET /api/v1/localidades` | Perímetros en GeoJSON, `null` si no se cargaron | |
 
 Las de recorridos:
@@ -396,6 +405,7 @@ Dentro de `api/`, las dependencias van en un solo sentido: `web` usa a los demá
 - **Filtros** (Specification): tipo, necesidad y recursero se combinan con `and`, `or` y `negate`.
 - **ConsultaDeRed** arma el resultado. La red esencial se devuelve siempre, sin importar alcance ni filtros, y una institución aparece una sola vez aunque cumpla varias funciones.
 - **RevisionDePropuestas** es la única que cambia el directorio. Aprobar cambia el estado, publica y registra en una sola transacción; el dominio la pide con la interfaz `Transaccion`, sin conocer Spring.
+- **Relevamiento** cuenta lo cargado y dice qué funciones faltan. Busca con **QuienesCumplen**, la misma clase que usan los recorridos: así no pueden contradecirse.
 - **ConsultaDeRecorrido** combina un recorrido, igual para todas las escuelas, con lo que el directorio dice de una localidad. No guarda nada: el resultado existe solo en la respuesta.
 - **EdicionDeRecorridos** mantiene las versiones. Publicar retira la anterior y registra quién lo hizo en una sola transacción. Está separada de la consulta: **Recorridos**, lo que usa la consulta, no sabe pedir una versión ni escribir.
 - **GestionDeAcuerdos** decide quién puede hacer qué, y **Acuerdo**, qué cambios son válidos. Cada cambio devuelve otro acuerdo, y se guarda junto con su registro en una sola transacción.
@@ -408,6 +418,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 - **Efector:** institución que aparece en el resultado de una consulta, con su distancia al origen cuando se puede medir.
 - **Recursero:** guía de recursos que agrupa instituciones y les asigna las localidades que atienden, aunque su sede esté en otra.
 - **Función:** lo que una institución cumple en la red, por ejemplo Niñez. No es su tipo, y puede cumplir varias.
+- **Función distrital:** la que se cumple para todo el partido y no localidad por localidad. Lo es la función, no la institución.
 - **Red esencial:** quienes cumplen una función marcada como siempre visible. Una sede es principal si es la primera en al menos una de esas funciones: la más cercana, cuando se puede medir.
 - **Atención:** una institución en una sede. La principal la ubica en la consulta. Una sede puede alojar a varias instituciones.
 - **Cobertura:** qué función se cumple en una atención y para qué localidades. Sin localidades, el territorio no está informado: no significa «todo Pilar».
@@ -433,6 +444,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 | RF-12 | La consulta por recursero suma las sedes externas que ese recursero asigna a la localidad de origen, sin cambiar su localidad real. | `ConsultaDeRedTest.sedeExterna` |
 | RF-13 | Cada dato conserva su fuente. Si dos fuentes informan distinto la dirección o el horario, se conservan las dos y la ficha lo avisa. | `FichaTest.fuentesQueDifieren` |
 | RF-17 | Un cambio al directorio entra como propuesta, con su fuente, y se publica recién al aprobarse. | `PropuestasTest`, `RevisionTest.aprobarCorreccion`, `ArquitecturaTest.SOLO_LA_REVISION_EDITA_EL_DIRECTORIO` |
+| RF-19 | Se cuentan las fichas por localidad y necesidad, también las que dan cero. Da lo mismo que el MVP. | `RelevamientoTest.conteos`, `ApiDeLecturaTest.conteos` |
 | RF-22 | Quienes revisan ven en una bandeja todas las propuestas, las más antiguas primero, con lo que dice la ficha. | `RevisionTest.bandeja` |
 | RF-23 | Una propuesta se aprueba, se rechaza con un motivo o vuelve a quien la envió. No hay otros pasos, y la propia la aprueba otra persona, salvo que quien la envió represente a la institución. | `PropuestaTest.transiciones`, `PropuestaTest.prohibidas`, `RevisionTest.propia` |
 | RF-24 | Aprobar cambia el estado, publica y registra, o no hace nada. | `RevisionTest.todoONada`, `RevisionTest.simultaneas`, `RevisionTest.datoModificado` |
@@ -446,6 +458,7 @@ El diagrama de clases está en [`docs/diagramas/dominio.puml`](docs/diagramas/do
 | RF-34 | Se ve qué tener a mano, sin campos para completar. | `recorrido.test.tsx` |
 | RF-35 | Se registran acuerdos entre dos instituciones. Valen con la conformidad de ambas, y se ven en sus fichas y en los recorridos. | `AcuerdoTest`, `AcuerdosTest`, `MigracionDeAcuerdosTest.reglas`, `acuerdos.test.tsx`, `acuerdos.e2e.ts` |
 | RF-36 | Se puede avisar que un dato no funciona. Al aprobarse, queda descartado. | `RevisionTest.aprobarAviso` |
+| RF-37 | Se ve qué funciones faltan en cada localidad. Un territorio sin informar no cuenta como cubierto. | `RelevamientoTest.cubierta`, `RelevamientoTest.sinCargar`, `RelevamientoTest.distrital`, `ApiDeLecturaTest.funcionesSinCubrir`, `relevamiento.test.tsx`, `relevamiento.e2e.ts` |
 | RF-38 | Los recorridos tienen versiones. Un borrador no se presenta como válido, y se publica con quien lo validó. | `RecorridoTest.transiciones`, `ConsultaDeRecorridoTest.visibilidad`, `RecorridosTest.borradorOculto`, `EdicionDeRecorridosTest`, `DiferenciasTest`, `mantenimiento.test.tsx`, `mantener.e2e.ts` |
 
 Que la consulta de un recorrido no deja rastro lo comprueban `RecorridosTest.sinRastro`, en los registros, y `recorrido.test.tsx` y `recorrido.e2e.ts`, en el navegador.
